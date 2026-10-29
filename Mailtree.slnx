@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/App.Calendar/App.Calendar.csproj" />
+    <Project Path="src/App.Core/App.Core.csproj" />
+    <Project Path="src/App.Data/App.Data.csproj" />
+    <Project Path="src/App.Dav/App.Dav.csproj" />
+    <Project Path="src/App.Desktop/App.Desktop.csproj" />
+    <Project Path="src/App.Graph/App.Graph.csproj" />
+    <Project Path="src/App.Imaging/App.Imaging.csproj" />
+    <Project Path="src/App.Mail/App.Mail.csproj" />
+    <Project Path="src/App.Platform/App.Platform.csproj" />
+    <Project Path="src/App.Sync/App.Sync.csproj" />
+    <Project Path="src/App.UI/App.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/App.Core.Tests/App.Core.Tests.csproj" />
+    <Project Path="tests/App.Data.Tests/App.Data.Tests.csproj" />
+    <Project Path="tests/App.IntegrationTests/App.IntegrationTests.csproj" />
+    <Project Path="tests/App.Sync.Tests/App.Sync.Tests.csproj" />
+    <Project Path="tests/App.UI.HeadlessTests/App.UI.HeadlessTests.csproj" />
+  </Folder>
+</Solution>

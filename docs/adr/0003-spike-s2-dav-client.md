@@ -1,0 +1,17 @@
+# ADR 0003: S2 CalDAV/CardDAV client strategy
+
+- **Status:** Proposed; owner-approved candidate under interoperability validation
+- **Date:** 2026-10-28
+- **Spike:** S2
+
+## Evidence
+
+NuGet search did not identify a broadly adopted, maintained cross-platform CalDAV/CardDAV client suitable for the documented requirements. The owner identified [WebDAVClient](https://github.com/saguiitay/WebDAVClient) for evaluation. Its repository describes a modern async .NET client, MIT license, .NET 8/.NET 10 support, typed WebDAV APIs, and RFC 6578 collection synchronization support. It is generic WebDAV rather than a complete CalDAV/CardDAV domain client, so calendar/contact REPORT bodies and discovery still need to be adapted and tested.
+
+## Decision
+
+Retain the `ICalendarProvider` and `IContactsProvider` abstractions and evaluate WebDAVClient as the transport foundation. Keep CalDAV/CardDAV discovery, REPORT handling, sync-token/ctag/etag mapping, iCalendar/vCard parsing, and capability reporting in `App.Dav`. Fall back to a thin `HttpClient` implementation for protocol features the library does not expose. The implementation must preserve raw iCalendar/vCard text.
+
+## Required follow-up
+
+Run create/update/delete and incremental-sync round trips against at least two real DAV servers, including discovery and authentication. Do not mark T-13 decided until those tests pass and the license/maintenance review is recorded.

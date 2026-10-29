@@ -1,0 +1,49 @@
+# 06. Roadmap, spikes, risks and open questions
+
+## 1. Milestones (DEFAULT order; each ends with a runnable build on all three OSes)
+**M0: Foundations and spikes.** Solution skeleton, central package management, CI matrix, Fluent theme + tokens, DI/host, localization layer with pseudo-locale, command registry + data-driven keymap, SQLite file + migrations + FTS5, logging with redaction, BusyBee wiring with a persisted outbox skeleton. Run spikes S1-S4 and write ADRs.
+**M1: Read mail (IMAP).** Account setup (password + OAuth2), folder sync with windowing, message index, reader with sanitized HTML webview, search, keyboard navigation for index/reader/folders.
+**M2: Write mail.** Compose window, drafts, outbox with undo-send, SMTP, contact autocomplete (local addresses first), S/MIME verify then sign/encrypt.
+**M3: Attachments view.** Extraction into `attachments`, list/grid/by-sender, filters, preview, thumbnails (Magick.NET), safe open/save, "Go to email". This depends only on the store, so it can run in parallel with M2.
+**M4: Calendar and invites.** Local calendar, iCal.NET + NodaTime pipeline, day/week/month, recurrence, reminders, invite card, iTIP replies, conflict detection, availability panel.
+**M5: DAV sync.** CalDAV + CardDAV clients, discovery, delta sync, contacts UI with social handles, channel fields and contact-scoped attachments/messages.
+**M6: Microsoft Graph.** Mail, calendar, contacts, free/busy for attendees via Graph.
+**M7: Polish.** Languages, RTL pass, performance against 100k-message store, accessibility audit, packaging per OS, dark theme (optional).
+
+## 2. Spikes (each produces an ADR with evidence)
+| ID | Question | Done when |
+|---|---|---|
+| S1 | Which webview control renders sanitized HTML on Windows, macOS and Linux with remote content blocked and scripts off? | A prototype renders 20 real-world newsletters on all OSes; limits and licensing recorded. |
+| S2 | CalDAV/CardDAV: existing library or custom client? Discovery and sync-token behavior on iCloud, Fastmail, Nextcloud, and (limited) Google. | Round-trip create/update/delete works against at least two servers. |
+| S3 | Cross-platform secret store and S/MIME key/cert storage. | Store/retrieve works on all OSes, including a headless Linux fallback story. |
+| S4 | Compose editor: plain text + optional HTML vs webview rich editor. | Chosen editor supports lists, links, inline images, paste from web, RTL. |
+| S5 | Plural-capable localization formatter and translator workflow. | Chosen formatter handles plurals in en, ru, ar; resx workflow documented. |
+| S6 | Performance: FTS5 and list virtualization at 100k messages. | Targets in section 5 of the product spec are met or revised. |
+
+## 3. Risks
+- **R1: HTML rendering** is the largest technical risk (webview availability and behavior differ per OS).
+- **R2: Google OAuth.** Gmail IMAP/SMTP uses a restricted scope; shipping to the public likely needs Google's app verification and possibly a security assessment. Plan for app-password or per-user client-ID fallback during development.
+- **R3: Google calendar/contacts.** CalDAV/CardDAV support for Google accounts is limited, and Google APIs are DEFERRED, so Gmail users may get mail only in v1 unless this is revisited.
+- **R4: BusyBee is in-memory only** (verified). Durable work must be built around it (T-10). If this proves heavy, replace it behind an `IJobQueue` interface; keep that interface thin from day one.
+- **R5: Attendee free/busy** depends on server support; the UI must show "Unknown" gracefully.
+- **R6: Native Magick.NET assets** increase package size and complicate trimming and packaging.
+- **R7: Single-file store with blobs** can grow large; needs size reporting, vacuum, and per-file limits.
+- **R8: Linux secret service** may be absent (minimal desktops); need a clear fallback.
+- **R9: Licensing** is undecided; dependency licenses must be recorded early.
+
+## 4. Open questions for the owner
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | App name, owner/org, bundle ids | Application is **Waraka**, owned by **Byte 10 / Byte10.com**. Bundle identifiers remain to be confirmed before packaging. |
+| Q2 | License and distribution (stores, signing, auto-update) | Proprietary license selected. Distribution, signing, and auto-update deferred. |
+| Q3 | May Outlook/M365 accounts also be added over IMAP, or Graph only? | DECIDED: Graph only for M365 in v1; IMAP for consumer providers. |
+| Q4 | Unified inbox across accounts in v1? | DECIDED: Defer; per-account folders first. |
+| Q5 | Threaded message view? | DECIDED: Defer unless cheap after M1. |
+| Q6 | Keep local copies after server deletion (the "archive" meaning)? | DECIDED: Off by default; per-account setting later. |
+| Q7 | Translator workflow and launch languages | DECIDED: en-US plus 2–3 languages after the pipeline is proven. |
+| Q8 | Proposed keys marked P in `05-ux-and-keyboard.md` | DECIDED: Approved. |
+| Q9 | Rich text compose requirement | DECIDED: Plain text plus optional HTML fallback; rich editing is not required for v1. |
+| Q10 | Google accounts: accept mail-only in v1 or fund Google APIs? | DECIDED: Google calendar/contacts APIs remain deferred; revisit after S2. |
+
+## 5. Explicitly deferred (do not build in v1)
+Mobile heads; Telegram/WhatsApp/Signal/SMS messaging and channel detection; PGP; Google Calendar/People APIs; SQLite encryption; attachment content search; protocol-level counter-proposals; dark theme (tokens ready); contact merge/dedupe; telemetry.

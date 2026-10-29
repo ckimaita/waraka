@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\App.UI\App.UI.csproj" />
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+    <ProjectReference Include="..\App.Data\App.Data.csproj" />
+    <ProjectReference Include="..\App.Sync\App.Sync.csproj" />
+    <ProjectReference Include="..\App.Mail\App.Mail.csproj" />
+    <ProjectReference Include="..\App.Graph\App.Graph.csproj" />
+    <ProjectReference Include="..\App.Dav\App.Dav.csproj" />
+    <ProjectReference Include="..\App.Calendar\App.Calendar.csproj" />
+    <ProjectReference Include="..\App.Imaging\App.Imaging.csproj" />
+    <ProjectReference Include="..\App.Platform\App.Platform.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

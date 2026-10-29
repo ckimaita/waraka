@@ -1,0 +1,52 @@
+# 03. Tech decisions
+
+Status legend is in `AGENTS.md`. Last updated 2026-10-28.
+
+## 1. Platform and stack
+| ID | Decision | Status | Notes |
+|---|---|---|---|
+| T-01 | Desktop only: Windows, macOS, Linux | DECIDED | One Avalonia desktop head. No mobile heads. |
+| T-02 | .NET 10 LTS, C# | DEFAULT | Use the newest LTS at project start. Do not enable trimming or NativeAOT in v1 (Magick.NET native binaries, MailKit, reflection-heavy libs). |
+| T-03 | UI: Avalonia, Fluent theme, compiled bindings | DECIDED | Pin the latest stable at project start in `Directory.Packages.props`. |
+| T-04 | MVVM toolkit and data access library | DECIDED | CommunityToolkit.Mvvm + Microsoft.Data.Sqlite + a thin SQL mapper. FTS5 and migration behavior remain implementation-validation requirements. |
+| T-05 | DI/Hosting/Config: Microsoft.Extensions.* | DEFAULT | Generic host for DI, configuration, logging, hosted services. |
+| T-06 | Tests: xUnit, Avalonia.Headless for UI, integration tests against local IMAP/CalDAV test servers | DEFAULT | Test servers run in CI containers (Linux job only). |
+| T-07 | CI: GitHub Actions, matrix windows/macos/linux | DEFAULT | Unsigned builds in v1; signing and packaging after license/distribution decision. |
+| T-08 | License and distribution | PARTIALLY DECIDED | Waraka by Byte 10 / Byte10.com will use a proprietary license. Distribution, signing, and auto-update are deferred. |
+
+## 2. Libraries named by the owner
+| Library | Role | Status | Notes and risks |
+|---|---|---|---|
+| Avalonia | UI | DECIDED | No built-in HTML view and no rich-text editor; see T-20, T-21. |
+| MailKit / MimeKit | IMAP, SMTP, MIME, S/MIME | DECIDED | Use IDLE, CONDSTORE/QRESYNC when offered. MimeKit has S/MIME contexts; how keys and certs are stored per OS is OPEN (S3). |
+| iCal.NET (Ical.Net) | iCalendar parse/build, recurrence | DECIDED | Convert to NodaTime types at the boundary. Verify how the chosen version handles time zones and RRULE expansion before relying on it. |
+| NodaTime | All dates and times | DECIDED | See rules in 02-architecture. |
+| Magick.NET | Image decode, thumbnails | DECIDED | Ships native binaries per platform; pick the Q8 variant unless 16-bit is needed; check size and license. Limit memory/resource use when decoding untrusted images. |
+| BusyBee | In-memory background job queue | DECIDED | Verified 2026-10-28 from https://github.com/mikasjp/BusyBee (Apache-2.0). It is an **in-memory** queue built on .NET channels with DI, parallelism limit, bounded/unbounded queues, per-job timeouts, failure/timeout/cancel handlers and OpenTelemetry hooks. **It has no persistence, no scheduling and no built-in retries.** Consequences below (T-10). |
+| SQLite | Local store | DECIDED | Single file, WAL mode, FTS5 enabled. Confirm the chosen SQLite package ships FTS5 on all three OSes. |
+
+## 3. Questions the owner left open, now answered
+| ID | Decision | Status | Notes |
+|---|---|---|---|
+| T-30 | Logging: Microsoft.Extensions.Logging abstraction, Serilog as the provider, rolling file sink | DEFAULT | Add a redaction layer: no bodies, subjects, addresses, tokens or filenames. Log level configurable; diagnostics bundle export is a later feature. |
+| T-31 | Internationalization: `.resx` resources behind a localization service and an Avalonia markup extension | DECIDED | Use SmartFormat.NET 3.6.2 for plural-capable formatting behind the localization service. Runtime switching and translator workflow still require implementation tests/documentation. |
+
+## 4. Decisions that follow from owner choices
+| ID | Decision | Status | Notes |
+|---|---|---|---|
+| T-10 | Durable work lives in SQLite, not in BusyBee | DEFAULT | BusyBee runs jobs; the **outbox**, sync cursors and pending changes are persisted in tables and re-enqueued at startup. Recurring work (periodic sync, reminder checks) is driven by an app scheduler (`PeriodicTimer` in a hosted service) that enqueues into BusyBee. Retry with exponential backoff and jitter is implemented in the app's `IJobFailureHandler` plus the outbox. All jobs must be idempotent. |
+| T-11 | Mail backends: `IMailProvider` with ImapMailProvider (MailKit) and GraphMailProvider (Microsoft Graph SDK + MSAL) | DECIDED | Microsoft accounts use Graph for mail, calendar and contacts. Whether an Outlook.com/M365 account may also be added over IMAP is OPEN (Q3). |
+| T-12 | OAuth2 via MSAL (Microsoft) and a loopback-redirect flow with PKCE (Google and others) | DEFAULT | Gmail IMAP needs a restricted Google scope; production use may require Google app verification. See risk R2. |
+| T-13 | Calendar and contacts sync via CalDAV/CardDAV using WebDAVClient plus iCal.NET and a vCard library | DEFAULT | Evaluate WebDAVClient 3.3.0 as the WebDAV transport; keep CalDAV/CardDAV discovery, REPORT, sync-token, ctag/etag, and capability mapping in `App.Dav`. Google CalDAV/CardDAV coverage remains limited (risk R3). |
+| T-14 | Local store: one SQLite file, blobs in a separate table, WAL | DECIDED (one file) / DEFAULT (blob layout) | See 04-data-model. Use incremental blob I/O for large attachments. |
+| T-15 | Credential storage via an `ISecretStore` abstraction: Windows Credential Manager/DPAPI, macOS Keychain, Linux Secret Service (libsecret) | DECIDED | Use the abstraction with OS-specific adapters and a clear error when Linux Secret Service is unavailable. The concrete adapter libraries remain implementation choices subject to validation. |
+| T-16 | Offline depth: configurable per account/folder, default window 90 days | DECIDED | |
+| T-17 | Keymap: Alpine-inspired, configurable, data-driven | DECIDED | |
+| T-18 | S/MIME only (no PGP) in v1 | DECIDED | |
+| T-20 | HTML mail rendering: sanitized HTML in an embedded webview, always | DECIDED | Use `Avalonia.Controls.WebView` as the selected candidate, behind `IMessageRenderer`, with the approved sanitizer/CSP/remote-content policy. Complete the Windows/macOS/Linux prototype before treating platform support as final. |
+| T-21 | Compose editor | DECIDED | Plain text with optional HTML fallback; rich editing is not required for v1. |
+| T-22 | Secrets and tokens never logged | DECIDED | |
+| T-23 | No encryption of the SQLite file | DECIDED | |
+
+## 5. Verify-before-use checklist (for every dependency)
+Current stable version and release date; maintenance activity; license; supported .NET and OS targets; native assets per RID; known security advisories; one-paragraph note in an ADR if it is core.

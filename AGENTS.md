@@ -1,0 +1,49 @@
+# AGENTS.md: read this first
+
+Project: Mailtree. A cross-platform **desktop** email client with calendar, contacts and a first-class attachments view. C# / .NET / Avalonia. Keyboard-first, in the spirit of Alpine.
+
+Spec written: 2026-10-28. Owner: \[OWNER]. Visual mocks: mocks/ folder (8 screens, see `docs/05-ux-and-keyboard.md`).
+
+## Reading order
+
+1. `docs/01-product-spec.md`: what to build, requirement IDs, acceptance criteria
+2. `docs/03-tech-decisions.md`: every technical decision with a status
+3. `docs/02-architecture.md`: solution layout, boundaries, sync design
+4. `docs/04-data-model.md`: SQLite schema sketch
+5. `docs/05-ux-and-keyboard.md`: screens, keymap, i18n, accessibility
+6. `docs/06-roadmap-and-open-questions.md`: milestones, spikes, risks, open questions
+
+## Decision status legend (used everywhere)
+
+* **DECIDED**: the owner chose this. Do not change it. If it blocks you, stop and ask.
+* **DEFAULT**: a recommendation the owner accepted unless they object. Change it only by writing an ADR (`docs/adr/NNNN-title.md`) and flagging it in your PR.
+* **OPEN**: not decided. Run the named spike, write an ADR with evidence, then proceed. Do not silently pick.
+* **DEFERRED**: out of scope for v1. Do not build it. Leave extension points only if cheap.
+
+## Working agreements
+
+* **Never invent a library API.** Read the package's docs or source, check the current stable version on NuGet, and pin versions in `Directory.Packages.props` (central package management). Record each dependency's license in `docs/licenses.md`; the project license is undecided, so this matters.
+* Mocks show intent, not pixels. Match structure, hierarchy and behavior; use the Avalonia Fluent theme and the tokens in `docs/05-ux-and-keyboard.md`.
+* Strings in mocks like `\[ACCOUNT NAME]` or `\[PHONE NUMBER]` are placeholders. Never ship bracket text; use localization keys.
+* All user-visible text goes through the localization layer from the first commit. No hard-coded strings in XAML or code.
+* All times go through NodaTime. No `DateTime` in domain or storage code.
+* Every user action is a named command in the command registry so the keymap can bind it (see KEY requirements).
+* The UI never blocks: async all the way, no sync-over-async, no network or disk I/O on the UI thread.
+* Small, reviewable PRs. Each PR has tests, updated docs if a decision or schema changed, and no TODOs without an issue.
+
+## Security and privacy non-negotiables
+
+* No telemetry or network calls other than to the user's own mail, calendar and contact servers and OAuth endpoints.
+* Credentials and tokens live only in the OS secret store, never in SQLite, config files or logs.
+* Logs never contain message bodies, subjects, addresses, tokens or attachment names. Redact at the logging layer.
+* Remote content in HTML mail is blocked by default. Scripts never run in the mail view.
+* Attachments are never executed automatically (see ATT requirements).
+
+## Definition of done (any feature)
+
+The requirement IDs it covers are met. Unit tests exist, plus Avalonia.Headless tests where UI is involved. It works on Windows, macOS and Linux (CI matrix). A keyboard path exists and is documented. Strings are localized and accessibility names set. No secrets or PII in logs. Docs updated.
+
+## When unsure
+
+Ask the owner a specific question with options and a recommendation. Prefer a spike with a written result over a guess.
+

@@ -1,0 +1,92 @@
+# 02. Architecture
+
+Decision statuses are in `03-tech-decisions.md`. This file describes structure and behavior.
+
+## 1. Solution layout (DEFAULT)
+```
+src/
+  App.Desktop/     Avalonia head: Program.cs, app lifetime, platform bootstrap
+  App.UI/          Views, view models, styles, localization binding, command registry, keymap
+  App.Core/        Domain models and interfaces. No UI, no I/O, no third-party deps except NodaTime
+  App.Data/        SQLite access, migrations, repositories, FTS queries
+  App.Sync/        Sync engine, outbox, scheduler, BusyBee job wiring
+  App.Mail/        IMAP/SMTP provider (MailKit), MIME parsing, S/MIME, HTML sanitizing
+  App.Graph/       Microsoft Graph provider (mail, calendar, contacts)
+  App.Dav/         CalDAV and CardDAV client
+  App.Calendar/    iCal.NET integration, recurrence, iTIP, free/busy
+  App.Imaging/     Magick.NET thumbnails and previews
+  App.Platform/    Secret store, notifications, open-with, file locations; per-OS code
+tests/
+  App.*.Tests/     Unit tests per project
+  App.UI.HeadlessTests/
+  App.IntegrationTests/   Local IMAP and CalDAV test servers
+docs/  adr/
+```
+Dependency rule: `Core` depends on nothing; `UI` depends on `Core` and abstractions only; providers and data depend on `Core`. The host (`Desktop`) wires everything through DI.
+
+## 2. Provider abstraction
+Providers hide protocol differences and expose capabilities so the UI can degrade honestly.
+
+```
+IAccountProvider      Authenticate, TestConnection, Capabilities
+IMailProvider         ListFolders, FetchHeaders(range or delta), FetchBody/Parts, SetFlags, Move, Append, Send
+ICalendarProvider     ListCalendars, Delta(sync token), Put/Delete event, Respond(invite), FreeBusy(attendees, range)
+IContactsProvider     ListBooks, Delta(sync token), Put/Delete contact
+Capabilities flags    Idle, Qresync, FreeBusy, ServerSideSearch, Labels, ...
+```
+Implementations: `ImapMailProvider` + `SmtpSender` (MailKit), `GraphProvider` (all three interfaces), `DavProvider` (calendar + contacts). A Microsoft account uses Graph for all three; an IMAP account pairs IMAP/SMTP with an optional DAV provider.
+
+## 3. Sync design
+- **State per folder/collection** in `sync_state`: IMAP `UIDVALIDITY`, `UIDNEXT`, `HIGHESTMODSEQ`; Graph delta tokens; DAV sync-token or ctag/etag map. If `UIDVALIDITY` changes, resync that folder.
+- **Initial sync** is windowed and newest-first so the UI is usable quickly; older mail backfills in the background within the configured window.
+- **Incremental**: IMAP IDLE (one connection per account) with CONDSTORE/QRESYNC when offered, otherwise periodic polling; Graph delta queries; DAV sync-collection or etag diff.
+- **Local mutations** (flag, move, delete, send, event edit) are applied optimistically and written to `pending_ops` / `outbox`. The sync engine replays them in order with retry and backoff. Conflict policy (DEFAULT): server wins for flags and folder placement, last-writer-wins by timestamp for calendar and contact edits, with a visible notice when a local edit was overwritten.
+- **Bodies and attachments** are fetched on demand within the window and cached; the Attachments view lists what is known, with an indicator for items not yet downloaded.
+- **Errors** are classified (auth, network, server, local); auth errors prompt re-login; others retry with backoff and surface in the account status.
+
+## 4. Background work
+BusyBee (in-memory) executes jobs; it does not persist or schedule (see T-10). Therefore:
+1. A hosted `SyncScheduler` uses `PeriodicTimer` and provider push (IDLE) to enqueue jobs.
+2. Durable intent (outbox, pending ops, sync cursors) lives in SQLite; on startup the scheduler re-enqueues anything unfinished.
+3. Jobs are idempotent and keyed (for example `sync:{account}:{folder}`) so duplicates collapse.
+4. Concurrency: bounded parallelism (DEFAULT 4); at most one sync job per folder; a per-account IMAP connection limit.
+5. Each job gets a timeout; the failure handler classifies the error and schedules the retry.
+6. Progress and state are published to the UI through an in-process event stream, not by polling the database.
+
+## 5. Data access and threading
+- One writer, many readers (SQLite WAL). All writes go through a single serialized writer queue; reads use separate connections.
+- UI view models never touch the database directly; they use query services returning immutable models, with virtualized collections for lists.
+- Search uses FTS5 external-content tables kept in sync by triggers or the writer.
+- Migrations run at startup before any UI is shown; a backup copy of the file is made before a destructive migration.
+
+## 6. Time handling (NodaTime rules)
+- Store instants as UTC (`Instant`, as integer milliseconds or ISO-8601) and, for events and anything user-meaningful, the **IANA zone id** alongside (`ZonedDateTime` semantics).
+- All-day events use `LocalDate`, not instants.
+- Recurrence is expanded in the event's own zone so DST transitions behave correctly; expansion results are cached for the visible range.
+- iCal.NET types are converted to NodaTime in `App.Calendar` only; the rest of the app never sees them.
+- Windows zone names are mapped to IANA on import.
+- The `IClock` abstraction (NodaTime) is injected everywhere so tests control time.
+
+## 7. UI architecture
+- MVVM with compiled bindings; one view model per screen and per major component.
+- **Command registry**: every action has a stable id (`mail.reply`, `index.next`, `att.view.grid`); menus, buttons and the keymap all bind to ids. Keymaps are loaded from JSON per context (main, index, reader, compose, calendar, contacts, attachments).
+- **Localization**: a markup extension `{loc:T Key}` plus a service; language switch updates bindings live.
+- **Theming**: Fluent theme, tokens in a resource dictionary (see `05-ux-and-keyboard.md`), light first; dark theme is a later milestone but all colors come from tokens.
+- **Webview host**: `IMessageRenderer` wraps the chosen webview control; the sanitized HTML is passed in, remote content policy and link handling are enforced by the host, not by the page.
+- **Windows**: main window plus separate compose windows; the invite and attachment previews live in the main window.
+
+## 8. Mail rendering and safety pipeline
+1. Parse MIME (MimeKit). Choose the best part (HTML, else text).
+2. Sanitize HTML (allow-list of tags/attributes/CSS), rewrite `cid:` images to local blobs, strip scripts, forms, and external stylesheets.
+3. Block remote images and tracking pixels unless the user allows them for this message or sender.
+4. Render with strict CSP and no JavaScript.
+5. Links: show the real target, open in the system browser, warn on mismatched display text.
+
+## 9. Configuration and paths
+- Settings split into **app settings** (JSON in the OS config dir) and **user data** (the SQLite file). Credentials only in the OS secret store.
+- The data file location is configurable; default per OS (`%AppData%`, `~/Library/Application Support`, `$XDG_DATA_HOME`).
+- Logs in the OS log/cache directory with rolling files and a size cap.
+
+## 10. Error and observability
+- Typed errors from providers (`AuthRequired`, `Offline`, `RateLimited`, `ServerError`, `Conflict`) mapped to user-facing, localized messages.
+- BusyBee's OpenTelemetry hooks may be used for local diagnostics but no telemetry is sent anywhere.

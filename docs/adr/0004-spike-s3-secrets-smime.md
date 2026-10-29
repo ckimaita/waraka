@@ -1,0 +1,17 @@
+# ADR 0004: S3 secret store and S/MIME key storage
+
+- **Status:** Direction approved; OS integration prototype still required
+- **Date:** 2026-10-28
+- **Spike:** S3
+
+## Evidence
+
+NuGet search returned fragmented platform-specific candidates for Windows credentials, macOS Keychain, and Linux Secret Service. No single candidate was established as a maintained, all-platform implementation with the required headless Linux behavior. MailKit/MimeKit remains the selected MIME/S/MIME library, but certificate and private-key storage is separate from MIME processing.
+
+## Decision
+
+Implement and test an `ISecretStore` abstraction in `App.Platform` with platform-native adapters: Windows Credential Manager/DPAPI, macOS Keychain, and Linux Secret Service. Store only opaque references in SQLite. The Linux adapter must return a clear localized error when Secret Service is unavailable; tests must cover headless behavior without writing secrets to files or logs. The owner approved this direction.
+
+## Required follow-up
+
+Prototype store/retrieve/delete on Windows, macOS, and Linux, then validate S/MIME signing and verification using keys retrieved through the abstraction. Keep the library choice OPEN until native dependencies, failure modes, and license are documented.

@@ -1,0 +1,33 @@
+<Project>
+  <PropertyGroup>
+	<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+	<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<!-- Core platform and UI packages; versions verified against NuGet on 2026-10-28. -->
+	<PackageVersion Include="Avalonia" Version="12.1.4" />
+	<PackageVersion Include="Avalonia.Desktop" Version="12.1.4" />
+	<PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+	<PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.1" />
+	<PackageVersion Include="MailKit" Version="4.18.2" />
+	<PackageVersion Include="NodaTime" Version="3.3.7" />
+	<PackageVersion Include="Ical.Net" Version="5.2.3" />
+	<PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.0.0" />
+	<PackageVersion Include="BusyBee" Version="0.0.3" />
+	<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+	<PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+	<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+
+	<!-- Provisional candidates for OPEN T-04/T-31 decisions; do not reference until their ADRs are accepted. -->
+	<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	<PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+	<PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
+	<PackageVersion Include="SmartFormat.NET" Version="3.6.2" />
+	<PackageVersion Include="WebDAVClient" Version="3.3.0" />
+	<PackageVersion Include="coverlet.collector" Version="6.0.4" />
+	<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+	<PackageVersion Include="xunit" Version="2.9.3" />
+	<PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>
