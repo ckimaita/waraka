@@ -17,6 +17,7 @@
 	<PackageVersion Include="BusyBee" Version="0.0.3" />
 	<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
 	<PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+	<PackageVersion Include="Serilog" Version="4.4.0" />
 	<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
 
 	<!-- Provisional candidates for OPEN T-04/T-31 decisions; do not reference until their ADRs are accepted. -->

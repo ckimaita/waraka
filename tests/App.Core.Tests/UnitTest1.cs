@@ -1,10 +1,17 @@
-﻿namespace App.Core.Tests;
+﻿using App.Core.Time;
+using NodaTime;
 
-public class UnitTest1
+namespace App.Core.Tests;
+
+public class ClockTests
 {
     [Fact]
-    public void Test1()
+    public void SystemClockReturnsAnInstant()
     {
+        var before = SystemClock.Instance.GetCurrentInstant();
+        var actual = new SystemAppClock().GetCurrentInstant();
+        var after = SystemClock.Instance.GetCurrentInstant();
 
+        Assert.InRange(actual, before, after);
     }
 }
