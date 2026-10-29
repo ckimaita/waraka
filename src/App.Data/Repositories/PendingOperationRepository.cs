@@ -52,4 +52,19 @@ public sealed class PendingOperationRepository(SqliteWriteQueue writeQueue, Sqli
 
 		return operations;
 	}
+
+	public Task MarkCompletedAsync(long id, CancellationToken cancellationToken = default) => UpdateStateAsync(id, "completed", cancellationToken);
+
+	public Task MarkFailedAsync(long id, CancellationToken cancellationToken = default) => UpdateStateAsync(id, "failed", cancellationToken);
+
+	private Task UpdateStateAsync(long id, string state, CancellationToken cancellationToken) =>
+		writeQueue.ExecuteAsync(async (connection, transaction, token) =>
+		{
+			await using var command = connection.CreateCommand();
+			command.Transaction = transaction;
+			command.CommandText = "UPDATE pending_ops SET state = $state, attempts = attempts + 1 WHERE id = $id;";
+			command.Parameters.AddWithValue("$state", state);
+			command.Parameters.AddWithValue("$id", id);
+			await command.ExecuteNonQueryAsync(token);
+		}, cancellationToken);
 }

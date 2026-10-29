@@ -20,6 +20,7 @@ public static class DependencyInjection
 		services.AddSingleton<MessageRepository>();
 		services.AddSingleton<OutboxRepository>();
 		services.AddSingleton<PendingOperationRepository>();
+		services.AddSingleton<SyncStateRepository>();
 		services.AddSingleton<AttachmentBlobRepository>();
 		return services;
 	}
