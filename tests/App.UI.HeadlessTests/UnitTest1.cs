@@ -1,5 +1,11 @@
 ﻿using App.UI.Commands;
 using App.UI.Localization;
+using App.Core.Mail;
+using App.Core.Providers;
+using App.Core.Time;
+using App.Mail.Rendering;
+using App.UI.Mail;
+using App.UI.Shell;
 using System.Globalization;
 
 namespace App.UI.HeadlessTests;
@@ -23,6 +29,89 @@ public class M0UiFoundationTests
         Assert.Equal("reader", conflict.Context);
         Assert.Equal("R", conflict.Key);
     }
+
+public class ShellNavigationTests
+{
+    [Fact]
+    public void AllMockDestinationsAreVisibleButDeferredDestinationsAreDisabled()
+    {
+        var navigation = new ShellNavigationModel();
+
+        Assert.Equal(5, navigation.Destinations.Count);
+        Assert.Contains(navigation.Destinations, item => item.Destination == ShellDestination.Mail && item.IsEnabled);
+        Assert.Contains(navigation.Destinations, item => item.Destination == ShellDestination.Attachments && item.IsEnabled);
+        Assert.Contains(navigation.Destinations, item => item.Destination == ShellDestination.Calendar && !item.IsEnabled);
+        Assert.Contains(navigation.Destinations, item => item.Destination == ShellDestination.Contacts && !item.IsEnabled);
+    }
+
+    [Fact]
+    public void DisabledDestinationDoesNotChangeSelection()
+    {
+        var navigation = new ShellNavigationModel();
+
+        Assert.False(navigation.TryNavigate(ShellDestination.Calendar));
+        Assert.Equal(ShellDestination.Mail, navigation.SelectedDestination);
+        Assert.True(navigation.TryNavigate(ShellDestination.Attachments));
+        Assert.Equal(ShellDestination.Attachments, navigation.SelectedDestination);
+    }
+
+    [Fact]
+    public void LayoutSwitchesToCompactForNarrowWidths()
+    {
+        var navigation = new ShellNavigationModel();
+
+        navigation.SetAvailableWidth(1280);
+        Assert.Equal(ShellLayoutMode.Wide, navigation.LayoutMode);
+        navigation.SetAvailableWidth(800);
+        Assert.Equal(ShellLayoutMode.Compact, navigation.LayoutMode);
+    }
+}
+
+public class ReadMailHeadlessTests
+{
+    [Fact]
+    public void RendererRemovesScriptsEventsAndRemoteSources()
+    {
+        var renderer = new SafeMessageRenderer();
+        var body = renderer.Render(new MessageContent("1", "plain", "<p onclick='bad()'>Hello</p><script>alert(1)</script><img src='https://example.test/x'>", []));
+
+        Assert.DoesNotContain("script", body.SanitizedHtml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("onclick", body.SanitizedHtml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", body.SanitizedHtml, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ViewModelPreservesPartialDataWhenOffline()
+    {
+        var viewModel = new ReadMailViewModel(new FakeReadMailService(), new FixedClock());
+        await viewModel.LoadAsync("inbox");
+        await viewModel.LoadAsync("inbox");
+
+        Assert.Equal(ReadMailStatus.Offline, viewModel.State.Status);
+        Assert.Single(viewModel.Messages);
+        viewModel.MoveSelection(1);
+        Assert.Equal("1", viewModel.SelectedMessage?.Id);
+    }
+
+    private sealed class FakeReadMailService : IReadMailService
+    {
+        private bool loaded;
+        public Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MailFolder>>([]);
+        public Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default)
+        {
+            if (loaded) throw new ProviderException(ProviderErrorKind.Network, "offline");
+            loaded = true;
+            return Task.FromResult<IReadOnlyList<MailMessage>>([new("1", request.FolderId, null, "Subject", "a@example.com", null, null, new HashSet<string>(), false, "Snippet")]);
+        }
+        public Task<MailMessageBody> LoadBodyAsync(string messageId, CancellationToken cancellationToken = default) => throw new ProviderException(ProviderErrorKind.Network, "offline");
+        public Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MailMessage>>([]);
+    }
+
+    private sealed class FixedClock : IAppClock
+    {
+        public NodaTime.Instant GetCurrentInstant() => NodaTime.Instant.FromUnixTimeSeconds(1);
+    }
+}
 
     [Fact]
     public void LocalizationCanSwitchCulture()

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			  x:Class="App.UI.Shell.DeferredDestinationView"
+			 x:CompileBindings="False">
+  <Grid Background="{DynamicResource BgSurfaceBrush}">
+	<StackPanel Margin="32">
+	  <TextBlock Text="Coming later" FontSize="28" FontWeight="SemiBold" />
+	  <TextBlock Text="This destination is planned but is not enabled in the current milestone." Foreground="{DynamicResource TextMutedBrush}" Margin="0,8" TextWrapping="Wrap" />
+	</StackPanel>
+  </Grid>
+</UserControl>

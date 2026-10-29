@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 x:Class="App.UI.Shell.MailPlaceholderView"
+			 x:CompileBindings="False">
+  <Grid Background="{DynamicResource BgSurfaceBrush}">
+	<Grid.ColumnDefinitions>
+	  <ColumnDefinition Width="220" />
+	  <ColumnDefinition Width="360" />
+	  <ColumnDefinition Width="*" />
+	</Grid.ColumnDefinitions>
+	<StackPanel Grid.Column="0" Margin="16">
+	  <TextBlock Text="Folders" FontSize="18" FontWeight="SemiBold" />
+	  <Button Content="New message" Margin="0,16,0,8" IsEnabled="False" />
+	  <TextBlock Text="Inbox" Margin="0,8" />
+	  <TextBlock Text="Drafts" Margin="0,8" />
+	  <TextBlock Text="Sent" Margin="0,8" />
+	</StackPanel>
+	<Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,1,0">
+	  <StackPanel Margin="16">
+		<TextBlock Text="Mail" FontSize="24" FontWeight="SemiBold" />
+		<TextBox Watermark="Search messages" Margin="0,16,0,8" />
+		<TextBlock Text="No messages indexed yet." Foreground="{DynamicResource TextMutedBrush}" Margin="0,16,0,0" />
+	  </StackPanel>
+	</Border>
+	<StackPanel Grid.Column="2" Margin="24">
+	  <TextBlock Text="Select a message" FontSize="24" FontWeight="SemiBold" />
+	  <TextBlock Text="Choose a message from the index to read it." Foreground="{DynamicResource TextMutedBrush}" Margin="0,8" />
+	</StackPanel>
+  </Grid>
+</UserControl>

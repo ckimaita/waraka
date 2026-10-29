@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			   xmlns:vm="using:App.UI.Shell"
+			   x:Class="App.UI.Shell.ShellView"
+			 x:DataType="vm:ShellViewModel">
+  <Grid Background="{DynamicResource BgAppBrush}">
+	<Grid.RowDefinitions>
+	  <RowDefinition Height="*" />
+	  <RowDefinition Height="32" />
+	</Grid.RowDefinitions>
+	<Grid.ColumnDefinitions>
+	  <ColumnDefinition Width="64" />
+	  <ColumnDefinition Width="*" />
+	</Grid.ColumnDefinitions>
+
+	<Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgRailBrush}">
+	  <ItemsControl ItemsSource="{Binding Navigation.Destinations}">
+		<ItemsControl.ItemTemplate>
+		  <DataTemplate x:DataType="vm:ShellNavigationItem">
+			<Button Content="{Binding LabelKey}"
+					Click="OnNavigationClick"
+					IsEnabled="{Binding IsEnabled}"
+					ToolTip.Tip="{Binding LabelKey}"
+					HorizontalContentAlignment="Center"
+					Margin="8,6" />
+		  </DataTemplate>
+		</ItemsControl.ItemTemplate>
+	  </ItemsControl>
+	</Border>
+
+	<ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding ActiveView}" />
+
+	<Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,0,0" Padding="8">
+	  <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" />
+	</Border>
+  </Grid>
+</UserControl>
