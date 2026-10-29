@@ -13,6 +13,7 @@ public sealed class ShellViewModel
 	public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, AttachmentsPlaceholderView attachmentsView, DeferredDestinationView deferredView)
 	{
 		ReadMail = readMailViewModel;
+		mailView.DataContext = readMailViewModel;
 		ActiveView = mailView;
 		this.mailView = mailView;
 		this.attachmentsView = attachmentsView;

@@ -92,7 +92,18 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
 			await client.ConnectAsync(options.Host, options.Port, options.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
 			var token = await accessTokenFactory(cancellationToken);
 			var userName = options.UserName ?? throw new ProviderException(ProviderErrorKind.Authentication, "An IMAP username is required.");
-			await client.AuthenticateAsync(new SaslMechanismOAuth2(userName, token), cancellationToken);
+			if (string.Equals(options.AuthenticationType, "password", StringComparison.OrdinalIgnoreCase))
+			{
+				await client.AuthenticateAsync(userName, token, cancellationToken);
+			}
+			else if (string.Equals(options.AuthenticationType, "oauth2", StringComparison.OrdinalIgnoreCase))
+			{
+				await client.AuthenticateAsync(new SaslMechanismOAuth2(userName, token), cancellationToken);
+			}
+			else
+			{
+				throw new ProviderException(ProviderErrorKind.Local, $"Unsupported IMAP authentication type '{options.AuthenticationType}'.");
+			}
 			connected = true;
 		}
 		catch (AuthenticationException exception)

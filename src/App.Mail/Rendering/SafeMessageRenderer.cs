@@ -11,10 +11,10 @@ public sealed class SafeMessageRenderer
 	private static readonly Regex EventAttributes = new("\\s+on[a-z]+\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 	private static readonly Regex RemoteSources = new("\\s+(src|href)\\s*=\\s*(\"|')https?://.*?\\2", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-	public MailMessageBody Render(MessageContent content)
+	public MailMessageBody Render(MessageContent content, bool allowRemoteContent = false)
 	{
 		var plainText = content.Text;
-		var sanitizedHtml = content.Html is null ? null : Sanitize(content.Html);
+		var sanitizedHtml = content.Html is null ? null : Sanitize(content.Html, allowRemoteContent);
 		if (sanitizedHtml is null && plainText is null)
 		{
 			plainText = "This message has no displayable content.";
@@ -23,11 +23,14 @@ public sealed class SafeMessageRenderer
 		return new MailMessageBody(content.Id, plainText, sanitizedHtml, content.Attachments.Select(a => new MailAttachment(a.Id, a.FileName, a.ContentType, a.Size)).ToArray());
 	}
 
-	private static string Sanitize(string html)
+	private static string Sanitize(string html, bool allowRemoteContent)
 	{
 		var result = DangerousElements.Replace(html, string.Empty);
 		result = EventAttributes.Replace(result, string.Empty);
-		result = RemoteSources.Replace(result, string.Empty);
+		if (!allowRemoteContent)
+		{
+			result = RemoteSources.Replace(result, string.Empty);
+		}
 		return result;
 	}
 }

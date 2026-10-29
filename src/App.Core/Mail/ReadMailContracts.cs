@@ -57,6 +57,6 @@ public interface IReadMailService
 {
 	Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default);
 	Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default);
-	Task<MailMessageBody> LoadBodyAsync(string messageId, CancellationToken cancellationToken = default);
+	Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default);
 	Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default);
 }

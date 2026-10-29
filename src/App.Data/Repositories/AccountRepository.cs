@@ -34,6 +34,20 @@ public sealed class AccountRepository(SqliteWriteQueue writeQueue, SqliteConnect
 			return Convert.ToInt64(await command.ExecuteScalarAsync(token));
 		}, cancellationToken);
 
+	public async Task<AccountRecord?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+	{
+		await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+		command.CommandText = "SELECT id, display_name, kind, email, config_json, secret_ref, sync_policy_json, created_utc FROM accounts WHERE id = $id;";
+		command.Parameters.AddWithValue("$id", id);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		return await reader.ReadAsync(cancellationToken)
+			? new AccountRecord(
+				reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+				reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetInt64(7))
+			: null;
+	}
+
 	public async Task<IReadOnlyList<AccountRecord>> ListAsync(CancellationToken cancellationToken = default)
 	{
 		await using var connection = await connectionFactory.OpenAsync(cancellationToken);
@@ -50,4 +64,15 @@ public sealed class AccountRepository(SqliteWriteQueue writeQueue, SqliteConnect
 
 		return accounts;
 	}
+
+	public Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default) =>
+		writeQueue.ExecuteAsync(async (connection, transaction, token) =>
+		{
+			await using var command = connection.CreateCommand();
+			command.Transaction = transaction;
+			command.CommandText = "DELETE FROM accounts WHERE id = $id;";
+			command.Parameters.AddWithValue("$id", id);
+			var affected = await command.ExecuteNonQueryAsync(token);
+			return affected > 0;
+		}, cancellationToken);
 }

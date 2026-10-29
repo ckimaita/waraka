@@ -50,6 +50,33 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
 			return id;
 		}, cancellationToken);
 
+	public async Task<IReadOnlyList<MessageListItem>> GetByFolderAsync(long folderId, int limit = 50, CancellationToken cancellationToken = default)
+	{
+		await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+		command.CommandText = """
+			SELECT id, folder_id, subject, from_addr, from_name, date_utc, size,
+			       flags, has_attachments, body_state, snippet
+			FROM messages
+			WHERE folder_id = $folderId
+			ORDER BY date_utc DESC
+			LIMIT $limit;
+			""";
+		command.Parameters.AddWithValue("$folderId", folderId);
+		command.Parameters.AddWithValue("$limit", limit);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		var messages = new List<MessageListItem>();
+		while (await reader.ReadAsync(cancellationToken))
+		{
+			messages.Add(new MessageListItem(
+				reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3),
+				GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7),
+				reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+		}
+
+		return messages;
+	}
+
 	public async Task<IReadOnlyList<MessageListItem>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(query);

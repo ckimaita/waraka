@@ -12,6 +12,7 @@ Spec written: 2026-10-28. Owner: \[OWNER]. Visual mocks: mocks/ folder (8 screen
 4. `docs/04-data-model.md`: SQLite schema sketch
 5. `docs/05-ux-and-keyboard.md`: screens, keymap, i18n, accessibility
 6. `docs/06-roadmap-and-open-questions.md`: milestones, spikes, risks, open questions
+7. `mocks/`: screen mocks
 
 ## Decision status legend (used everywhere)
 
@@ -24,7 +25,7 @@ Spec written: 2026-10-28. Owner: \[OWNER]. Visual mocks: mocks/ folder (8 screen
 
 * **Never invent a library API.** Read the package's docs or source, check the current stable version on NuGet, and pin versions in `Directory.Packages.props` (central package management). Record each dependency's license in `docs/licenses.md`; the project license is undecided, so this matters.
 * Mocks show intent, not pixels. Match structure, hierarchy and behavior; use the Avalonia Fluent theme and the tokens in `docs/05-ux-and-keyboard.md`.
-* Strings in mocks like `\[ACCOUNT NAME]` or `\[PHONE NUMBER]` are placeholders. Never ship bracket text; use localization keys.
+* Strings in mocks like `\\\[ACCOUNT NAME]` or `\\\[PHONE NUMBER]` are placeholders. Never ship bracket text; use localization keys.
 * All user-visible text goes through the localization layer from the first commit. No hard-coded strings in XAML or code.
 * All times go through NodaTime. No `DateTime` in domain or storage code.
 * Every user action is a named command in the command registry so the keymap can bind it (see KEY requirements).

@@ -1,4 +1,4 @@
-﻿using App.UI.Commands;
+using App.UI.Commands;
 using App.UI.Localization;
 using App.Core.Mail;
 using App.Core.Providers;
@@ -93,18 +93,72 @@ public class ReadMailHeadlessTests
         Assert.Equal("1", viewModel.SelectedMessage?.Id);
     }
 
+    [Fact]
+    public async Task ViewModelLoadsFoldersAndSelectsFirst()
+    {
+        var fakeService = new FakeReadMailService();
+        var viewModel = new ReadMailViewModel(fakeService, new FixedClock());
+        await viewModel.LoadFoldersAsync();
+
+        Assert.Equal(2, viewModel.Folders.Count);
+        Assert.NotNull(viewModel.SelectedFolder);
+        Assert.Equal("inbox", viewModel.SelectedFolder.Id);
+    }
+
+    [Fact]
+    public void RemoteImagesAreBlockedByDefaultAndCanBeUnblocked()
+    {
+        var viewModel = new ReadMailViewModel(new FakeReadMailService(), new FixedClock());
+        Assert.True(viewModel.BlockRemoteImages);
+        viewModel.BlockRemoteImages = false;
+        Assert.False(viewModel.BlockRemoteImages);
+    }
+
+    [Fact]
+    public async Task SelectingMessageLoadsBody()
+    {
+        var fakeService = new FakeReadMailService();
+        var viewModel = new ReadMailViewModel(fakeService, new FixedClock());
+        await viewModel.LoadAsync("inbox");
+
+        Assert.NotNull(viewModel.SelectedMessage);
+        Assert.NotNull(viewModel.SelectedMessageBody);
+        Assert.Equal("Message text content", viewModel.SelectedMessageBody.PlainText);
+    }
+
+    [Fact]
+    public async Task AlwaysLoadRemoteImagesCanBeSetForSelectedSender()
+    {
+        var viewModel = new ReadMailViewModel(new FakeReadMailService(), new FixedClock());
+        await viewModel.LoadAsync("inbox");
+
+        viewModel.AlwaysLoadRemoteImagesForSender = true;
+
+        Assert.True(viewModel.AlwaysLoadRemoteImagesForSender);
+        Assert.False(viewModel.BlockRemoteImages);
+    }
+
     private sealed class FakeReadMailService : IReadMailService
     {
         private bool loaded;
-        public Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MailFolder>>([]);
+        public Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MailFolder>>([
+                new("inbox", "Inbox", "inbox", true),
+                new("sent", "Sent", "sent", true)
+            ]);
+
         public Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default)
         {
             if (loaded) throw new ProviderException(ProviderErrorKind.Network, "offline");
             loaded = true;
             return Task.FromResult<IReadOnlyList<MailMessage>>([new("1", request.FolderId, null, "Subject", "a@example.com", null, null, new HashSet<string>(), false, "Snippet")]);
         }
-        public Task<MailMessageBody> LoadBodyAsync(string messageId, CancellationToken cancellationToken = default) => throw new ProviderException(ProviderErrorKind.Network, "offline");
-        public Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MailMessage>>([]);
+
+        public Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new MailMessageBody(messageId, "Message text content", "<p>Message html content</p>", []));
+
+        public Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MailMessage>>([]);
     }
 
     private sealed class FixedClock : IAppClock

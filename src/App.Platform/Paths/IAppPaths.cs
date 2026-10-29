@@ -6,6 +6,7 @@ public interface IAppPaths
 	string DatabaseFile { get; }
 	string LogDirectory { get; }
 	string SettingsFile { get; }
+	string SecretsFile { get; }
 }
 
 public sealed class AppPaths : IAppPaths
@@ -18,12 +19,14 @@ public sealed class AppPaths : IAppPaths
 		Directory.CreateDirectory(LogDirectory);
 		DatabaseFile = Path.Combine(ApplicationDataDirectory, "waraka.db");
 		SettingsFile = Path.Combine(ApplicationDataDirectory, "settings.json");
+		SecretsFile = Path.Combine(ApplicationDataDirectory, "secrets.dat");
 	}
 
 	public string ApplicationDataDirectory { get; }
 	public string DatabaseFile { get; }
 	public string LogDirectory { get; }
 	public string SettingsFile { get; }
+	public string SecretsFile { get; }
 
 	private static string ResolveApplicationDataDirectory()
 	{

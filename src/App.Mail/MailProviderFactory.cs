@@ -1,0 +1,53 @@
+using App.Core.Accounts;
+using App.Core.Providers;
+using App.Core.Security;
+using App.Data.Repositories;
+using App.Mail.Imap;
+
+namespace App.Mail;
+
+public sealed class MailProviderFactory(
+	AccountRepository accountRepository,
+	ISecretStore secretStore,
+	IActiveAccountScope? activeAccountScope = null) : IMailProviderFactory
+{
+	public async Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default)
+	{
+		var account = await accountRepository.GetByIdAsync(accountId, cancellationToken).ConfigureAwait(false)
+			?? throw new ProviderException(ProviderErrorKind.Local, $"Account {accountId} was not found.");
+
+		if (!string.Equals(account.Kind, AccountKinds.Imap, StringComparison.OrdinalIgnoreCase))
+		{
+			throw new ProviderException(ProviderErrorKind.Local, $"Unsupported account provider kind '{account.Kind}'.");
+		}
+
+		var config = AccountConfigSerializer.DeserializeImapConfig(account.ConfigJson)
+			?? throw new ProviderException(ProviderErrorKind.Local, "Invalid account configuration JSON.");
+
+		var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType);
+		var secretRef = account.SecretReference;
+
+		return new MailKitImapProvider(options, async ct =>
+		{
+			var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
+			return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
+		});
+	}
+
+	public async Task<IMailProvider> GetDefaultProviderAsync(CancellationToken cancellationToken = default)
+	{
+		var accounts = await accountRepository.ListAsync(cancellationToken).ConfigureAwait(false);
+		if (accounts.Count == 0)
+		{
+			return new UnavailableMailProvider();
+		}
+
+		var accountId = activeAccountScope?.AccountId;
+		if (accountId is null || accounts.All(account => account.Id != accountId.Value))
+		{
+			accountId = accounts[0].Id;
+		}
+
+		return await CreateForAccountAsync(accountId.Value, cancellationToken).ConfigureAwait(false);
+	}
+}

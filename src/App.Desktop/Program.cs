@@ -1,6 +1,7 @@
-﻿using App.Data;
+using App.Data;
 using App.Data.Sqlite;
 using App.Core.Mail;
+using App.Core.Accounts;
 using App.Core.Providers;
 using App.Core.Security;
 using App.Core.Time;
@@ -24,11 +25,21 @@ var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddSingleton<IAppPaths>(paths);
 builder.Services.AddMailtreeData(paths.DatabaseFile);
-builder.Services.AddSingleton<ISecretStore, InMemorySecretStore>();
+builder.Services.AddSingleton<ISecretStore>(sp =>
+{
+	var appPaths = sp.GetRequiredService<IAppPaths>();
+	App.Platform.Security.IDataProtector protector = OperatingSystem.IsWindows()
+		? new App.Platform.Security.DpapiDataProtector()
+		: new App.Platform.Security.PortableDataProtector();
+	return new App.Platform.Security.EncryptedFileSecretStore(appPaths, protector);
+});
 builder.Services.AddSingleton<IAppClock, SystemAppClock>();
+builder.Services.AddSingleton<IActiveAccountScope, ActiveAccountScope>();
 // Keep startup independent from account configuration. Replace this registration
 // with the account-scoped MailKitImapProvider when an account is configured.
-builder.Services.AddSingleton<IMailProvider, UnavailableMailProvider>();
+builder.Services.AddSingleton<IMailProviderFactory, MailProviderFactory>();
+builder.Services.AddSingleton<IMailProvider, AccountScopedMailProvider>();
+builder.Services.AddSingleton<App.Mail.Accounts.AccountService>();
 builder.Services.AddSingleton<SafeMessageRenderer>();
 builder.Services.AddSingleton<IReadMailService, ReadMailService>();
 builder.Services.AddSingleton<ReadMailViewModel>();
