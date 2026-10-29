@@ -1,7 +1,9 @@
 ﻿using App.Data;
 using App.Data.Sqlite;
 using App.Core.Mail;
+using App.Core.Providers;
 using App.Core.Security;
+using App.Core.Time;
 using App.Mail;
 using App.Mail.Rendering;
 using App.UI.Mail;
@@ -23,6 +25,10 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddSingleton<IAppPaths>(paths);
 builder.Services.AddMailtreeData(paths.DatabaseFile);
 builder.Services.AddSingleton<ISecretStore, InMemorySecretStore>();
+builder.Services.AddSingleton<IAppClock, SystemAppClock>();
+// Keep startup independent from account configuration. Replace this registration
+// with the account-scoped MailKitImapProvider when an account is configured.
+builder.Services.AddSingleton<IMailProvider, UnavailableMailProvider>();
 builder.Services.AddSingleton<SafeMessageRenderer>();
 builder.Services.AddSingleton<IReadMailService, ReadMailService>();
 builder.Services.AddSingleton<ReadMailViewModel>();
