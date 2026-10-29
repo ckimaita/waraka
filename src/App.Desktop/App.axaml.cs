@@ -1,22 +1,75 @@
+using App.Data.Sqlite;
+using App.UI.Localization;
 using App.UI.Shell;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace App.Desktop;
 
-public sealed class App(IServiceProvider services) : Application
+public sealed class App : Application
 {
-	public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    private bool stopped;
+    private readonly IHost? host;
+    public App() { }
+    public App(IHost host) => this.host = host;
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-	public override void OnFrameworkInitializationCompleted()
-	{
-		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-		{
-			desktop.MainWindow = new MainWindow(services.GetRequiredService<ShellViewModel>());
-		}
-
-		base.OnFrameworkInitializationCompleted();
-	}
+    public override async void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        if (host is null || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        var localization = host.Services.GetRequiredService<ILocalizationService>();
+        var loading = new Window
+        {
+            Title = localization.GetString("AppName"),
+            Width = 640,
+            Height = 480,
+            Content = new TextBlock { Text = localization.GetString("StatusLoading"), Margin = new Thickness(24) }
+        };
+        desktop.MainWindow = loading;
+        desktop.ShutdownRequested += async (_, args) =>
+        {
+            if (stopped) return;
+            args.Cancel = true;
+            foreach (var compose in desktop.Windows.Select(w => w.Content).OfType<global::App.UI.Compose.ComposeView>())
+                if (compose.DataContext is global::App.UI.Compose.ComposeViewModel vm && !await vm.PrepareCloseAsync()) return;
+            try { using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)); await host.StopAsync(timeout.Token); }
+            catch (OperationCanceledException) { }
+            finally { stopped = true; desktop.Shutdown(); }
+        };
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync();
+                await host.Services.GetRequiredService<global::App.Data.Repositories.OutboxRepository>().RecoverInterruptedAsync();
+                try { await global::App.Platform.Security.LegacySecretMigration.MigrateAsync(host.Services.GetRequiredService<global::App.Platform.Paths.IAppPaths>(), host.Services.GetRequiredService<global::App.Core.Security.ISecretStore>()); }
+                catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or UnauthorizedAccessException or IOException or PlatformNotSupportedException) { /* Cached mail remains usable; authentication is surfaced by sync. */ }
+                var culture = await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetCultureAsync();
+                if (culture is not null)
+                {
+                    try { ResourceLocalizationService.Shared.SetCulture(System.Globalization.CultureInfo.GetCultureInfo(culture)); }
+                    catch (System.Globalization.CultureNotFoundException) { }
+                }
+                var accounts = await host.Services.GetRequiredService<global::App.Data.Repositories.AccountRepository>().ListAsync();
+                var first = accounts.FirstOrDefault(a => a.Kind == global::App.Core.Accounts.AccountKinds.Imap);
+                if (first is not null) host.Services.GetRequiredService<global::App.Core.Accounts.IActiveAccountScope>().Select(first.Id);
+                await host.Services.GetRequiredService<global::App.UI.Commands.KeymapRuntime>().LoadAsync();
+                await host.StartAsync();
+            });
+            if (stopped) return;
+            var window = host.Services.GetRequiredService<MainWindow>();
+            desktop.MainWindow = window;
+            window.Show();
+            loading.Close();
+        }
+        catch
+        {
+            loading.Content = new TextBlock { Text = localization.GetString("StartupFailed"), Margin = new Thickness(24) };
+        }
+    }
 }

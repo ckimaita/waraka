@@ -1,6 +1,6 @@
 # 04. Data model (SQLite sketch)
 
-Migration 1 implements this schema in `App.Data.Migrations.InitialSchemaMigration`. It remains a starting point: refine it with real query plans and keep future migrations forward-only. Times are UTC instants (`*_utc`, integer Unix milliseconds) plus an IANA zone id where user-meaningful. IDs are `INTEGER PRIMARY KEY` locally; server ids are stored separately.
+Migration 1 implements the starting schema in `App.Data.Migrations.InitialSchemaMigration`; this document is a sketch, not an exact migration listing. Refine it with real query plans and keep future migrations forward-only. Times are UTC instants (`*_utc`, integer Unix milliseconds) plus an IANA zone id where user-meaningful. IDs are `INTEGER PRIMARY KEY` locally; server ids are stored separately. Migration 2 (`MailIntegrityMigration`, ADR 0009) repairs indexing and identity, adds lifecycle triggers, owned contacts, durable drafts/retry state, and sender permissions. See the [audit follow-up](code-audit-2026-10-29.md) for evidence and remaining acceptance limits.
 
 ## Pragmas and file
 `journal_mode=WAL`, `foreign_keys=ON`, `synchronous=NORMAL`, FTS5 required. One file holds everything (DECIDED). No file encryption (DECIDED).
@@ -27,7 +27,7 @@ CREATE TABLE messages(
   server_uid INTEGER, server_id TEXT, message_id TEXT, in_reply_to TEXT, thread_key TEXT,
   subject TEXT, from_addr TEXT, from_name TEXT, date_utc INTEGER, size INTEGER,
   flags INTEGER NOT NULL DEFAULT 0, has_attachments INTEGER NOT NULL DEFAULT 0,
-  body_state TEXT NOT NULL DEFAULT 'none',                                 -- none|partial|full
+  body_state TEXT NOT NULL DEFAULT 'none',                                 -- none|partial|cached
   snippet TEXT, smime_state TEXT, is_invite INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX ix_msg_folder_date ON messages(folder_id, date_utc DESC);
 CREATE INDEX ix_msg_from ON messages(from_addr);
@@ -41,8 +41,12 @@ CREATE TABLE message_bodies(
   text_body TEXT, html_body TEXT, sanitized_html TEXT, raw_headers TEXT);
 
 CREATE VIRTUAL TABLE messages_fts USING fts5(
-  subject, from_text, body, attachment_names, content='', tokenize='unicode61 remove_diacritics 2');
+  subject, from_text, body, attachment_names, tokenize='unicode61 remove_diacritics 2');
 ```
+
+The declaration above reflects migration 2's contentful FTS5 index. Migration 1 incorrectly used `messages` as external content without matching columns. Migration 2 rebuilds indexed text through `message_search_content` and maintains it with message/body/attachment triggers. The writer no longer issues UPSERT against FTS virtual tables. A unique index on `(folder_id,server_id)` enforces server identity; existing duplicates retain their content with a null server ID rather than being deleted.
+
+The migration also creates `sync_state` with account/collection uniqueness, cursors, IMAP state, etag, and update time. Sync execution uses persisted page checkpoints and job failure/backoff state. See the migration source for the complete SQL, including retry and sender-permission tables.
 
 ## Attachments (first-class)
 Metadata and bytes are separated so list queries never load blobs.
@@ -60,7 +64,7 @@ CREATE INDEX ix_att_type ON attachments(type_group, received_utc DESC);
 CREATE TABLE attachment_blobs(content_hash TEXT PRIMARY KEY, data BLOB NOT NULL, refcount INTEGER NOT NULL);
 CREATE TABLE attachment_thumbs(content_hash TEXT PRIMARY KEY, mime TEXT, data BLOB NOT NULL, w INTEGER, h INTEGER);
 ```
-Queries the views need: list/grid ordered by `received_utc`, filter by `type_group` set, `direction`, sender, date range, size; group by `sender_addr` with counts; join to `messages` for subject and "Go to email". Contact attachments: `sender_addr`/recipient in the contact's email set. Blob deduplication by `content_hash` (SHA-256); delete the blob when `refcount` hits zero. Use incremental blob I/O for large files and set a configurable per-file size ceiling.
+Queries the views need: list/grid ordered by `received_utc`, filter by `type_group` set, `direction`, sender, date range, size; group by `sender_addr` with counts; join to `messages` for subject and "Go to email". Contact attachments: `sender_addr`/recipient in the contact's email set. Blob deduplication by `content_hash` (SHA-256); delete the blob when `refcount` hits zero. AttachmentBlobRepository provides incremental blob I/O, verified hashes, and an injectable per-file size ceiling (100 MiB default).
 
 ## Calendar
 ```sql
@@ -76,7 +80,7 @@ CREATE TABLE event_instances(event_id INTEGER, start_utc INTEGER, end_utc INTEGE
 
 ## Contacts
 ```sql
-CREATE TABLE contacts(id INTEGER PRIMARY KEY, book_id INTEGER, uid TEXT, etag TEXT, vcard_text TEXT,
+CREATE TABLE contacts(id INTEGER PRIMARY KEY, account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE, book_id INTEGER, uid TEXT, etag TEXT, vcard_text TEXT,
   display_name TEXT, org TEXT, title TEXT, birthday TEXT, notes TEXT, photo_hash TEXT);
 CREATE TABLE contact_emails(contact_id INTEGER REFERENCES contacts(id) ON DELETE CASCADE, addr TEXT, label TEXT);
 CREATE INDEX ix_ce_addr ON contact_emails(addr);
@@ -94,8 +98,14 @@ CREATE TABLE pending_ops(id INTEGER PRIMARY KEY, account_id INTEGER, kind TEXT, 
 CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ```
 
+## Durable draft and send lifecycle
+
+Migration 2 adds `drafts(id,account_id,raw_mime,compose_json,server_id,revision,state)` with account deletion cascade. Draft MIME Message-Id identifies a persisted revision for server APPEND retries; acknowledging an older revision must not clear newer dirty edits. Discard is queued until server cleanup succeeds. Local compose data allows reopening while offline.
+
+Outbox states include `pending`, `sending`, `sent`, `needs_review`, `recovering`, and `cancelled`. Claim/undo are conditional updates; a claim also checks send-after time. Startup converts interrupted sending/recovery to needs_review. Known pre-transmission failures may retry; uncertain delivery never automatically replays. Explicit recovery reserves a review item and creates a durable draft before cancelling the outgoing row.
+
 ## Rules
 - iCalendar and vCard text are stored verbatim (`ical_text`, `vcard_text`) so unknown properties survive round trips; parsed columns are a query index.
 - Never store passwords, tokens or secret material in any table.
-- Deleting an account cascades; blob refcounts are reconciled in the same transaction.
+- Account/message deletion cascades declared owned data and uses triggers for queued work and attachment blob references. Contacts now have nullable account ownership. Historical contacts without reconstructable ownership are preserved; new account-owned contacts must set account_id.
 - Every migration has a test that upgrades from the previous schema using a populated sample file.

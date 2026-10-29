@@ -29,13 +29,13 @@ Left **app rail** (64 px, dark): Mail, Calendar, Contacts, Attachments, spacer, 
 7. **"Attachments: grid"**: 4-column cards with preview tile, filename, size, subject, sender and date.
 8. **"Attachments: by sender"**: sender group headers (avatar, name, file count) with file rows beneath.
 
-Messaging-channel rows in Contacts are **stored and displayed only** in v1 (detection and chat are DEFERRED); show status text such as "Not detected"/"Confirmed by you" without implying live lookup.
+Messaging-channel rows in Contacts are **stored and displayed only** in v1 (detection and chat are DEFERRED); use "Unknown"/"Confirmed by you" without implying live lookup. The mock's Message/Open chat/Invite buttons and channel history are outside v1 scope. Attachment search is filename-only despite mock wording about contents. Compose is plain text with optional HTML (ADR 0005/0008); bold/italic controls are not required. Attendee availability and shared free-time suggestions require provider data; otherwise show "Unknown".
 
 ## 4. States every screen needs
 Empty, loading (skeleton, no spinners that block), offline, sync error with action, partial data (body or attachment not downloaded), permission/auth needed, and very long content (truncation with tooltip). Add these to the Headless tests.
 
 ## 5. Keyboard model
-Alpine-inspired: **single-key, context-sensitive**, discoverable with `?`. Keymaps are JSON data per context (KEY-3). Text inputs keep OS shortcuts (KEY-4). The baseline below borrows Alpine conventions and adds keys for calendar, contacts and attachments; **owner to review the proposals marked P**.
+Alpine-inspired: **single-key, context-sensitive**, discoverable with `?`. Keymaps are JSON data per context (KEY-3). Text inputs keep OS shortcuts (KEY-4). The baseline below borrows Alpine conventions and adds keys for calendar, contacts and attachments; **the owner approved keys marked P** (Q8, ADR 0008). P is retained as the historical proposal marker.
 
 ### Main menu context (rail-level)
 | Key | Command |
@@ -89,3 +89,11 @@ Rules: every command has a stable id; no key may be bound twice in one context (
 
 ## 7. Accessibility
 Automation names and roles on every control; logical focus order; visible focus ring; contrast AA; status never conveyed by color alone (mocks use text for Free/Busy and channel status); respects OS text scaling and reduced motion.
+
+## Current foundation keyboard paths
+
+The shipped JSON is `src/App.UI/Commands/default-keymap.json`. At startup it is copied to the app-data `keymap.json` when absent; edit that JSON to override bindings and restart. Duplicate keys in a context are checked case-insensitively, including repeated context sections. Current handlers cover Mail/Attachments navigation, compose, message next/previous/back/search, draft save, and the command bar. Deferred feature commands remain unavailable; complete v1 keymap/action coverage is still tracked.
+
+`Ctrl+K` opens the command list with key hints; `?` opens it outside text editing. Text inputs retain ordinary editing keys. Compose has `Ctrl+X` send and `Ctrl+O` save draft, with Undo/Discard available as named commands. Compose opens in a separate window; closing saves a draft and refuses to close if saving fails. Discard requires confirmation. Settings exposes language selection, account storage usage, integrity/compaction, and outgoing-message recovery as drafts. Native mail links show their actual target before browser launch.
+
+Current Mail panes collapse folders below 900px and use one list/reader pane below 650px; Escape returns to the index. These implementation breakpoints require final UX acceptance. Runtime resource fixtures include Arabic, Japanese, Russian plural samples, and the test pseudo-locale; they are not completed launch translations.

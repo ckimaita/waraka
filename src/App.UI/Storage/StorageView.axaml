@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Storage.StorageView" x:CompileBindings="False">
+  <StackPanel Margin="24" Spacing="16">
+    <TextBlock Text="{loc:Loc StorageTitle}" FontSize="24" />
+    <TextBlock Text="{loc:Loc InterfaceLanguage}" />
+    <ComboBox x:Name="LanguagePicker" SelectionChanged="OnLanguageChanged" AutomationProperties.Name="{loc:Loc InterfaceLanguage}">
+      <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding NativeName}" /></DataTemplate></ComboBox.ItemTemplate>
+    </ComboBox>
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Button Content="{loc:Loc StorageRefresh}" Click="OnRefresh" AutomationProperties.Name="{loc:Loc StorageRefresh}" />
+      <Button Content="{loc:Loc StorageIntegrity}" Click="OnIntegrity" AutomationProperties.Name="{loc:Loc StorageIntegrity}" />
+      <Button Content="{loc:Loc StorageVacuum}" Click="OnVacuum" AutomationProperties.Name="{loc:Loc StorageVacuum}" />
+    </StackPanel>
+    <TextBlock x:Name="Result" TextWrapping="Wrap" />
+    <ItemsControl x:Name="Usage">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <TextBlock Text="{loc:Loc OutboxReviewTitle}" FontSize="20" />
+    <TextBlock Text="{loc:Loc OutboxReviewExplanation}" TextWrapping="Wrap" />
+    <ItemsControl x:Name="OutgoingReview">
+      <ItemsControl.ItemTemplate><DataTemplate>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+          <TextBlock Text="{Binding Description}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="{loc:Loc RecoverOutgoingDraft}" Click="OnRecoverOutgoing" AutomationProperties.Name="{loc:Loc RecoverOutgoingDraft}" />
+        </Grid>
+      </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

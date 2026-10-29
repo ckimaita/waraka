@@ -7,6 +7,7 @@
   <ItemGroup>
 	<!-- Core platform and UI packages; versions verified against NuGet on 2026-10-28. -->
 	<PackageVersion Include="Avalonia" Version="12.1.4" />
+	<PackageVersion Include="Avalonia.Headless" Version="12.1.4" />
 	<PackageVersion Include="Avalonia.Desktop" Version="12.1.4" />
 	<PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
 	<PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.1" />
@@ -21,10 +22,13 @@
 	<PackageVersion Include="Serilog" Version="4.4.0" />
 	<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
 
-	<!-- Provisional candidates for OPEN T-04/T-31 decisions; do not reference until their ADRs are accepted. -->
+	<!-- Owner-approved implementation directions; platform validation remains tracked in ADRs. -->
 	<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 	<PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
-	<PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
+	<PackageVersion Include="AngleSharp" Version="1.7.2" />
+    <PackageVersion Include="AngleSharp.Css" Version="1.0.2" />
+    <PackageVersion Include="SmartFormat" Version="3.6.2" />
+    <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
 	<PackageVersion Include="SmartFormat.NET" Version="3.6.2" />
 	<PackageVersion Include="WebDAVClient" Version="3.3.0" />
 	<PackageVersion Include="coverlet.collector" Version="6.0.4" />

@@ -25,4 +25,71 @@
   <data name="ShowImages" xml:space="preserve"><value>Show images</value></data>
   <data name="AlwaysForSender" xml:space="preserve"><value>Always for this sender</value></data>
   <data name="LoadMore" xml:space="preserve"><value>Load more</value></data>
+  <data name="NavMail" xml:space="preserve"><value>Mail</value></data>
+  <data name="NavCalendar" xml:space="preserve"><value>Calendar</value></data>
+  <data name="NavContacts" xml:space="preserve"><value>Contacts</value></data>
+  <data name="NavAttachments" xml:space="preserve"><value>Attachments</value></data>
+  <data name="NavSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Waraka could not start. Close the application and try again.</value></data>
+  <data name="NoMessageContent" xml:space="preserve"><value>This message has no displayable content.</value></data>
+  <data name="MessageLoadFailed" xml:space="preserve"><value>Could not load message content.</value></data>
+  <data name="ComposeRecipientRequired" xml:space="preserve"><value>At least one recipient is required.</value></data>
+  <data name="ComposeAccountRequired" xml:space="preserve"><value>Select an account before sending.</value></data>
+  <data name="SmtpConfigurationRequired" xml:space="preserve"><value>Configure the account's SMTP server before sending.</value></data>
+  <data name="ComposeInvalidHeader" xml:space="preserve"><value>Recipients and subject must not contain line breaks.</value></data>
+  <data name="ComposeInvalidRecipient" xml:space="preserve"><value>Enter valid recipient addresses.</value></data>
+  <data name="ComposeQueued" xml:space="preserve"><value>Saved to outbox</value></data>
+  <data name="ComposeSend" xml:space="preserve"><value>Send after 5 seconds</value></data>
+  <data name="ComposeUndo" xml:space="preserve"><value>Undo send</value></data>
+  <data name="ComposeUndone" xml:space="preserve"><value>Send cancelled</value></data>
+  <data name="ComposeUndoUnavailable" xml:space="preserve"><value>This message can no longer be recalled.</value></data>
+  <data name="Compose" xml:space="preserve"><value>Compose</value></data>
+  <data name="To" xml:space="preserve"><value>To</value></data>
+  <data name="Cc" xml:space="preserve"><value>Cc</value></data>
+  <data name="Bcc" xml:space="preserve"><value>Bcc</value></data>
+  <data name="Subject" xml:space="preserve"><value>Subject</value></data>
+  <data name="Message" xml:space="preserve"><value>Message</value></data>
+  <data name="MainContent" xml:space="preserve"><value>Main content</value></data>
+  <data name="FolderList" xml:space="preserve"><value>Folder list</value></data>
+  <data name="MessageList" xml:space="preserve"><value>Message list</value></data>
+  <data name="AttachmentsIntroduction" xml:space="preserve"><value>Search, filter, group, and preview files from your messages.</value></data>
+  <data name="NoAttachments" xml:space="preserve"><value>No attachments indexed yet</value></data>
+  <data name="AttachmentsPending" xml:space="preserve"><value>Attachments will appear here after mail synchronization completes.</value></data>
+  <data name="AttachmentList" xml:space="preserve"><value>List</value></data>
+  <data name="AttachmentGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="AttachmentBySender" xml:space="preserve"><value>By sender</value></data>
+  <data name="ComingLater" xml:space="preserve"><value>Coming later</value></data>
+  <data name="DestinationPlanned" xml:space="preserve"><value>This destination is planned but is not enabled in the current milestone.</value></data>
+  <data name="CommandBar" xml:space="preserve"><value>Commands</value></data>
+  <data name="RunCommand" xml:space="preserve"><value>Run command</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="BackToIndex" xml:space="preserve"><value>Back to message list</value></data>
+  <data name="MailRefresh" xml:space="preserve"><value>Refresh mail</value></data>
+  <data name="MailLoadMore" xml:space="preserve"><value>Load more</value></data>
+  <data name="SecretStoreUnavailable" xml:space="preserve"><value>Native secret storage is unavailable.</value></data>
+  <data name="MessageCount" xml:space="preserve"><value>{0:plural:one message|{} messages}</value></data>
+<data name="OpenExternalLink" xml:space="preserve"><value>Open this link in your browser</value></data>
+<data name="StorageTitle" xml:space="preserve"><value>Local storage</value></data>
+<data name="StorageRefresh" xml:space="preserve"><value>Refresh storage usage</value></data>
+<data name="StorageIntegrity" xml:space="preserve"><value>Check database integrity</value></data>
+<data name="StorageVacuum" xml:space="preserve"><value>Compact database</value></data>
+<data name="StorageHealthy" xml:space="preserve"><value>The database integrity check passed.</value></data>
+<data name="StorageCorrupt" xml:space="preserve"><value>The database integrity check found a problem. Keep the database and its backups for recovery.</value></data>
+<data name="StorageCompacted" xml:space="preserve"><value>The database was compacted.</value></data>
+<data name="StorageAccountUsage" xml:space="preserve"><value>{0}: {1:N0} messages; {2:N0} attachment bytes</value></data>
+<data name="SaveDraft" xml:space="preserve"><value>Save draft</value></data>
+<data name="DiscardDraft" xml:space="preserve"><value>Discard draft</value></data>
+<data name="DraftSaved" xml:space="preserve"><value>Draft saved locally</value></data>
+<data name="OpenDrafts" xml:space="preserve"><value>Open saved drafts</value></data>
+<data name="UntitledDraft" xml:space="preserve"><value>Untitled draft</value></data>
+<data name="OpenDraft" xml:space="preserve"><value>Open selected draft</value></data>
+<data name="CommandUnavailable" xml:space="preserve"><value>Not available in this view</value></data>
+<data name="InterfaceLanguage" xml:space="preserve"><value>Interface language</value></data>
+<data name="ConfirmDiscardDraft" xml:space="preserve"><value>Discard this draft and remove its saved copy?</value></data>
+<data name="OutboxReviewTitle" xml:space="preserve"><value>Outgoing messages needing review</value></data>
+<data name="OutboxReviewExplanation" xml:space="preserve"><value>Delivery may not have completed, or may already have succeeded. Recover a local draft and check your server’s Sent folder before sending again.</value></data>
+<data name="RecoverOutgoingDraft" xml:space="preserve"><value>Recover as draft</value></data>
+<data name="ChooseOutgoingItem" xml:space="preserve"><value>Choose an outgoing message to recover.</value></data>
+<data name="OutgoingRecovered" xml:space="preserve"><value>Recovered as a local draft. Use Open saved drafts to review it.</value></data>
+<data name="OutgoingReviewRow" xml:space="preserve"><value>Outgoing item {0} · {1}</value></data>
 </root>

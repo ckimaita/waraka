@@ -8,22 +8,28 @@ namespace App.Data;
 
 public static class DependencyInjection
 {
-	public static IServiceCollection AddMailtreeData(this IServiceCollection services, string databasePath)
-	{
-		services.AddSingleton(new SqliteConnectionFactory(databasePath));
-		services.AddSingleton<IAppClock, SystemAppClock>();
-		services.AddSingleton<ISchemaMigration, InitialSchemaMigration>();
-		services.AddSingleton<SchemaMigrationRunner>();
-		services.AddSingleton<SqliteDatabase>();
-		services.AddSingleton<SqliteWriteQueue>();
-		services.AddSingleton<AccountRepository>();
-		services.AddSingleton<MessageRepository>();
-		services.AddSingleton<MailFolderRepository>();
-		services.AddSingleton<MailReadRepository>();
-		services.AddSingleton<OutboxRepository>();
-		services.AddSingleton<PendingOperationRepository>();
-		services.AddSingleton<SyncStateRepository>();
-		services.AddSingleton<AttachmentBlobRepository>();
-		return services;
-	}
+    public static IServiceCollection AddMailtreeData(this IServiceCollection services, string databasePath)
+    {
+        services.AddSingleton(new SqliteConnectionFactory(databasePath));
+        services.AddSingleton<IAppClock, SystemAppClock>();
+        services.AddSingleton<ISchemaMigration, InitialSchemaMigration>();
+        services.AddSingleton<ISchemaMigration, MailIntegrityMigration>();
+        services.AddSingleton<SchemaMigrationRunner>();
+        services.AddSingleton<SqliteDatabase>();
+        services.AddSingleton<SqliteWriteQueue>();
+        services.AddSingleton<AccountRepository>();
+        services.AddSingleton<MessageRepository>();
+        services.AddSingleton<MailFolderRepository>();
+        services.AddSingleton<MailReadRepository>();
+        services.AddSingleton<MessageIdentityRepository>();
+        services.AddSingleton<App.Core.Mail.IRemoteContentPolicy, RemoteContentPolicy>();
+        services.AddSingleton<OutboxRepository>();
+        services.AddSingleton<DraftRepository>();
+        services.AddSingleton<PendingOperationRepository>();
+        services.AddSingleton<SyncStateRepository>();
+        services.AddSingleton<AttachmentBlobRepository>();
+        services.AddSingleton<App.Core.Storage.IStorageMaintenance, StorageMaintenance>();
+        services.AddSingleton<App.Core.Storage.IAppPreferences, AppPreferences>();
+        return services;
+    }
 }

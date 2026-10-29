@@ -14,88 +14,95 @@ namespace App.IntegrationTests;
 
 public sealed class MailProviderFactoryTests : IDisposable
 {
-	private readonly string testDir;
-	private readonly SqliteDatabase database;
-	private readonly AccountRepository accountRepository;
-	private readonly InMemorySecretStore secretStore;
-	private readonly MailProviderFactory factory;
-	private readonly AccountService accountService;
+    private readonly string testDir;
+    private readonly SqliteDatabase database;
+    private readonly AccountRepository accountRepository;
+    private readonly InMemorySecretStore secretStore;
+    private readonly MailProviderFactory factory;
+    private readonly AccountService accountService;
 
-	public MailProviderFactoryTests()
-	{
-		testDir = Path.Combine(Path.GetTempPath(), "mailtree_prov_" + Guid.NewGuid().ToString("N"));
-		Directory.CreateDirectory(testDir);
-		var dbPath = Path.Combine(testDir, "test.db");
+    public MailProviderFactoryTests()
+    {
+        testDir = Path.Combine(Path.GetTempPath(), "mailtree_prov_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testDir);
+        var dbPath = Path.Combine(testDir, "test.db");
 
-		var connectionFactory = new SqliteConnectionFactory(dbPath);
-		var clock = new SystemAppClock();
-		var writeQueue = new SqliteWriteQueue(connectionFactory);
-		var migrationRunner = new SchemaMigrationRunner(clock, [new InitialSchemaMigration()]);
-		database = new SqliteDatabase(connectionFactory, migrationRunner);
-		database.InitializeAsync().GetAwaiter().GetResult();
+        var connectionFactory = new SqliteConnectionFactory(dbPath);
+        var clock = new SystemAppClock();
+        var writeQueue = new SqliteWriteQueue(connectionFactory);
+        var migrationRunner = new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration()]);
+        database = new SqliteDatabase(connectionFactory, migrationRunner);
+        database.InitializeAsync().GetAwaiter().GetResult();
 
-		accountRepository = new AccountRepository(writeQueue, connectionFactory, clock);
-		secretStore = new InMemorySecretStore();
-		factory = new MailProviderFactory(accountRepository, secretStore);
-		accountService = new AccountService(accountRepository, secretStore);
-	}
+        accountRepository = new AccountRepository(writeQueue, connectionFactory, clock);
+        secretStore = new InMemorySecretStore();
+        factory = new MailProviderFactory(accountRepository, secretStore);
+        accountService = new AccountService(accountRepository, secretStore);
+    }
 
-	public void Dispose()
-	{
-		if (Directory.Exists(testDir))
-		{
-			try { Directory.Delete(testDir, recursive: true); } catch { /* ignore */ }
-		}
-	}
+    public void Dispose()
+    {
+        if (Directory.Exists(testDir))
+        {
+            try { Directory.Delete(testDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
 
-	[Fact]
-	public async Task GetDefaultProviderAsync_ReturnsUnavailableProvider_WhenNoAccounts()
-	{
-		var provider = await factory.GetDefaultProviderAsync();
+    [Fact]
+    public async Task GetDefaultProviderAsync_ReturnsUnavailableProvider_WhenNoAccounts()
+    {
+        var provider = await factory.GetDefaultProviderAsync();
 
-		Assert.IsType<UnavailableMailProvider>(provider);
-		var folders = await provider.ListFoldersAsync();
-		Assert.Empty(folders);
-	}
+        Assert.IsType<UnavailableMailProvider>(provider);
+        var folders = await provider.ListFoldersAsync();
+        Assert.Empty(folders);
+    }
 
-	[Fact]
-	public async Task GetDefaultProviderAsync_ReturnsMailKitProvider_WhenAccountConfigured()
-	{
-		var config = new ImapAccountConfig("imap.example.com", 993, true, "user@example.com");
-		var accountId = await accountService.AddImapAccountAsync("Test Account", "user@example.com", config, "test_token_abc");
+    [Fact]
+    public async Task DemoAccountsNeverBecomeDefaultNetworkProviders()
+    {
+        await accountRepository.AddAsync("Demo", "demo", "demo@waraka.local", "{}", "demo-ref", "{}");
+        Assert.IsType<UnavailableMailProvider>(await factory.GetDefaultProviderAsync());
+    }
 
-		var provider = await factory.GetDefaultProviderAsync();
+    [Fact]
+    public async Task GetDefaultProviderAsync_ReturnsMailKitProvider_WhenAccountConfigured()
+    {
+        var config = new ImapAccountConfig("imap.example.com", 993, true, "user@example.com");
+        var accountId = await accountService.AddImapAccountAsync("Test Account", "user@example.com", config, "test_token_abc");
 
-		Assert.IsType<MailKitImapProvider>(provider);
-	}
+        var provider = await factory.GetDefaultProviderAsync();
 
-	[Fact]
-	public async Task AccountScopedMailProvider_DelegatesToUnavailable_WhenNoAccounts()
-	{
-		var scopedProvider = new AccountScopedMailProvider(factory);
+        Assert.IsType<MailKitImapProvider>(provider);
+    }
 
-		var folders = await scopedProvider.ListFoldersAsync();
+    [Fact]
+    public async Task AccountScopedMailProvider_DelegatesToUnavailable_WhenNoAccounts()
+    {
+        var scopedProvider = new AccountScopedMailProvider(factory);
 
-		Assert.Empty(folders);
-	}
+        var folders = await scopedProvider.ListFoldersAsync();
 
-	[Fact]
-	public async Task AccountService_RemoveAccount_DeletesSecretAndRecord()
-	{
-		var config = new ImapAccountConfig("imap.example.com", 993, true, "user@example.com");
-		var accountId = await accountService.AddImapAccountAsync("To Delete", "user@example.com", config, "token_to_remove");
+        Assert.Empty(folders);
+    }
 
-		var account = await accountService.GetAccountAsync(accountId);
-		Assert.NotNull(account);
-		var secret = await secretStore.GetAsync(account.SecretReference);
-		Assert.Equal("token_to_remove", secret);
+    [Fact]
+    public async Task AccountService_RemoveAccount_DeletesSecretAndRecord()
+    {
+        var config = new ImapAccountConfig("imap.example.com", 993, true, "user@example.com");
+        var accountId = await accountService.AddImapAccountAsync("To Delete", "user@example.com", config, "token_to_remove");
 
-		var removed = await accountService.RemoveAccountAsync(accountId);
-		Assert.True(removed);
+        var account = await accountService.GetAccountAsync(accountId);
+        Assert.NotNull(account);
+        var secret = await secretStore.GetAsync(account.SecretReference);
+        Assert.Equal("token_to_remove", secret);
 
-		var accountAfter = await accountService.GetAccountAsync(accountId);
-		Assert.Null(accountAfter);
-		var secretAfter = await secretStore.GetAsync(account.SecretReference);
-		Assert.Null(secretAfter);
-	}
+        var removed = await accountService.RemoveAccountAsync(accountId);
+        Assert.True(removed);
+
+        var accountAfter = await accountService.GetAccountAsync(accountId);
+        Assert.Null(accountAfter);
+        var secretAfter = await secretStore.GetAsync(account.SecretReference);
+        Assert.Null(secretAfter);
+    }
 }

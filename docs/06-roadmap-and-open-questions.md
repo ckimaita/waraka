@@ -8,7 +8,7 @@
 **M4: Calendar and invites.** Local calendar, iCal.NET + NodaTime pipeline, day/week/month, recurrence, reminders, invite card, iTIP replies, conflict detection, availability panel.
 **M5: DAV sync.** CalDAV + CardDAV clients, discovery, delta sync, contacts UI with social handles, channel fields and contact-scoped attachments/messages.
 **M6: Microsoft Graph.** Mail, calendar, contacts, free/busy for attendees via Graph.
-**M7: Polish.** Languages, RTL pass, performance against 100k-message store, accessibility audit, packaging per OS, dark theme (optional).
+**M7: Polish.** Languages, RTL pass, performance against 100k-message store, and accessibility audit. Distribution, signing, and auto-update remain deferred; packaging policy requires that later decision. Dark theme remains deferred beyond v1.
 
 ## 2. Spikes (each produces an ADR with evidence)
 | ID | Question | Done when |
@@ -16,7 +16,7 @@
 | S1 | Which webview control renders sanitized HTML on Windows, macOS and Linux with remote content blocked and scripts off? | A prototype renders 20 real-world newsletters on all OSes; limits and licensing recorded. |
 | S2 | CalDAV/CardDAV: existing library or custom client? Discovery and sync-token behavior on iCloud, Fastmail, Nextcloud, and (limited) Google. | Round-trip create/update/delete works against at least two servers. |
 | S3 | Cross-platform secret store and S/MIME key/cert storage. | Store/retrieve works on all OSes, including a headless Linux fallback story. |
-| S4 | Compose editor: plain text + optional HTML vs webview rich editor. | Chosen editor supports lists, links, inline images, paste from web, RTL. |
+| S4 | Accepted: plain text + optional HTML (ADR 0005/0008). | Validate v1 draft round trips, MIME output, RTL, and accessibility. Rich editor evaluation is future work, not a v1 prerequisite. |
 | S5 | Plural-capable localization formatter and translator workflow. | Chosen formatter handles plurals in en, ru, ar; resx workflow documented. |
 | S6 | Performance: FTS5 and list virtualization at 100k messages. | Targets in section 5 of the product spec are met or revised. |
 
@@ -29,12 +29,12 @@
 - **R6: Native Magick.NET assets** increase package size and complicate trimming and packaging.
 - **R7: Single-file store with blobs** can grow large; needs size reporting, vacuum, and per-file limits.
 - **R8: Linux secret service** may be absent (minimal desktops); need a clear fallback.
-- **R9: Licensing** is undecided; dependency licenses must be recorded early.
+- **R9: Licensing/distribution.** The application license is proprietary (ADR 0008); dependency license obligations still require review. Distribution, signing, and auto-update remain deferred.
 
 ## 4. Open questions for the owner
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | App name, owner/org, bundle ids | Application is **Waraka**, owned by **Byte 10 / Byte10.com**. Bundle identifiers remain to be confirmed before packaging. |
+| Q1 | App name, owner/org, bundle ids | DECIDED: **Waraka**, **Byte 10 / Byte10.com**, `com.byte10.waraka` (ADR 0008). |
 | Q2 | License and distribution (stores, signing, auto-update) | Proprietary license selected. Distribution, signing, and auto-update deferred. |
 | Q3 | May Outlook/M365 accounts also be added over IMAP, or Graph only? | DECIDED: Graph only for M365 in v1; IMAP for consumer providers. |
 | Q4 | Unified inbox across accounts in v1? | DECIDED: Defer; per-account folders first. |

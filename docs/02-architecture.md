@@ -1,6 +1,6 @@
 # 02. Architecture
 
-Decision statuses are in `03-tech-decisions.md`. This file describes structure and behavior.
+Decision statuses are in `03-tech-decisions.md`. This file describes the target structure and behavior, not implementation completion. Current status and source-validation limits are in `implementation-and-progress-tracker.md` and `code-audit-2026-10-29.md`. Product identity is Waraka; Mailtree remains in historical solution/namespace references.
 
 ## 1. Solution layout (DEFAULT)
 ```

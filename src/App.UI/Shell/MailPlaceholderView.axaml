@@ -5,7 +5,7 @@
 			 xmlns:loc="using:App.UI.Localization"
 			 x:Class="App.UI.Shell.MailPlaceholderView"
 			 x:CompileBindings="False">
-  <Grid Background="{DynamicResource BgSurfaceBrush}">
+  <Grid x:Name="MailPanes" Background="{DynamicResource BgSurfaceBrush}">
 	<Grid.ColumnDefinitions>
 	  <ColumnDefinition Width="220" />
 	  <ColumnDefinition Width="360" />
@@ -20,7 +20,7 @@
 	  </StackPanel>
 	  <ListBox ItemsSource="{Binding Folders}"
 			   SelectedItem="{Binding SelectedFolder}"
-				   AutomationProperties.Name="Folder list"
+				   AutomationProperties.Name="{loc:Loc FolderList}"
 			   Background="Transparent"
 			   BorderThickness="0"
 					 ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -31,7 +31,7 @@
 		  </DataTemplate>
 		</ListBox.ItemTemplate>
 	  </ListBox>
-		<Button DockPanel.Dock="Bottom" Content="Load more" Click="OnLoadMoreClicked" Margin="0,8,0,0" />
+		<Button DockPanel.Dock="Bottom" Content="{loc:Loc LoadMore}" Click="OnLoadMoreClicked" Margin="0,8,0,0" />
 	</DockPanel>
 
 	<!-- Column 1: Messages Index -->
@@ -39,7 +39,7 @@
 	  <DockPanel Margin="16">
 		<StackPanel DockPanel.Dock="Top">
 		  <TextBlock Text="{loc:Loc Mail}" FontSize="24" FontWeight="SemiBold" />
-		  <TextBox Text="{Binding SearchQuery, Mode=TwoWay}"
+		  <TextBox x:Name="MailSearch" Text="{Binding SearchQuery, Mode=TwoWay}"
 				   PlaceholderText="{loc:Loc SearchMessages}"
 				   AutomationProperties.Name="{loc:Loc SearchMessages}"
 				   Margin="0,16,0,8" />
@@ -51,7 +51,7 @@
 				   Margin="0,16,0,0" />
 		<ListBox ItemsSource="{Binding Messages}"
 				 SelectedItem="{Binding SelectedMessage}"
-				 AutomationProperties.Name="Message list"
+				 AutomationProperties.Name="{loc:Loc MessageList}"
 				 Background="Transparent"
 				 BorderThickness="0"
 				 Margin="0,8,0,0">
@@ -108,7 +108,7 @@
 
 		<!-- Message Body View -->
 		<ScrollViewer>
-		  <ui:MessageHtmlView Html="{Binding SelectedMessageBody.SanitizedHtml}"
+		  <ui:MessageHtmlView PlainText="{Binding SelectedMessageBody.PlainText}" Html="{Binding SelectedMessageBody.SanitizedHtml}"
 						 AllowRemoteContent="{Binding AllowRemoteContent}" />
 		</ScrollViewer>
 	  </DockPanel>

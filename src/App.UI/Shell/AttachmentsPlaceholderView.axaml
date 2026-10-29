@@ -1,19 +1,20 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:loc="using:App.UI.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 			  x:Class="App.UI.Shell.AttachmentsPlaceholderView"
 			 x:CompileBindings="False">
   <Grid Background="{DynamicResource BgSurfaceBrush}">
 	<StackPanel Margin="32">
-	  <TextBlock Text="Attachments" FontSize="28" FontWeight="SemiBold" />
-	  <TextBlock Text="Search, filter, group, and preview files from your messages." Foreground="{DynamicResource TextMutedBrush}" Margin="0,8,0,24" />
+	  <TextBlock Text="{loc:Loc NavAttachments}" FontSize="28" FontWeight="SemiBold" />
+	  <TextBlock Text="{loc:Loc AttachmentsIntroduction}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,8,0,24" />
 	  <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
 		<StackPanel Spacing="12">
-		  <TextBlock Text="No attachments indexed yet" FontSize="18" />
-		  <TextBlock Text="Attachments will appear here after mail synchronization completes." Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
+		  <TextBlock Text="{loc:Loc NoAttachments}" FontSize="18" />
+		  <TextBlock Text="{loc:Loc AttachmentsPending}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
 		  <StackPanel Orientation="Horizontal" Spacing="8">
-			<Button Content="List" IsEnabled="False" />
-			<Button Content="Grid" IsEnabled="False" />
-			<Button Content="By sender" IsEnabled="False" />
+			<Button Content="{loc:Loc AttachmentList}" IsEnabled="False" />
+			<Button Content="{loc:Loc AttachmentGrid}" IsEnabled="False" />
+			<Button Content="{loc:Loc AttachmentBySender}" IsEnabled="False" />
 		  </StackPanel>
 		</StackPanel>
 	  </Border>

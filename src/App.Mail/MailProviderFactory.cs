@@ -7,47 +7,49 @@ using App.Mail.Imap;
 namespace App.Mail;
 
 public sealed class MailProviderFactory(
-	AccountRepository accountRepository,
-	ISecretStore secretStore,
-	IActiveAccountScope? activeAccountScope = null) : IMailProviderFactory
+    AccountRepository accountRepository,
+    ISecretStore secretStore,
+    IActiveAccountScope? activeAccountScope = null) : IMailProviderFactory
 {
-	public async Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default)
-	{
-		var account = await accountRepository.GetByIdAsync(accountId, cancellationToken).ConfigureAwait(false)
-			?? throw new ProviderException(ProviderErrorKind.Local, $"Account {accountId} was not found.");
+    public async Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default)
+    {
+        var account = await accountRepository.GetByIdAsync(accountId, cancellationToken).ConfigureAwait(false)
+            ?? throw new ProviderException(ProviderErrorKind.Local, $"Account {accountId} was not found.");
 
-		if (!string.Equals(account.Kind, AccountKinds.Imap, StringComparison.OrdinalIgnoreCase))
-		{
-			throw new ProviderException(ProviderErrorKind.Local, $"Unsupported account provider kind '{account.Kind}'.");
-		}
+        if (!string.Equals(account.Kind, AccountKinds.Imap, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ProviderException(ProviderErrorKind.Local, $"Unsupported account provider kind '{account.Kind}'.");
+        }
 
-		var config = AccountConfigSerializer.DeserializeImapConfig(account.ConfigJson)
-			?? throw new ProviderException(ProviderErrorKind.Local, "Invalid account configuration JSON.");
+        var config = AccountConfigSerializer.DeserializeImapConfig(account.ConfigJson)
+            ?? throw new ProviderException(ProviderErrorKind.Local, "Invalid account configuration JSON.");
 
-		var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType);
-		var secretRef = account.SecretReference;
+        if (!config.IsValid) throw new ProviderException(ProviderErrorKind.Local, "Invalid account configuration.");
 
-		return new MailKitImapProvider(options, async ct =>
-		{
-			var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
-			return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
-		});
-	}
+        var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType, config.SmtpHost, config.SmtpPort, config.SmtpUseSsl);
+        var secretRef = account.SecretReference;
 
-	public async Task<IMailProvider> GetDefaultProviderAsync(CancellationToken cancellationToken = default)
-	{
-		var accounts = await accountRepository.ListAsync(cancellationToken).ConfigureAwait(false);
-		if (accounts.Count == 0)
-		{
-			return new UnavailableMailProvider();
-		}
+        return new MailKitImapProvider(options, async ct =>
+        {
+            var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
+            return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
+        });
+    }
 
-		var accountId = activeAccountScope?.AccountId;
-		if (accountId is null || accounts.All(account => account.Id != accountId.Value))
-		{
-			accountId = accounts[0].Id;
-		}
+    public async Task<IMailProvider> GetDefaultProviderAsync(CancellationToken cancellationToken = default)
+    {
+        var accounts = (await accountRepository.ListAsync(cancellationToken).ConfigureAwait(false)).Where(a => a.Kind == AccountKinds.Imap).ToArray();
+        if (accounts.Length == 0)
+        {
+            return new UnavailableMailProvider();
+        }
 
-		return await CreateForAccountAsync(accountId.Value, cancellationToken).ConfigureAwait(false);
-	}
+        var accountId = activeAccountScope?.AccountId;
+        if (accountId is null || accounts.All(account => account.Id != accountId.Value))
+        {
+            accountId = accounts[0].Id;
+        }
+
+        return await CreateForAccountAsync(accountId.Value, cancellationToken).ConfigureAwait(false);
+    }
 }

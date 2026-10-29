@@ -1,6 +1,6 @@
 # 03. Tech decisions
 
-Status legend is in `AGENTS.md`. Last updated 2026-10-28.
+Status legend is in `AGENTS.md`. Last reconciled 2026-10-29 against ADR 0008. Accepted directions do not imply completed platform validation; implementation evidence is in the progress tracker.
 
 ## 1. Platform and stack
 | ID | Decision | Status | Notes |
@@ -35,7 +35,7 @@ Status legend is in `AGENTS.md`. Last updated 2026-10-28.
 | ID | Decision | Status | Notes |
 |---|---|---|---|
 | T-10 | Durable work lives in SQLite, not in BusyBee | DEFAULT | BusyBee runs jobs; the **outbox**, sync cursors and pending changes are persisted in tables and re-enqueued at startup. Recurring work (periodic sync, reminder checks) is driven by an app scheduler (`PeriodicTimer` in a hosted service) that enqueues into BusyBee. Retry with exponential backoff and jitter is implemented in the app's `IJobFailureHandler` plus the outbox. All jobs must be idempotent. |
-| T-11 | Mail backends: `IMailProvider` with ImapMailProvider (MailKit) and GraphMailProvider (Microsoft Graph SDK + MSAL) | DECIDED | Microsoft accounts use Graph for mail, calendar and contacts. Whether an Outlook.com/M365 account may also be added over IMAP is OPEN (Q3). |
+| T-11 | Mail backends: `IMailProvider` with ImapMailProvider (MailKit) and GraphMailProvider (Microsoft Graph SDK + MSAL) | DECIDED | M365 uses Graph only in v1; IMAP is for consumer providers (Q3, ADR 0008). Graph implementation remains planned. |
 | T-12 | OAuth2 via MSAL (Microsoft) and a loopback-redirect flow with PKCE (Google and others) | DEFAULT | Gmail IMAP needs a restricted Google scope; production use may require Google app verification. See risk R2. |
 | T-13 | Calendar and contacts sync via CalDAV/CardDAV using WebDAVClient plus iCal.NET and a vCard library | DEFAULT | Evaluate WebDAVClient 3.3.0 as the WebDAV transport; keep CalDAV/CardDAV discovery, REPORT, sync-token, ctag/etag, and capability mapping in `App.Dav`. Google CalDAV/CardDAV coverage remains limited (risk R3). |
 | T-14 | Local store: one SQLite file, blobs in a separate table, WAL | DECIDED (one file) / DEFAULT (blob layout) | See 04-data-model. Use incremental blob I/O for large attachments. |

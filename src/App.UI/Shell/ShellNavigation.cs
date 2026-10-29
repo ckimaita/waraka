@@ -2,53 +2,58 @@ namespace App.UI.Shell;
 
 public enum ShellDestination
 {
-	Mail,
-	Calendar,
-	Contacts,
-	Attachments,
-	Settings,
-	Compose,
+    Mail,
+    Calendar,
+    Contacts,
+    Attachments,
+    Settings,
+    Compose,
 }
 
 public sealed record ShellNavigationItem(
-	ShellDestination Destination,
-	string LabelKey,
-	string CommandId,
-	bool IsEnabled);
+    ShellDestination Destination,
+    string LabelKey,
+    string CommandId,
+    bool IsEnabled) : System.ComponentModel.INotifyPropertyChanged
+{
+    public string Label => Localization.ResourceLocalizationService.Shared.GetString(LabelKey);
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    public void RefreshLabel() => PropertyChanged?.Invoke(this, new(nameof(Label)));
+}
 
 public enum ShellLayoutMode
 {
-	Wide,
-	Compact,
+    Wide,
+    Compact,
 }
 
 public sealed class ShellNavigationModel
 {
-	private static readonly IReadOnlyList<ShellNavigationItem> Items =
-	[
-		new(ShellDestination.Mail, "NavMail", "nav.mail", true),
-		new(ShellDestination.Calendar, "NavCalendar", "nav.calendar", false),
-		new(ShellDestination.Contacts, "NavContacts", "nav.contacts", false),
-		new(ShellDestination.Attachments, "NavAttachments", "nav.attachments", true),
-		new(ShellDestination.Settings, "NavSettings", "nav.settings", false),
-	];
+    private static readonly IReadOnlyList<ShellNavigationItem> Items =
+    [
+        new(ShellDestination.Mail, "NavMail", "nav.mail", true),
+        new(ShellDestination.Calendar, "NavCalendar", "nav.calendar", false),
+        new(ShellDestination.Contacts, "NavContacts", "nav.contacts", false),
+        new(ShellDestination.Attachments, "NavAttachments", "nav.attachments", true),
+        new(ShellDestination.Settings, "NavSettings", "nav.settings", true),
+    ];
 
-	public ShellDestination SelectedDestination { get; private set; } = ShellDestination.Mail;
-	public ShellLayoutMode LayoutMode { get; private set; } = ShellLayoutMode.Wide;
-	public IReadOnlyList<ShellNavigationItem> Destinations => Items;
+    public ShellDestination SelectedDestination { get; private set; } = ShellDestination.Mail;
+    public ShellLayoutMode LayoutMode { get; private set; } = ShellLayoutMode.Wide;
+    public IReadOnlyList<ShellNavigationItem> Destinations => Items;
 
-	public bool TryNavigate(ShellDestination destination)
-	{
-		if (destination == ShellDestination.Compose)
-		{
-			SelectedDestination = destination;
-			return true;
-		}
-		var item = Items.First(candidate => candidate.Destination == destination);
-		if (!item.IsEnabled) return false;
-		SelectedDestination = destination;
-		return true;
-	}
+    public bool TryNavigate(ShellDestination destination)
+    {
+        if (destination == ShellDestination.Compose)
+        {
+            SelectedDestination = destination;
+            return true;
+        }
+        var item = Items.First(candidate => candidate.Destination == destination);
+        if (!item.IsEnabled) return false;
+        SelectedDestination = destination;
+        return true;
+    }
 
-	public void SetAvailableWidth(double width) => LayoutMode = width < 900 ? ShellLayoutMode.Compact : ShellLayoutMode.Wide;
+    public void SetAvailableWidth(double width) => LayoutMode = width < 900 ? ShellLayoutMode.Compact : ShellLayoutMode.Wide;
 }

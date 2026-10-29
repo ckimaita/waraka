@@ -12,57 +12,76 @@ public sealed record KeymapConflict(string Context, string Key, IReadOnlyList<st
 
 public sealed class CommandRegistry
 {
-	private readonly Dictionary<string, CommandDefinition> commands = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CommandDefinition> commands = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<Task>> handlers = new(StringComparer.Ordinal);
 
-	public IReadOnlyCollection<CommandDefinition> Commands => new ReadOnlyCollection<CommandDefinition>(commands.Values.ToList());
+    public void Bind(string commandId, Func<Task> execute)
+    {
+        _ = Get(commandId);
+        handlers[commandId] = execute;
+    }
 
-	public void Register(CommandDefinition command)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(command.Id);
-		ArgumentException.ThrowIfNullOrWhiteSpace(command.DisplayNameKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(command.Context);
+    public void Unbind(string commandId) => handlers.Remove(commandId);
 
-		if (!commands.TryAdd(command.Id, command))
-		{
-			throw new InvalidOperationException($"Command '{command.Id}' is already registered.");
-		}
-	}
+    public bool CanExecute(string commandId) => handlers.ContainsKey(commandId);
+    public event Action<string>? ExecutionFailed;
+    public async Task ExecuteAsync(string commandId)
+    {
+        if (!handlers.TryGetValue(commandId, out var execute)) return;
+        try { await execute(); }
+        catch (OperationCanceledException) { }
+        catch { ExecutionFailed?.Invoke(commandId); }
+    }
 
-	public bool Contains(string commandId) => commands.ContainsKey(commandId);
+    public IReadOnlyCollection<CommandDefinition> Commands => new ReadOnlyCollection<CommandDefinition>(commands.Values.ToList());
 
-	public CommandDefinition Get(string commandId) => commands.TryGetValue(commandId, out var command)
-		? command
-		: throw new KeyNotFoundException($"Command '{commandId}' is not registered.");
+    public void Register(CommandDefinition command)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(command.Id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(command.DisplayNameKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(command.Context);
 
-	public void ValidateKeymap(Keymap keymap)
-	{
-		var unknownCommands = keymap.Bindings
-			.Where(binding => !Contains(binding.CommandId))
-			.Select(binding => binding.CommandId)
-			.Distinct(StringComparer.Ordinal)
-			.ToArray();
+        if (!commands.TryAdd(command.Id, command))
+        {
+            throw new InvalidOperationException($"Command '{command.Id}' is already registered.");
+        }
+    }
 
-		if (unknownCommands.Length > 0)
-		{
-			throw new InvalidOperationException($"Keymap '{keymap.Context}' contains unknown commands: {string.Join(", ", unknownCommands)}.");
-		}
-	}
+    public bool Contains(string commandId) => commands.ContainsKey(commandId);
 
-	public IReadOnlyList<KeymapConflict> FindConflicts(IEnumerable<Keymap> keymaps)
-	{
-		var conflicts = new List<KeymapConflict>();
-		foreach (var keymap in keymaps)
-		{
-			var grouped = keymap.Bindings
-				.GroupBy(binding => binding.Key, StringComparer.Ordinal)
-				.Where(group => group.Select(binding => binding.CommandId).Distinct(StringComparer.Ordinal).Skip(1).Any());
+    public CommandDefinition Get(string commandId) => commands.TryGetValue(commandId, out var command)
+        ? command
+        : throw new KeyNotFoundException($"Command '{commandId}' is not registered.");
 
-			foreach (var group in grouped)
-			{
-				conflicts.Add(new KeymapConflict(keymap.Context, group.Key, group.Select(binding => binding.CommandId).Distinct(StringComparer.Ordinal).ToArray()));
-			}
-		}
+    public void ValidateKeymap(Keymap keymap)
+    {
+        var unknownCommands = keymap.Bindings
+            .Where(binding => !Contains(binding.CommandId))
+            .Select(binding => binding.CommandId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
 
-		return conflicts;
-	}
+        if (unknownCommands.Length > 0)
+        {
+            throw new InvalidOperationException($"Keymap '{keymap.Context}' contains unknown commands: {string.Join(", ", unknownCommands)}.");
+        }
+    }
+
+    public IReadOnlyList<KeymapConflict> FindConflicts(IEnumerable<Keymap> keymaps)
+    {
+        var conflicts = new List<KeymapConflict>();
+        foreach (var keymap in keymaps.GroupBy(m => m.Context, StringComparer.Ordinal))
+        {
+            var grouped = keymap.SelectMany(m => m.Bindings)
+                .GroupBy(binding => binding.Key, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Select(binding => binding.CommandId).Distinct(StringComparer.Ordinal).Skip(1).Any());
+
+            foreach (var group in grouped)
+            {
+                conflicts.Add(new KeymapConflict(keymap.Key, group.Key, group.Select(binding => binding.CommandId).Distinct(StringComparer.Ordinal).ToArray()));
+            }
+        }
+
+        return conflicts;
+    }
 }

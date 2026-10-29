@@ -1,0 +1,19 @@
+[
+  {"context":"main","bindings":[
+    {"key":"I","commandId":"nav.mail"},
+    {"key":"F","commandId":"nav.attachments"},
+    {"key":"C","commandId":"compose.open"},
+    {"key":"Ctrl+K","commandId":"commands.show"},
+    {"key":"?","commandId":"help.show"}
+  ]},
+  {"context":"index","bindings":[
+    {"key":"W","commandId":"mail.search"},
+    {"key":"N","commandId":"mail.next"},
+    {"key":"P","commandId":"mail.previous"},
+    {"key":"Escape","commandId":"mail.back"}
+  ]},
+  {"context":"compose","bindings":[
+    {"key":"Ctrl+X","commandId":"compose.send"},
+    {"key":"Ctrl+O","commandId":"compose.draft.save"}
+  ]}
+]

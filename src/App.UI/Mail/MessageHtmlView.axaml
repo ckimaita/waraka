@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 			 x:Class="App.UI.Mail.MessageHtmlView">
-	<ScrollViewer HorizontalScrollBarVisibility="Disabled"
-					VerticalScrollBarVisibility="Auto">
-		<TextBlock x:Name="ContentText"
-				   TextWrapping="Wrap" />
-  </ScrollViewer>
+  <Grid x:Name="RenderHost" MinHeight="240">
+    <ScrollViewer x:Name="PlainHost" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <TextBlock x:Name="ContentText" TextWrapping="Wrap" />
+    </ScrollViewer>
+  </Grid>
 </UserControl>

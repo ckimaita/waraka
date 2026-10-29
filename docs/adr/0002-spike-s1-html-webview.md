@@ -14,4 +14,8 @@ Keep the rendering boundary as `IMessageRenderer`. The S1 prototype must render 
 
 ## Consequence
 
-T-20 remains OPEN. The package candidate is compatible with the .NET 10 solution at the managed-assembly level, but platform behavior and licensing are not yet established.
+T-20's rendering boundary and `Avalonia.Controls.WebView` candidate are owner-approved (ADR 0008); final platform suitability remains unverified. The package candidate is compatible with the .NET 10 solution at the managed-assembly level, but native behavior and licensing validation are not yet established. Candidate approval does not close S1.
+
+## Implementation follow-up (2026-10-29)
+
+The remediation adds a NativeWebView host, independent CSP at renderer/host boundaries, URL confirmation, bounded raster CID images, persisted remote-content controls, and text fallback (ADR 0009). Parser/headless tests do not complete the required three-OS native newsletter corpus/security prototype.

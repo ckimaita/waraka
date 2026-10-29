@@ -1,6 +1,7 @@
 # 01. Product spec
 
 ## 1. Summary
+Product identity: **Waraka**, by **Byte 10 / Byte10.com**, bundle identifier `com.byte10.waraka` (ADR 0008). Mailtree is the historical project/solution name.
 A desktop email client for Windows, macOS and Linux that unifies **mail, calendar, contacts and attachments** in one fast, keyboard-driven app. Data is cached locally in a single SQLite file and synced with the user's own servers. Differentiator: **attachments are a first-class view** (the file is primary, the email it came in is secondary), and the app is operable entirely from the keyboard in an Alpine-inspired way.
 
 ## 2. Principles
@@ -35,7 +36,7 @@ Each ID is referenced by tests and PRs. "Status" follows the legend in `AGENTS.m
 - MAIL-5: Actions: reply, reply all, forward, archive, delete, move, flag, mark read/unread, junk.
 - MAIL-6: Compose opens in its own window (mock "Compose"): From, To/Cc/Bcc with contact autocomplete, Subject, body, attachments, signature, draft autosave to the server Drafts folder.
 - MAIL-7: Sending goes through a persistent **outbox** with retry and a short **undo-send** window (DEFAULT 5 s, configurable). Messages are never lost if the app quits mid-send.
-- MAIL-8: Compose editor type (rich text vs plain text): **OPEN**, spike S4. The mock shows a bold/italic/link toolbar; plain text with optional HTML is the fallback.
+- MAIL-8: Compose editor: **DECIDED**, plain text with optional HTML (ADR 0005/0008). Rich editing is not required for v1; mock formatting controls do not expand that scope.
 - MAIL-9: **S/MIME**: verify signatures on read and show trust state; sign and encrypt on compose; minimal certificate management UI. Certificate and key storage per OS is **OPEN** (spike S3).
 
 ### 4.3 Meeting invites (INV)
@@ -86,7 +87,7 @@ Each ID is referenced by tests and PRs. "Status" follows the legend in `AGENTS.m
 - STORE-1: One SQLite file holds metadata, message bodies, attachment bytes, calendar, contacts and settings (DECIDED). Location per OS app-data conventions; path configurable.
 - STORE-2: No encryption of the file (DECIDED). Credentials and tokens go to the OS secret store only.
 - STORE-3: Versioned forward-only migrations; the app refuses to open a newer schema than it knows.
-- STORE-4: Settings: "keep local copy after server deletion" is **OPEN** (see roadmap, question Q6).
+- STORE-4: Keep local copies after server deletion: **DECIDED**, off by default; per-account configuration comes later (Q6, ADR 0008).
 - STORE-5: Integrity and size tools: vacuum, integrity check, and a storage usage view per account.
 
 ## 5. Non-functional requirements (DEFAULT targets, adjust with evidence)

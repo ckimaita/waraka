@@ -15,3 +15,7 @@ Implement and test an `ISecretStore` abstraction in `App.Platform` with platform
 ## Required follow-up
 
 Prototype store/retrieve/delete on Windows, macOS, and Linux, then validate S/MIME signing and verification using keys retrieved through the abstraction. Keep the library choice OPEN until native dependencies, failure modes, and license are documented.
+
+## Implementation follow-up (2026-10-29)
+
+Windows Credential Manager and verified legacy DPAPI migration now have local integration evidence. Native macOS Keychain and Linux Secret Service adapters are implemented but not executed on this Windows host. The predictable portable fallback fails closed. Native capacity/failure behavior, macOS/Linux execution and S/MIME key use still require S3 validation (ADR 0009).

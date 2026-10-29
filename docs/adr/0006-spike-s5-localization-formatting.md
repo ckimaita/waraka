@@ -15,3 +15,7 @@ Use stable resource keys and keep the formatter behind a localization-service ab
 ## Required follow-up
 
 Add automated samples for en, ru, and ar; verify no sentence concatenation is required; test runtime language switching and pseudo-locale expansion; document the resx/Weblate or gettext workflow before accepting T-31.
+
+## Implementation follow-up (2026-10-29)
+
+SmartFormat is now behind the resource service; en/ru/ar plural tests and actual headless runtime Japanese/Arabic/pseudo-locale tests pass. Satellite language discovery and language preference persistence are implemented. The partial resources are pipeline fixtures; complete translations and translator-workflow review remain acceptance work (ADR 0009).
