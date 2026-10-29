@@ -27,6 +27,7 @@ public sealed class SafeMessageRenderer
 	{
 		var result = DangerousElements.Replace(html, string.Empty);
 		result = EventAttributes.Replace(result, string.Empty);
+		result = Regex.Replace(result, "\\s+(src|href)\\s*=\\s*(\\\"|')(?!(?:https?:|cid:|data:)) .*?\\2", string.Empty, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace);
 		if (!allowRemoteContent)
 		{
 			result = RemoteSources.Replace(result, string.Empty);

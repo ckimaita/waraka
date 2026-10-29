@@ -6,4 +6,23 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="AppName" xml:space="preserve"><value>Waraka</value></data>
   <data name="CommandHelp" xml:space="preserve"><value>Help</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="StatusLoading" xml:space="preserve"><value>Loading mail…</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="StatusError" xml:space="preserve"><value>Mail error</value></data>
+  <data name="StatusPartial" xml:space="preserve"><value>Partial data</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Next message</value></data>
+  <data name="PreviousMessage" xml:space="preserve"><value>Previous message</value></data>
+  <data name="RefreshMail" xml:space="preserve"><value>Refresh mail</value></data>
+  <data name="Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="NewMessage" xml:space="preserve"><value>New message</value></data>
+  <data name="Mail" xml:space="preserve"><value>Mail</value></data>
+  <data name="SearchMessages" xml:space="preserve"><value>Search messages</value></data>
+  <data name="NoMessagesIndexed" xml:space="preserve"><value>No messages indexed yet.</value></data>
+  <data name="SelectMessage" xml:space="preserve"><value>Select a message</value></data>
+  <data name="ChooseMessage" xml:space="preserve"><value>Choose a message from the index to read it.</value></data>
+  <data name="RemoteContentBlocked" xml:space="preserve"><value>Remote content in this message was blocked for your privacy.</value></data>
+  <data name="ShowImages" xml:space="preserve"><value>Show images</value></data>
+  <data name="AlwaysForSender" xml:space="preserve"><value>Always for this sender</value></data>
+  <data name="LoadMore" xml:space="preserve"><value>Load more</value></data>
 </root>

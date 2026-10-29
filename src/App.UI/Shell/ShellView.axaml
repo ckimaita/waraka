@@ -21,6 +21,7 @@
 					Click="OnNavigationClick"
 					IsEnabled="{Binding IsEnabled}"
 					ToolTip.Tip="{Binding LabelKey}"
+					AutomationProperties.Name="{Binding LabelKey}"
 					HorizontalContentAlignment="Center"
 					Margin="8,6" />
 		  </DataTemplate>
@@ -28,7 +29,7 @@
 	  </ItemsControl>
 	</Border>
 
-	<ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding ActiveView}" />
+	<ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding ActiveView}" AutomationProperties.Name="Main content" />
 
 	<Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,0,0" Padding="8">
 	  <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" />

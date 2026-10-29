@@ -18,6 +18,14 @@ public partial class MailPlaceholderView : UserControl
 		};
 	}
 
+	private void OnNewMessageClicked(object? sender, RoutedEventArgs e)
+	{
+		if (VisualRoot is ShellView shellView && shellView.DataContext is ShellViewModel shellViewModel)
+		{
+			shellViewModel.Navigate(ShellDestination.Compose);
+		}
+	}
+
 	private async void OnLoadMoreClicked(object? sender, RoutedEventArgs e)
 	{
 		if (DataContext is ReadMailViewModel vm)

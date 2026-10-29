@@ -81,6 +81,16 @@ public class ReadMailHeadlessTests
     }
 
     [Fact]
+    public void RendererPreservesRemoteImagesOnlyWhenExplicitlyAllowed()
+    {
+        var renderer = new SafeMessageRenderer();
+        var body = renderer.Render(new MessageContent("1", null, "<img src='https://example.test/x'>", []), allowRemoteContent: true);
+
+        Assert.Contains("https://example.test/x", body.SanitizedHtml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", body.SanitizedHtml, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task ViewModelPreservesPartialDataWhenOffline()
     {
         var viewModel = new ReadMailViewModel(new FakeReadMailService(), new FixedClock());

@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:compose="using:App.UI.Compose"
+			 x:Class="App.UI.Compose.ComposeView"
+			 x:DataType="compose:ComposeViewModel">
+  <ScrollViewer>
+	<StackPanel Margin="24" Spacing="12" MaxWidth="720">
+	  <TextBlock Text="Compose" FontSize="24" FontWeight="SemiBold" />
+	  <TextBox Text="{Binding To, Mode=TwoWay}" Watermark="To" AutomationProperties.Name="To" />
+	  <TextBox Text="{Binding Cc, Mode=TwoWay}" Watermark="Cc" AutomationProperties.Name="Cc" />
+	  <TextBox Text="{Binding Bcc, Mode=TwoWay}" Watermark="Bcc" AutomationProperties.Name="Bcc" />
+	  <TextBox Text="{Binding Subject, Mode=TwoWay}" Watermark="Subject" AutomationProperties.Name="Subject" />
+	  <TextBox Text="{Binding Body, Mode=TwoWay}" Watermark="Message" AutomationProperties.Name="Message" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240" />
+	  <StackPanel Orientation="Horizontal" Spacing="12">
+		<Button Content="Save to outbox" Click="OnSaveClicked" IsEnabled="{Binding !IsBusy}" />
+		<TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+	  </StackPanel>
+	</StackPanel>
+  </ScrollViewer>
+</UserControl>

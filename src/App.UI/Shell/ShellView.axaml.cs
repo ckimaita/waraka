@@ -8,6 +8,13 @@ public partial class ShellView : UserControl
 	public ShellView()
 	{
 		InitializeComponent();
+		SizeChanged += (_, args) =>
+		{
+			if (DataContext is ShellViewModel viewModel)
+			{
+				viewModel.Navigation.SetAvailableWidth(args.NewSize.Width);
+			}
+		};
 	}
 
 	private void OnNavigationClick(object? sender, RoutedEventArgs e)

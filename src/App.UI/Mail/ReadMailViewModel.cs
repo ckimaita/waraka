@@ -102,8 +102,13 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 	public bool BlockRemoteImages
 	{
 		get => blockRemoteImages;
-		set => SetField(ref blockRemoteImages, value);
+		set
+		{
+			if (SetField(ref blockRemoteImages, value)) OnPropertyChanged(nameof(AllowRemoteContent));
+		}
 	}
+
+	public bool AllowRemoteContent => !BlockRemoteImages;
 
 	public string SearchQuery
 	{

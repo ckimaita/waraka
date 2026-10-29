@@ -7,6 +7,7 @@ public enum ShellDestination
 	Contacts,
 	Attachments,
 	Settings,
+	Compose,
 }
 
 public sealed record ShellNavigationItem(
@@ -38,6 +39,11 @@ public sealed class ShellNavigationModel
 
 	public bool TryNavigate(ShellDestination destination)
 	{
+		if (destination == ShellDestination.Compose)
+		{
+			SelectedDestination = destination;
+			return true;
+		}
 		var item = Items.First(candidate => candidate.Destination == destination);
 		if (!item.IsEnabled) return false;
 		SelectedDestination = destination;
