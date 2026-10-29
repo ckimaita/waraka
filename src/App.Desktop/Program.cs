@@ -1,4 +1,5 @@
-﻿using App.Core.Time;
+﻿using App.Data;
+using App.Data.Sqlite;
 using App.Desktop.Logging;
 using App.Platform.Paths;
 using App.UI.Commands;
@@ -11,7 +12,7 @@ var paths = new AppPaths();
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddSingleton<IAppPaths>(paths);
-builder.Services.AddSingleton<IAppClock, SystemAppClock>();
+builder.Services.AddMailtreeData(paths.DatabaseFile);
 builder.Services.AddSingleton<ILocalizationService, ResourceLocalizationService>();
 builder.Services.AddSingleton<CommandRegistry>(serviceProvider =>
 {
@@ -30,6 +31,7 @@ builder.Services.AddSerilog((_, configuration) => configuration
 		shared: true));
 
 using var host = builder.Build();
+await host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync();
 var logger = host.Services.GetRequiredService<IRedactedLogger>();
 logger.Information("Waraka host initialized.");
 await host.RunAsync();

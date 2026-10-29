@@ -1,0 +1,89 @@
+using App.Data.Models;
+using App.Data.Sqlite;
+using Microsoft.Data.Sqlite;
+
+namespace App.Data.Repositories;
+
+public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnectionFactory connectionFactory)
+{
+	public Task<long> AddAsync(
+		long folderId,
+		string? subject,
+		string? fromAddress,
+		string? fromName,
+		long? dateUtc,
+		long? size,
+		int flags,
+		bool hasAttachments,
+		string bodyState,
+		string? snippet,
+		CancellationToken cancellationToken = default) =>
+		writeQueue.ExecuteAsync(async (connection, transaction, token) =>
+		{
+			await using var command = connection.CreateCommand();
+			command.Transaction = transaction;
+			command.CommandText = """
+				INSERT INTO messages(folder_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet)
+				VALUES ($folderId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet);
+				SELECT last_insert_rowid();
+				""";
+			command.Parameters.AddWithValue("$folderId", folderId);
+			command.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+			command.Parameters.AddWithValue("$fromAddress", (object?)fromAddress ?? DBNull.Value);
+			command.Parameters.AddWithValue("$fromName", (object?)fromName ?? DBNull.Value);
+			command.Parameters.AddWithValue("$dateUtc", (object?)dateUtc ?? DBNull.Value);
+			command.Parameters.AddWithValue("$size", (object?)size ?? DBNull.Value);
+			command.Parameters.AddWithValue("$flags", flags);
+			command.Parameters.AddWithValue("$hasAttachments", hasAttachments ? 1 : 0);
+			command.Parameters.AddWithValue("$bodyState", bodyState);
+			command.Parameters.AddWithValue("$snippet", (object?)snippet ?? DBNull.Value);
+			var id = Convert.ToInt64(await command.ExecuteScalarAsync(token));
+
+			await using var ftsCommand = connection.CreateCommand();
+			ftsCommand.Transaction = transaction;
+			ftsCommand.CommandText = "INSERT INTO messages_fts(rowid, subject, from_text, body, attachment_names) VALUES ($id, $subject, $fromAddress, $snippet, '');";
+			ftsCommand.Parameters.AddWithValue("$id", id);
+			ftsCommand.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+			ftsCommand.Parameters.AddWithValue("$fromAddress", (object?)fromAddress ?? DBNull.Value);
+			ftsCommand.Parameters.AddWithValue("$snippet", (object?)snippet ?? DBNull.Value);
+			await ftsCommand.ExecuteNonQueryAsync(token);
+			return id;
+		}, cancellationToken);
+
+	public async Task<IReadOnlyList<MessageListItem>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(query);
+		if (limit is < 1 or > 1000)
+		{
+			throw new ArgumentOutOfRangeException(nameof(limit));
+		}
+
+		await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+		command.CommandText = """
+			SELECT m.id, m.folder_id, m.subject, m.from_addr, m.from_name, m.date_utc, m.size,
+				   m.flags, m.has_attachments, m.body_state, m.snippet
+			FROM messages_fts f
+			INNER JOIN messages m ON m.id = f.rowid
+			WHERE messages_fts MATCH $query
+			ORDER BY m.date_utc DESC
+			LIMIT $limit;
+			""";
+		command.Parameters.AddWithValue("$query", query);
+		command.Parameters.AddWithValue("$limit", limit);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		var messages = new List<MessageListItem>();
+		while (await reader.ReadAsync(cancellationToken))
+		{
+			messages.Add(new MessageListItem(
+				reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3),
+				GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7),
+				reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+		}
+
+		return messages;
+	}
+
+	private static string? GetNullableString(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+	private static long? GetNullableInt64(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetInt64(ordinal);
+}

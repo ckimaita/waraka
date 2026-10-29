@@ -1,6 +1,6 @@
 # 04. Data model (SQLite sketch)
 
-A starting point, not final DDL. Agent: refine, add indexes from real query plans, and keep migrations forward-only. Times are UTC instants (`*_utc`, integer Unix milliseconds) plus an IANA zone id where user-meaningful. IDs are `INTEGER PRIMARY KEY` locally; server ids are stored separately.
+Migration 1 implements this schema in `App.Data.Migrations.InitialSchemaMigration`. It remains a starting point: refine it with real query plans and keep future migrations forward-only. Times are UTC instants (`*_utc`, integer Unix milliseconds) plus an IANA zone id where user-meaningful. IDs are `INTEGER PRIMARY KEY` locally; server ids are stored separately.
 
 ## Pragmas and file
 `journal_mode=WAL`, `foreign_keys=ON`, `synchronous=NORMAL`, FTS5 required. One file holds everything (DECIDED). No file encryption (DECIDED).
