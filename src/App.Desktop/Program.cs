@@ -23,6 +23,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 
+
 var paths = new AppPaths();
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -103,11 +104,11 @@ builder.Services.AddSerilog((_, configuration) => configuration
 		shared: true));
 
 using var host = builder.Build();
-await host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync();
-await host.Services.GetRequiredService<DemoDataSeeder>().SeedAsync();
+host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync().GetAwaiter().GetResult();
+host.Services.GetRequiredService<DemoDataSeeder>().SeedAsync().GetAwaiter().GetResult();
 var logger = host.Services.GetRequiredService<IRedactedLogger>();
 logger.Information("Waraka host initialized.");
-var capabilities = await host.Services.GetRequiredService<IPlatformCapabilityChecker>().CheckAsync();
+var capabilities = host.Services.GetRequiredService<IPlatformCapabilityChecker>().CheckAsync().GetAwaiter().GetResult();
 logger.Information($"Platform capabilities: secret store available={capabilities.SecretStoreAvailable}; WebView runtime available={capabilities.WebViewRuntimeAvailable}.");
 BuildAvaloniaApp(host.Services).StartWithClassicDesktopLifetime(args);
 

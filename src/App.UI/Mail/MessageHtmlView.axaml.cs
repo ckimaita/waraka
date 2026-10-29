@@ -36,15 +36,14 @@ public partial class MessageHtmlView : UserControl
 
 	private void Navigate(string? html)
 	{
-		var body = string.IsNullOrWhiteSpace(html)
-			? "<p>No HTML content is available for this message.</p>"
-			: html;
-		var imageSources = AllowRemoteContent ? "https: data: cid:" : "data: cid:";
-		var document = $"""
-			<!doctype html>
-			<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src {imageSources}; font-src data:;"></head>
-			<body style="font-family: sans-serif; line-height: 1.45; margin: 0.5rem;">{body}</body></html>
-			""";
-		WebView.NavigateToString(document);
+		ContentText.Text = string.IsNullOrWhiteSpace(html)
+			? "No HTML content is available for this message."
+			: StripMarkup(html);
+	}
+
+	private static string StripMarkup(string html)
+	{
+		var text = System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ");
+		return System.Net.WebUtility.HtmlDecode(text).Trim();
 	}
 }
