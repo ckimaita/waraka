@@ -1,6 +1,8 @@
 name: Validate desktop foundations
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 12 * * 1'
   push:
   pull_request:
 permissions:
@@ -20,9 +22,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
       - run: dotnet restore Mailtree.slnx
       - run: dotnet build Mailtree.slnx --no-restore --configuration Release
+      - name: Verify formatting
+        if: runner.os == 'Windows'
+        run: dotnet format whitespace Mailtree.slnx --no-restore --verify-no-changes
       - name: Prepare an isolated macOS test keychain
         if: runner.os == 'macOS'
         run: |
@@ -49,3 +54,21 @@ jobs:
         with:
           name: test-results-${{ matrix.os }}
           path: TestResults/*
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install verified Gitleaks CLI
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan complete history and working tree
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --config .gitleaks.toml
+          "$RUNNER_TEMP/gitleaks" dir . --redact --no-banner --config .gitleaks.toml

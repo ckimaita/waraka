@@ -19,3 +19,7 @@ Prototype store/retrieve/delete on Windows, macOS, and Linux, then validate S/MI
 ## Implementation follow-up (2026-10-29)
 
 Windows Credential Manager and verified legacy DPAPI migration now have local integration evidence. Native macOS Keychain and Linux Secret Service adapters are implemented but not executed on this Windows host. The predictable portable fallback fails closed. Native capacity/failure behavior, macOS/Linux execution and S/MIME key use still require S3 validation (ADR 0009).
+
+## Owner scope decision (2026-10-30)
+
+V1 certificate scope is imported personal `.p12`/`.pfx` software certificates. Smartcards and hardware tokens are deferred beyond v1 (owner decision, ADR 0012). This does not select the private-key storage implementation or close native signing/decryption validation.

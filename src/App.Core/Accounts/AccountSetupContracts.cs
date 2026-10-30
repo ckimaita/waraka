@@ -10,7 +10,7 @@ public interface IAccountDiscovery
 
 public interface IAccountSetupService
 {
-    Task ReauthorizeAsync(long accountId,Func<Uri,Task> launchBrowser,CancellationToken token=default) => Task.FromException(new NotSupportedException());
+    Task ReauthorizeAsync(long accountId, Func<Uri, Task> launchBrowser, CancellationToken token = default) => Task.FromException(new NotSupportedException());
     Task<AccountSyncPolicy> GetPolicyAsync(long accountId, CancellationToken token = default) => Task.FromResult(new AccountSyncPolicy());
     Task<IReadOnlyList<FolderMirrorPolicy>> GetFoldersAsync(long accountId, CancellationToken token = default) => Task.FromResult<IReadOnlyList<FolderMirrorPolicy>>([]);
     Task SavePolicyAsync(long accountId, AccountSyncPolicy policy, FolderMirrorPolicy? folder = null, CancellationToken token = default) => Task.FromException(new NotSupportedException());

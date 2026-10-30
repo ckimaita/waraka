@@ -13,11 +13,11 @@ public sealed class ReadMailService(
     MessageRepository messages, MailReadRepository bodies, MessageIdentityRepository identities,
     SafeMessageRenderer renderer, IActiveAccountScope activeAccount, AttachmentRepository? attachments = null) : IReadMailService
 {
-    public Task<MailMessage?> FindMessageAsync(string id,CancellationToken token=default) => Task.Run(async () =>
+    public Task<MailMessage?> FindMessageAsync(string id, CancellationToken token = default) => Task.Run(async () =>
     {
-        if(!long.TryParse(id,out var messageId) || await AccountAsync(token) is not { } account) return null;
-        var result=await messages.FindForAccountAsync(account,messageId,token); return result is null ? null : Project(result);
-    },token);
+        if (!long.TryParse(id, out var messageId) || await AccountAsync(token) is not { } account) return null;
+        var result = await messages.FindForAccountAsync(account, messageId, token); return result is null ? null : Project(result);
+    }, token);
     private async Task<long?> AccountAsync(CancellationToken token)
     {
         var available = await accounts.ListAsync(token);
@@ -38,9 +38,9 @@ public sealed class ReadMailService(
         if (!long.TryParse(request.FolderId, out var id)) return [];
         var account = await AccountAsync(cancellationToken);
         if (account is null || !(await folders.GetForAccountAsync(account.Value, cancellationToken)).Any(f => f.Id == id)) return [];
-        var offset=0;
-        if(request.Cursor is not null && (!int.TryParse(request.Cursor,out offset) || offset<0)) throw new ArgumentException();
-        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken,offset)).Select(Project).ToArray();
+        var offset = 0;
+        if (request.Cursor is not null && (!int.TryParse(request.Cursor, out offset) || offset < 0)) throw new ArgumentException();
+        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken, offset)).Select(Project).ToArray();
     }, cancellationToken);
 
     public Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default) => Task.Run(async () =>
@@ -74,7 +74,7 @@ public sealed class ReadMailService(
         (m.Flags & 1) != 0 ? new HashSet<string> { "Seen" } : new HashSet<string>(), m.HasAttachments, m.Snippet);
     private static MailReplyContext? ReplyContext(string? value)
     {
-        if(value is null) return null;
-        try { return System.Text.Json.JsonSerializer.Deserialize<MailReplyContext>(value); } catch(System.Text.Json.JsonException) { return null; }
+        if (value is null) return null;
+        try { return System.Text.Json.JsonSerializer.Deserialize<MailReplyContext>(value); } catch (System.Text.Json.JsonException) { return null; }
     }
 }

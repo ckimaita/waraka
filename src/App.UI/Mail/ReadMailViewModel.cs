@@ -20,7 +20,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     private bool loadingMore;
     private int loadedFolderRows;
     private bool showPlainText;
-    public bool ShowPlainText { get => showPlainText; set => SetField(ref showPlainText,value); }
+    public bool ShowPlainText { get => showPlainText; set => SetField(ref showPlainText, value); }
     private int loadVersion, bodyVersion, foldersVersion;
     private readonly HashSet<string> remoteImageSenders = new(StringComparer.OrdinalIgnoreCase);
 
@@ -67,20 +67,20 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
     {
         if (loadingMore || SelectedFolder is null || Messages.Count == 0 || !string.IsNullOrWhiteSpace(SearchQuery)) return;
-        var folderId=SelectedFolder.Id; var version=loadVersion;
+        var folderId = SelectedFolder.Id; var version = loadVersion;
         loadingMore = true;
         try
         {
             var additional = await mailService.LoadWindowAsync(
-                new MailWindowRequest(folderId,50,loadedFolderRows.ToString(System.Globalization.CultureInfo.InvariantCulture)), cancellationToken);
-            if(version!=loadVersion) return;
-            loadedFolderRows+=additional.Count;
+                new MailWindowRequest(folderId, 50, loadedFolderRows.ToString(System.Globalization.CultureInfo.InvariantCulture)), cancellationToken);
+            if (version != loadVersion) return;
+            loadedFolderRows += additional.Count;
             if (additional.Count > 0)
             {
-                Messages = Messages.Concat(additional).DistinctBy(m=>m.Id).ToArray();
+                Messages = Messages.Concat(additional).DistinctBy(m => m.Id).ToArray();
             }
         }
-        catch { State=new(ReadMailStatus.Error); OnPropertyChanged(nameof(State)); }
+        catch { State = new(ReadMailStatus.Error); OnPropertyChanged(nameof(State)); }
         finally
         {
             loadingMore = false;
@@ -158,12 +158,12 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 
     public async Task LoadFoldersAsync(CancellationToken cancellationToken = default)
     {
-        var version=++foldersVersion;
+        var version = ++foldersVersion;
         try
         {
-            var loaded=await mailService.LoadFoldersAsync(cancellationToken);
-            if(version!=foldersVersion) return;
-            Folders=loaded;
+            var loaded = await mailService.LoadFoldersAsync(cancellationToken);
+            if (version != foldersVersion) return;
+            Folders = loaded;
             if (Folders.Count > 0 && SelectedFolder is null)
             {
                 SelectedFolder = Folders.FirstOrDefault(f => f.IsSelectable) ?? Folders[0];
@@ -186,7 +186,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
         {
             var loaded = await mailService.LoadWindowAsync(new MailWindowRequest(folderId), cancellationToken);
             if (version != loadVersion) return;
-            Messages = loaded; loadedFolderRows=loaded.Count; SelectedIds = [];
+            Messages = loaded; loadedFolderRows = loaded.Count; SelectedIds = [];
             selectedIndex = Messages.Count > 0 ? 0 : -1;
             selectedMessage = selectedIndex >= 0 ? Messages[selectedIndex] : null;
             BlockRemoteImages = !AlwaysLoadRemoteImagesForSender;
@@ -299,16 +299,16 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
         AlwaysLoadRemoteImagesForSender = true;
         await LoadBodyAsync(SelectedMessage?.Id);
     }
-    public async Task OpenMessageAsync(string folderId,string messageId)
+    public async Task OpenMessageAsync(string folderId, string messageId)
     {
-        if(Folders.Count==0) await LoadFoldersAsync();
-        selectedFolder=Folders.FirstOrDefault(f=>f.Id==folderId); OnPropertyChanged(nameof(SelectedFolder));
-        if(selectedFolder is null) return;
+        if (Folders.Count == 0) await LoadFoldersAsync();
+        selectedFolder = Folders.FirstOrDefault(f => f.Id == folderId); OnPropertyChanged(nameof(SelectedFolder));
+        if (selectedFolder is null) return;
         await LoadAsync(folderId);
-        var target=Messages.FirstOrDefault(m=>m.Id==messageId) ?? await mailService.FindMessageAsync(messageId);
-        if(target is null || target.FolderId!=folderId) return;
-        if(Messages.All(m=>m.Id!=messageId)) Messages=new[]{target}.Concat(Messages).ToArray();
-        selectedMessage=target; selectedIndex=Messages.ToList().IndexOf(target); OnPropertyChanged(nameof(SelectedMessage));
+        var target = Messages.FirstOrDefault(m => m.Id == messageId) ?? await mailService.FindMessageAsync(messageId);
+        if (target is null || target.FolderId != folderId) return;
+        if (Messages.All(m => m.Id != messageId)) Messages = new[] { target }.Concat(Messages).ToArray();
+        selectedMessage = target; selectedIndex = Messages.ToList().IndexOf(target); OnPropertyChanged(nameof(SelectedMessage));
         await LoadBodyAsync(messageId);
     }
 

@@ -4,13 +4,13 @@ namespace App.Data.Migrations;
 
 public sealed class InitialSchemaMigration : ISchemaMigration
 {
-	public int Version => 1;
+    public int Version => 1;
 
-	public async Task ApplyAsync(SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
-	{
-		await using var command = connection.CreateCommand();
-		command.Transaction = transaction;
-		command.CommandText = """
+    public async Task ApplyAsync(SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
 			CREATE TABLE accounts(
 			  id INTEGER PRIMARY KEY,
 			  display_name TEXT NOT NULL,
@@ -204,6 +204,6 @@ public sealed class InitialSchemaMigration : ISchemaMigration
 			  state TEXT NOT NULL);
 			CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 			""";
-		await command.ExecuteNonQueryAsync(cancellationToken);
-	}
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }

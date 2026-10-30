@@ -48,15 +48,15 @@ public sealed class AccountDiscovery(IDiscoveryTransport transport, PublicSuffix
         if (provider is null || !provider.Elements("domain").Any(d => string.Equals(d.Value.Trim(), expectedDomain, StringComparison.OrdinalIgnoreCase))) return [];
         var results = new List<DiscoveredAccount>();
         foreach (var incoming in provider.Elements("incomingServer").Where(e => (string?)e.Attribute("type") == "imap").Take(8))
-        foreach (var outgoing in provider.Elements("outgoingServer").Where(e => (string?)e.Attribute("type") == "smtp").Take(8))
-        {
-            var imap = Server(incoming, email); var smtp = Server(outgoing, email);
-            if (imap is null || smtp is null || imap.Value.Auth != smtp.Value.Auth) continue;
-            var config = new ImapAccountConfig(imap.Value.Host, imap.Value.Port, imap.Value.Ssl, imap.Value.User, imap.Value.Auth,
-                smtp.Value.Host, smtp.Value.Port, smtp.Value.Ssl, smtp.Value.User);
-            if (config.IsValid) results.Add(new(config, source));
-            if (results.Count == 16) return results;
-        }
+            foreach (var outgoing in provider.Elements("outgoingServer").Where(e => (string?)e.Attribute("type") == "smtp").Take(8))
+            {
+                var imap = Server(incoming, email); var smtp = Server(outgoing, email);
+                if (imap is null || smtp is null || imap.Value.Auth != smtp.Value.Auth) continue;
+                var config = new ImapAccountConfig(imap.Value.Host, imap.Value.Port, imap.Value.Ssl, imap.Value.User, imap.Value.Auth,
+                    smtp.Value.Host, smtp.Value.Port, smtp.Value.Ssl, smtp.Value.User);
+                if (config.IsValid) results.Add(new(config, source));
+                if (results.Count == 16) return results;
+            }
         return results;
     }
 

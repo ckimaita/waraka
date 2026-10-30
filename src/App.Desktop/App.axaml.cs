@@ -34,10 +34,10 @@ public sealed class App : Application
         desktop.ShutdownRequested += async (_, args) =>
         {
             if (stopped) return;
-            if(host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-smoke"]=="true")
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-smoke"] == "true")
             {
-                var probe=NativeRenderingProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>());
-                desktop.MainWindow=probe; probe.Show(); loading.Close(); return;
+                var probe = NativeRenderingProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>());
+                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
             }
             args.Cancel = true;
             foreach (var compose in desktop.Windows.Select(w => w.Content).OfType<global::App.UI.Compose.ComposeView>())
@@ -61,8 +61,8 @@ public sealed class App : Application
                     catch (System.Globalization.CultureNotFoundException) { }
                 }
                 var accounts = await host.Services.GetRequiredService<global::App.Data.Repositories.AccountRepository>().ListAsync();
-                var selected=await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetActiveAccountAsync();
-                var first = accounts.FirstOrDefault(a => a.Id==selected && a.Kind==global::App.Core.Accounts.AccountKinds.Imap) ?? accounts.FirstOrDefault(a => a.Kind == global::App.Core.Accounts.AccountKinds.Imap);
+                var selected = await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetActiveAccountAsync();
+                var first = accounts.FirstOrDefault(a => a.Id == selected && a.Kind == global::App.Core.Accounts.AccountKinds.Imap) ?? accounts.FirstOrDefault(a => a.Kind == global::App.Core.Accounts.AccountKinds.Imap);
                 if (first is not null) host.Services.GetRequiredService<global::App.Core.Accounts.IActiveAccountScope>().Select(first.Id);
                 await host.Services.GetRequiredService<global::App.UI.Commands.KeymapRuntime>().LoadAsync();
                 await host.StartAsync();

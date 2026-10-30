@@ -8,8 +8,8 @@ public partial class MessageHtmlView : UserControl
     public static readonly StyledProperty<string?> HtmlProperty =
         AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(Html));
     public static readonly StyledProperty<string?> PlainTextProperty = AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(PlainText));
-    public static readonly StyledProperty<bool> ForcePlainTextProperty = AvaloniaProperty.Register<MessageHtmlView,bool>(nameof(ForcePlainText));
-    public bool ForcePlainText { get => GetValue(ForcePlainTextProperty); set => SetValue(ForcePlainTextProperty,value); }
+    public static readonly StyledProperty<bool> ForcePlainTextProperty = AvaloniaProperty.Register<MessageHtmlView, bool>(nameof(ForcePlainText));
+    public bool ForcePlainText { get => GetValue(ForcePlainTextProperty); set => SetValue(ForcePlainTextProperty, value); }
     public string? PlainText { get => GetValue(PlainTextProperty); set => SetValue(PlainTextProperty, value); }
     public static readonly StyledProperty<bool> AllowRemoteContentProperty =
         AvaloniaProperty.Register<MessageHtmlView, bool>(nameof(AllowRemoteContent));
@@ -37,7 +37,7 @@ public partial class MessageHtmlView : UserControl
         DetachedFromVisualTree += (_, _) => { if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
         PropertyChanged += (_, args) =>
         {
-            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property==ForcePlainTextProperty)
+            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property == ForcePlainTextProperty)
             {
                 Navigate(Html);
             }
@@ -81,8 +81,8 @@ public partial class MessageHtmlView : UserControl
     {
         ContentText.Text = PlainText ?? (string.IsNullOrWhiteSpace(html) ? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent") : StripMarkup(html));
         if (webView is null) return;
-        webView.IsVisible=!ForcePlainText;
-        if(ForcePlainText) { PlainHost.IsVisible=true; return; }
+        webView.IsVisible = !ForcePlainText;
+        if (ForcePlainText) { PlainHost.IsVisible = true; return; }
         try
         {
             // The host adds an independent policy before any provided document markup.
@@ -112,7 +112,14 @@ public partial class MessageHtmlView : UserControl
 
     private static string StripMarkup(string html)
     {
-        var text = System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ");
-        return System.Net.WebUtility.HtmlDecode(text).Trim();
+        try
+        {
+            var text = System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ", System.Text.RegularExpressions.RegexOptions.NonBacktracking, TimeSpan.FromSeconds(1));
+            return System.Net.WebUtility.HtmlDecode(text).Trim();
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent");
+        }
     }
 }

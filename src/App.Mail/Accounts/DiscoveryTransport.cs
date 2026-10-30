@@ -17,8 +17,14 @@ public sealed class DiscoveryTransport : IDiscoveryTransport, IDisposable
     private readonly LookupClient dns = new(new LookupClientOptions { Timeout = TimeSpan.FromSeconds(3), Retries = 0, UseCache = false });
     public DiscoveryTransport()
     {
-        var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false,
-            ConnectTimeout = TimeSpan.FromSeconds(4), ConnectCallback = ConnectPublicAsync };
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            ConnectTimeout = TimeSpan.FromSeconds(4),
+            ConnectCallback = ConnectPublicAsync
+        };
         http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(6) };
     }
 

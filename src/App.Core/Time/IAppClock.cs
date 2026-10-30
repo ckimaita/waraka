@@ -4,10 +4,10 @@ namespace App.Core.Time;
 
 public interface IAppClock
 {
-	Instant GetCurrentInstant();
+    Instant GetCurrentInstant();
 }
 
 public sealed class SystemAppClock : IAppClock
 {
-	public Instant GetCurrentInstant() => SystemClock.Instance.GetCurrentInstant();
+    public Instant GetCurrentInstant() => SystemClock.Instance.GetCurrentInstant();
 }

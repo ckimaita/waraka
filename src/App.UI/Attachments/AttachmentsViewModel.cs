@@ -15,14 +15,14 @@ public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPr
     private string search = "", sender = "", from = "", before = "", status = "StatusReady";
     private int offset; private long total; private bool busy, grid, grouped;
     private byte[]? preview;
-    public byte[]? Preview { get => preview; private set => Set(ref preview,value); }
+    public byte[]? Preview { get => preview; private set => Set(ref preview, value); }
     public async Task PreviewAsync()
     {
-        if(Selected is not { } item || IsBusy) return;
-        IsBusy=true;
-        try { var result=await service.PreviewAsync(item.Id,true); if(Selected?.Id==item.Id) Preview=result; if(result is null) SetStatus("AttachmentPreviewUnavailable"); }
+        if (Selected is not { } item || IsBusy) return;
+        IsBusy = true;
+        try { var result = await service.PreviewAsync(item.Id, true); if (Selected?.Id == item.Id) Preview = result; if (result is null) SetStatus("AttachmentPreviewUnavailable"); }
         catch { SetStatus("AttachmentUnavailable"); }
-        finally { IsBusy=false; }
+        finally { IsBusy = false; }
     }
     public string Search { get => search; set => Set(ref search, value); }
     public string Sender { get => sender; set => Set(ref sender, value); }
@@ -30,12 +30,17 @@ public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPr
     public string BeforeDate { get => before; set => Set(ref before, value); }
     public long? MinimumBytes { get; set; }
     public long? MaximumBytes { get; set; }
-    public bool Pdf { get; set; } public bool Word { get; set; } public bool Excel { get; set; }
-    public bool Images { get; set; } public bool Archives { get; set; } public bool Other { get; set; }
-    public int DirectionIndex { get; set; } public int SortIndex { get; set; }
+    public bool Pdf { get; set; }
+    public bool Word { get; set; }
+    public bool Excel { get; set; }
+    public bool Images { get; set; }
+    public bool Archives { get; set; }
+    public bool Other { get; set; }
+    public int DirectionIndex { get; set; }
+    public int SortIndex { get; set; }
     public IReadOnlyList<AttachmentOccurrence> Rows { get => rows; private set { Set(ref rows, value); Changed(nameof(Groups)); Changed(nameof(IsEmpty)); } }
     public IReadOnlyList<AttachmentGroup> Groups => Rows.GroupBy(r => r.Sender ?? "").Select(g => new AttachmentGroup(g.Key, g.ToArray())).ToArray();
-    public AttachmentOccurrence? Selected { get => selected; set { Set(ref selected, value); Preview=value?.Thumbnail; Changed(nameof(CanUseSelection)); } }
+    public AttachmentOccurrence? Selected { get => selected; set { Set(ref selected, value); Preview = value?.Thumbnail; Changed(nameof(CanUseSelection)); } }
     public bool CanUseSelection => Selected is not null && !IsBusy;
     public bool IsGrid { get => grid; private set { Set(ref grid, value); Changed(nameof(IsList)); } }
     public bool IsGrouped { get => grouped; private set { Set(ref grouped, value); Changed(nameof(IsList)); } }
@@ -45,13 +50,13 @@ public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPr
     public string Status => ResourceLocalizationService.Shared.GetString(status);
     public string Count => ResourceLocalizationService.Shared.Format("AttachmentCount", total);
     public event PropertyChangedEventHandler? PropertyChanged;
-    public event Func<AttachmentOccurrence,Task>? GoToMessage;
+    public event Func<AttachmentOccurrence, Task>? GoToMessage;
     public async Task LoadAsync(bool reset = true)
     {
         if (IsBusy) return; if (reset) offset = 0; IsBusy = true;
         try
         {
-            var types = new[] { (Pdf,"pdf"),(Word,"word"),(Excel,"excel"),(Images,"images"),(Archives,"archives"),(Other,"other") }.Where(p => p.Item1).Select(p => p.Item2).ToArray();
+            var types = new[] { (Pdf, "pdf"), (Word, "word"), (Excel, "excel"), (Images, "images"), (Archives, "archives"), (Other, "other") }.Where(p => p.Item1).Select(p => p.Item2).ToArray();
             var page = await service.QueryAsync(new(Search, DirectionIndex == 1 ? "received" : DirectionIndex == 2 ? "sent" : null, types,
                 string.IsNullOrWhiteSpace(Sender) ? null : Sender.Trim(), ParseDate(FromDate), ParseDate(BeforeDate), MinimumBytes, MaximumBytes,
                 SortIndex switch { 1 => "name", 2 => "size", 3 => "type", _ => "newest" }, offset, 100, IsGrouped));
@@ -81,6 +86,6 @@ public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPr
     }
     public void SetStatus(string key) { status = key; Changed(nameof(Status)); }
     public void RefreshCulture() { Changed(nameof(Status)); Changed(nameof(Count)); }
-    private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null) { if (EqualityComparer<T>.Default.Equals(field,value)) return; field=value; Changed(name); }
-    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this,new(name));
+    private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null) { if (EqualityComparer<T>.Default.Equals(field, value)) return; field = value; Changed(name); }
+    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
 }

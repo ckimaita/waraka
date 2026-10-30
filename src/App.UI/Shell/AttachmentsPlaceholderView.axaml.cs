@@ -20,7 +20,7 @@ public partial class AttachmentsPlaceholderView : UserControl
         commands.Bind("att.refresh", () => model.LoadAsync()); commands.Bind("att.next", model.NextAsync); commands.Bind("att.previous", model.PreviousAsync);
         commands.Bind("att.view.list", () => model.ChangeViewAsync("list")); commands.Bind("att.view.grid", () => model.ChangeViewAsync("grid")); commands.Bind("att.view.sender", () => model.ChangeViewAsync("sender"));
         commands.Bind("att.email", model.OpenMessageAsync); commands.Bind("att.save", SaveAsync); commands.Bind("att.open", OpenAsync);
-        commands.Bind("att.preview",model.PreviewAsync);
+        commands.Bind("att.preview", model.PreviewAsync);
         AttachedToVisualTree += async (_, _) => await model.LoadAsync();
         EventHandler culture = (_, _) => model.RefreshCulture();
         AttachedToVisualTree += (_, _) => ResourceLocalizationService.Shared.CultureChanged += culture;

@@ -5,39 +5,39 @@ using App.UI.Localization;
 
 namespace App.UI.Accounts;
 
-public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountSetupService accounts, IActiveAccountScope active, IGoogleMailAuthorization? authorization = null, App.Core.Storage.IAppPreferences? preferences=null) : INotifyPropertyChanged
+public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountSetupService accounts, IActiveAccountScope active, IGoogleMailAuthorization? authorization = null, App.Core.Storage.IAppPreferences? preferences = null) : INotifyPropertyChanged
 {
     private string email = "", name = "", host = "", smtpHost = "", user = "", smtpUser = "", secret = "", source = "", status = "AccountWelcome";
     private int port = 993, smtpPort = 587, windowDays = 90;
     private bool ssl = true, smtpSsl, busy, reviewing;
     private string authentication = "password";
-    private string clientId="",clientSecret="";
+    private string clientId = "", clientSecret = "";
     private string? oauthGrant;
-    public string OAuthClientId { get=>clientId; set=>Set(ref clientId,value); }
-    public string OAuthClientSecret { get=>clientSecret; set=>Set(ref clientSecret,value); }
-    public Task SignInAsync(Func<Uri,Task> launchBrowser) => RunAsync(async token =>
+    public string OAuthClientId { get => clientId; set => Set(ref clientId, value); }
+    public string OAuthClientSecret { get => clientSecret; set => Set(ref clientSecret, value); }
+    public Task SignInAsync(Func<Uri, Task> launchBrowser) => RunAsync(async token =>
     {
-        if(authorization is null || !RequiresOAuth || !Host.Equals("imap.gmail.com",StringComparison.OrdinalIgnoreCase) || !SmtpHost.Equals("smtp.gmail.com",StringComparison.OrdinalIgnoreCase)) { StatusKey("AccountOAuthUnsupported"); return; }
-        oauthGrant=await authorization.AuthorizeAsync(OAuthClientId.Trim(),OAuthClientSecret,launchBrowser,token);
-        OAuthClientSecret=""; StatusKey("AccountOAuthReady");
+        if (authorization is null || !RequiresOAuth || !Host.Equals("imap.gmail.com", StringComparison.OrdinalIgnoreCase) || !SmtpHost.Equals("smtp.gmail.com", StringComparison.OrdinalIgnoreCase)) { StatusKey("AccountOAuthUnsupported"); return; }
+        oauthGrant = await authorization.AuthorizeAsync(OAuthClientId.Trim(), OAuthClientSecret, launchBrowser, token);
+        OAuthClientSecret = ""; StatusKey("AccountOAuthReady");
     });
-    public Task ReconnectAsync(Func<Uri,Task> launchBrowser) => RunAsync(async token =>
+    public Task ReconnectAsync(Func<Uri, Task> launchBrowser) => RunAsync(async token =>
     {
-        if(SelectedAccount is not { } selected) return;
-        await accounts.ReauthorizeAsync(selected.Id,launchBrowser,token); StatusKey("AccountOAuthReady");
+        if (SelectedAccount is not { } selected) return;
+        await accounts.ReauthorizeAsync(selected.Id, launchBrowser, token); StatusKey("AccountOAuthReady");
     });
     private CancellationTokenSource? operation;
     private IReadOnlyList<AccountSummary> existing = [];
     private AccountSummary? selected;
     private IReadOnlyList<DiscoveredAccount> candidates = [];
     private DiscoveredAccount? candidate;
-    private IReadOnlyList<FolderMirrorPolicy> folderPolicies=[];
+    private IReadOnlyList<FolderMirrorPolicy> folderPolicies = [];
     private FolderMirrorPolicy? selectedPolicy;
     public int MirrorModeIndex { get; set; } = 1;
     public int FolderModeIndex { get; set; }
     public int FolderWindowDays { get; set; } = 90;
-    public IReadOnlyList<FolderMirrorPolicy> FolderPolicies { get => folderPolicies; private set => Set(ref folderPolicies,value); }
-    public FolderMirrorPolicy? SelectedPolicy { get => selectedPolicy; set { Set(ref selectedPolicy,value); if(value is not null) { FolderModeIndex=value.Mode switch { "headers"=>1,"window"=>2,"full"=>3,_=>0 }; FolderWindowDays=value.WindowDays; Changed(nameof(FolderModeIndex)); Changed(nameof(FolderWindowDays)); } } }
+    public IReadOnlyList<FolderMirrorPolicy> FolderPolicies { get => folderPolicies; private set => Set(ref folderPolicies, value); }
+    public FolderMirrorPolicy? SelectedPolicy { get => selectedPolicy; set { Set(ref selectedPolicy, value); if (value is not null) { FolderModeIndex = value.Mode switch { "headers" => 1, "window" => 2, "full" => 3, _ => 0 }; FolderWindowDays = value.WindowDays; Changed(nameof(FolderModeIndex)); Changed(nameof(FolderWindowDays)); } } }
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Func<Task>? AccountChanged;
     public string Email { get => email; set => Set(ref email, value); }
@@ -68,10 +68,10 @@ public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountS
     {
         if (SelectedAccount is not { } account) return;
         Cancel(); active.Select(account.Id); if (AccountChanged is { } changed) await changed();
-        if(preferences is not null) await preferences.SetActiveAccountAsync(account.Id);
-        var policy=await accounts.GetPolicyAsync(account.Id); WindowDays=policy.WindowDays; MirrorModeIndex=policy.MirrorMode switch { "headers"=>0,"full"=>2,_=>1 }; Changed(nameof(MirrorModeIndex)); FolderPolicies=await accounts.GetFoldersAsync(account.Id);
+        if (preferences is not null) await preferences.SetActiveAccountAsync(account.Id);
+        var policy = await accounts.GetPolicyAsync(account.Id); WindowDays = policy.WindowDays; MirrorModeIndex = policy.MirrorMode switch { "headers" => 0, "full" => 2, _ => 1 }; Changed(nameof(MirrorModeIndex)); FolderPolicies = await accounts.GetFoldersAsync(account.Id);
     }
-    public void Cancel() { operation?.Cancel(); Secret = ""; oauthGrant=null; OAuthClientSecret=""; if(IsBusy || IsReviewing) StatusKey("AccountCancelled"); }
+    public void Cancel() { operation?.Cancel(); Secret = ""; oauthGrant = null; OAuthClientSecret = ""; if (IsBusy || IsReviewing) StatusKey("AccountCancelled"); }
     public void Manual()
     {
         if (IsBusy) return;
@@ -98,19 +98,19 @@ public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountS
     public Task SaveAsync() => RunAsync(async token =>
     {
         if (RequiresOAuth && oauthGrant is null) { StatusKey("AccountOAuthRequired"); return; }
-        var id = await accounts.SaveAsync(Name.Trim(), Email.Trim(), Config(), RequiresOAuth ? oauthGrant! : Secret, new AccountSyncPolicy(WindowDays,MirrorMode:Mode), token);
-        Secret = ""; oauthGrant=null; OAuthClientSecret=""; active.Select(id); await LoadAsync(); IsReviewing = false; StatusKey("AccountSaved");
-        if(preferences is not null) await preferences.SetActiveAccountAsync(id,token);
+        var id = await accounts.SaveAsync(Name.Trim(), Email.Trim(), Config(), RequiresOAuth ? oauthGrant! : Secret, new AccountSyncPolicy(WindowDays, MirrorMode: Mode), token);
+        Secret = ""; oauthGrant = null; OAuthClientSecret = ""; active.Select(id); await LoadAsync(); IsReviewing = false; StatusKey("AccountSaved");
+        if (preferences is not null) await preferences.SetActiveAccountAsync(id, token);
         if (AccountChanged is { } changed) await changed();
     });
-    private string Mode => MirrorModeIndex switch { 0=>"headers",2=>"full",_=>"window" };
+    private string Mode => MirrorModeIndex switch { 0 => "headers", 2 => "full", _ => "window" };
     public Task SavePolicyAsync(bool folder) => RunAsync(async token =>
     {
-        if(SelectedAccount is not { } account) return;
-        var policy = folder && SelectedPolicy is { } selected ? selected with { Mode=FolderModeIndex switch { 1=>"headers",2=>"window",3=>"full",_=>"inherit" },WindowDays=FolderWindowDays } : null;
-        if(folder && policy is null) return;
-        await accounts.SavePolicyAsync(account.Id,new(WindowDays,MirrorMode:Mode),policy,token); StatusKey("AccountPolicySaved");
-        FolderPolicies=await accounts.GetFoldersAsync(account.Id);
+        if (SelectedAccount is not { } account) return;
+        var policy = folder && SelectedPolicy is { } selected ? selected with { Mode = FolderModeIndex switch { 1 => "headers", 2 => "window", 3 => "full", _ => "inherit" }, WindowDays = FolderWindowDays } : null;
+        if (folder && policy is null) return;
+        await accounts.SavePolicyAsync(account.Id, new(WindowDays, MirrorMode: Mode), policy, token); StatusKey("AccountPolicySaved");
+        FolderPolicies = await accounts.GetFoldersAsync(account.Id);
     });
     private async Task RunAsync(Func<CancellationToken, Task> action)
     {
@@ -126,7 +126,7 @@ public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountS
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return false;
         field = value;
-        if(name is nameof(Email) or nameof(Host) or nameof(SmtpHost) or nameof(User) or nameof(SmtpUser) or nameof(Port) or nameof(SmtpPort) or nameof(Ssl) or nameof(SmtpSsl) or nameof(OAuthClientId)) oauthGrant=null;
+        if (name is nameof(Email) or nameof(Host) or nameof(SmtpHost) or nameof(User) or nameof(SmtpUser) or nameof(Port) or nameof(SmtpPort) or nameof(Ssl) or nameof(SmtpSsl) or nameof(OAuthClientId)) oauthGrant = null;
         Changed(name); return true;
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));

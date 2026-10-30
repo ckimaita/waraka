@@ -15,7 +15,7 @@ public partial class AccountSetupView : UserControl
         commands.Bind("account.manual", () => { model.Manual(); return Task.CompletedTask; });
         commands.Bind("account.cancel", () => { model.Cancel(); return Task.CompletedTask; }); commands.Bind("account.select", model.SelectAsync);
         commands.Bind("account.policy", () => model.SavePolicyAsync(false)); commands.Bind("account.folderpolicy", () => model.SavePolicyAsync(true));
-        commands.Bind("account.signin",() => model.SignInAsync(LaunchBrowserAsync)); commands.Bind("account.reconnect",() => model.ReconnectAsync(LaunchBrowserAsync));
+        commands.Bind("account.signin", () => model.SignInAsync(LaunchBrowserAsync)); commands.Bind("account.reconnect", () => model.ReconnectAsync(LaunchBrowserAsync));
         AttachedToVisualTree += async (_, _) => { try { await model.LoadAsync(); } catch { } };
         EventHandler culture = (_, _) => model.RefreshCulture();
         AttachedToVisualTree += (_, _) => Localization.ResourceLocalizationService.Shared.CultureChanged += culture;
@@ -32,8 +32,8 @@ public partial class AccountSetupView : UserControl
     private async void OnFolderPolicy(object? s, RoutedEventArgs e) => await Execute("account.folderpolicy");
     private async Task LaunchBrowserAsync(Uri uri)
     {
-        if(TopLevel.GetTopLevel(this) is not { } owner || !await owner.Launcher.LaunchUriAsync(uri)) throw new InvalidOperationException();
+        if (TopLevel.GetTopLevel(this) is not { } owner || !await owner.Launcher.LaunchUriAsync(uri)) throw new InvalidOperationException();
     }
-    private async void OnSignIn(object? s,RoutedEventArgs e) => await Execute("account.signin");
-    private async void OnReconnect(object? s,RoutedEventArgs e) => await Execute("account.reconnect");
+    private async void OnSignIn(object? s, RoutedEventArgs e) => await Execute("account.signin");
+    private async void OnReconnect(object? s, RoutedEventArgs e) => await Execute("account.reconnect");
 }

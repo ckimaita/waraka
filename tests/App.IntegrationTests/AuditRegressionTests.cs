@@ -144,14 +144,14 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     [Fact]
     public async Task OldDatedImportDoesNotHideNewerMailOnLaterUidPages()
     {
-        var provider=new Provider();
-        var first=Enumerable.Range(0,100).Select(i=>new MessageHeader(ImapMessageIdentity.Create("Projects/Nested",42,(uint)(1000-i)),null,"page one","sender@example.test",i==0?clock.Now.Minus(Duration.FromDays(120)):clock.Now,100,new HashSet<string>())).ToArray();
-        var last=new MessageHeader(ImapMessageIdentity.Create("Projects/Nested",42,1),null,"late page","sender@example.test",clock.Now,100,new HashSet<string>());
-        provider.Pages=new() { ["start"]=first,[first[^1].Id]=[last] };
-        await Handler(new Factory(provider),new()).ExecuteAsync(new("account:paging",accountId,SyncJobKind.Account),CancellationToken.None);
-        var folder=Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(accountId));
-        var stored=await Get<MessageRepository>().GetByFolderAsync(folder.Id,500);
-        Assert.Equal(100,stored.Count);Assert.Contains(stored,m=>m.Subject=="late page");
+        var provider = new Provider();
+        var first = Enumerable.Range(0, 100).Select(i => new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, (uint)(1000 - i)), null, "page one", "sender@example.test", i == 0 ? clock.Now.Minus(Duration.FromDays(120)) : clock.Now, 100, new HashSet<string>())).ToArray();
+        var last = new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, 1), null, "late page", "sender@example.test", clock.Now, 100, new HashSet<string>());
+        provider.Pages = new() { ["start"] = first, [first[^1].Id] = [last] };
+        await Handler(new Factory(provider), new()).ExecuteAsync(new("account:paging", accountId, SyncJobKind.Account), CancellationToken.None);
+        var folder = Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(accountId));
+        var stored = await Get<MessageRepository>().GetByFolderAsync(folder.Id, 500);
+        Assert.Equal(100, stored.Count); Assert.Contains(stored, m => m.Subject == "late page");
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     }
     private sealed class Provider : IMailProvider, IAsyncDisposable
     {
-        public Dictionary<string,IReadOnlyList<MessageHeader>>? Pages;
+        public Dictionary<string, IReadOnlyList<MessageHeader>>? Pages;
         public string Identity = ImapMessageIdentity.Create("Projects/Nested", 42, 17);
         public int Disposals; public ValueTask DisposeAsync() { Disposals++; return ValueTask.CompletedTask; }
         public bool Fail; public int BodyFetches; public string? LastBodyId; public Exception? SendFailure; public int SendCalls;
@@ -195,7 +195,7 @@ public sealed class AuditRegressionTests : IAsyncLifetime
             ? Task.FromException<IReadOnlyList<FolderInfo>>(new ProviderException(ProviderErrorKind.Network, "offline"))
             : Task.FromResult<IReadOnlyList<FolderInfo>>([new("Projects/Nested", "Nested", null, true)]);
         public Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<MessageHeader>>(Pages is not null ? Pages.GetValueOrDefault(cursor??"start",[]) : [new(Identity, null, "nested subject", "sender@example.test", Instant.FromUtc(2026, 10, 29, 10, 0), 100, new HashSet<string>())]);
+            Task.FromResult<IReadOnlyList<MessageHeader>>(Pages is not null ? Pages.GetValueOrDefault(cursor ?? "start", []) : [new(Identity, null, "nested subject", "sender@example.test", Instant.FromUtc(2026, 10, 29, 10, 0), 100, new HashSet<string>())]);
         public Task<MessageContent> FetchContentAsync(string messageId, CancellationToken cancellationToken = default)
         { BodyFetches++; LastBodyId = messageId; return Task.FromResult(new MessageContent(messageId, "nested body", null, [])); }
         public Task SetFlagsAsync(string id, IReadOnlySet<string> flags, CancellationToken cancellationToken = default) => Task.CompletedTask;

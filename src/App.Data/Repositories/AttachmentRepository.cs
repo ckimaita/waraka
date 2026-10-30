@@ -49,7 +49,7 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         command.CommandText = "SELECT a.id,m.id,f.id,a.filename,a.mime_type,a.type_group,a.size,a.direction,a.sender_addr,m.subject,a.received_utc,a.content_hash IS NOT NULL" + from + " ORDER BY " + order + ",a.id LIMIT $limit OFFSET $offset";
         command.Parameters.AddWithValue("$limit", query.Limit); command.Parameters.AddWithValue("$offset", query.Offset);
         await using var reader = await command.ExecuteReaderAsync(token); var items = new List<AttachmentOccurrence>();
-        while (await reader.ReadAsync(token)) items.Add(new(reader.GetInt64(0), reader.GetInt64(1).ToString(), reader.GetInt64(2).ToString(), reader.GetString(3), String(reader,4), reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.GetString(7), String(reader,8), String(reader,9), Instant.FromUnixTimeMilliseconds(reader.GetInt64(10)), reader.GetBoolean(11)));
+        while (await reader.ReadAsync(token)) items.Add(new(reader.GetInt64(0), reader.GetInt64(1).ToString(), reader.GetInt64(2).ToString(), reader.GetString(3), String(reader, 4), reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.GetString(7), String(reader, 8), String(reader, 9), Instant.FromUnixTimeMilliseconds(reader.GetInt64(10)), reader.GetBoolean(11)));
         return new(items, total);
     }
     private static string? String(SqliteDataReader r, int index) => r.IsDBNull(index) ? null : r.GetString(index);
@@ -58,20 +58,20 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
         command.CommandText = "SELECT f.account_id,m.server_id,a.part_id,a.content_hash,a.mime_type,a.size FROM attachments a JOIN messages m ON m.id=a.message_id JOIN folders f ON f.id=m.folder_id WHERE a.id=$id AND f.account_id=$account";
         command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$account", account); await using var reader = await command.ExecuteReaderAsync(token);
-        return await reader.ReadAsync(token) ? new(reader.GetInt64(0), String(reader,1), reader.GetString(2), String(reader,3),String(reader,4),reader.IsDBNull(5) ? null : reader.GetInt64(5)) : null;
+        return await reader.ReadAsync(token) ? new(reader.GetInt64(0), String(reader, 1), reader.GetString(2), String(reader, 3), String(reader, 4), reader.IsDBNull(5) ? null : reader.GetInt64(5)) : null;
     }
-    public async Task<byte[]?> GetThumbnailAsync(string hash,CancellationToken token)
+    public async Task<byte[]?> GetThumbnailAsync(string hash, CancellationToken token)
     {
-        await using var connection=await connections.OpenAsync(token); await using var command=connection.CreateCommand();
-        command.CommandText="SELECT data FROM attachment_thumbs WHERE content_hash=$hash"; command.Parameters.AddWithValue("$hash",hash);
+        await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT data FROM attachment_thumbs WHERE content_hash=$hash"; command.Parameters.AddWithValue("$hash", hash);
         return await command.ExecuteScalarAsync(token) as byte[];
     }
-    public Task CacheThumbnailAsync(string hash,byte[] png,CancellationToken token) => writes.ExecuteAsync(async (connection,transaction,ct) =>
+    public Task CacheThumbnailAsync(string hash, byte[] png, CancellationToken token) => writes.ExecuteAsync(async (connection, transaction, ct) =>
     {
-        await using var command=connection.CreateCommand(); command.Transaction=transaction;
-        command.CommandText="INSERT INTO attachment_thumbs(content_hash,mime,data) SELECT $hash,'image/png',$data WHERE EXISTS(SELECT 1 FROM attachment_blobs WHERE content_hash=$hash) ON CONFLICT(content_hash) DO NOTHING";
-        command.Parameters.AddWithValue("$hash",hash); command.Parameters.AddWithValue("$data",png); await command.ExecuteNonQueryAsync(ct);
-    },token);
+        await using var command = connection.CreateCommand(); command.Transaction = transaction;
+        command.CommandText = "INSERT INTO attachment_thumbs(content_hash,mime,data) SELECT $hash,'image/png',$data WHERE EXISTS(SELECT 1 FROM attachment_blobs WHERE content_hash=$hash) ON CONFLICT(content_hash) DO NOTHING";
+        command.Parameters.AddWithValue("$hash", hash); command.Parameters.AddWithValue("$data", png); await command.ExecuteNonQueryAsync(ct);
+    }, token);
     public Task<bool> AttachBlobAsync(long account, long id, string hash, long size, CancellationToken token) => writes.ExecuteAsync(async (connection, transaction, ct) =>
     {
         await using var command = connection.CreateCommand(); command.Transaction = transaction;

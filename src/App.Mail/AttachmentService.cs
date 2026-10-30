@@ -9,30 +9,30 @@ public sealed class AttachmentService(AttachmentRepository attachments, Attachme
 {
     public Task<AttachmentPage> QueryAsync(AttachmentQuery query, CancellationToken token = default) => Task.Run(async () =>
     {
-        if(active.AccountId is not { } id) return new AttachmentPage([],0);
-        var page=await attachments.QueryAsync(id,query,token); var rows=new List<AttachmentOccurrence>();
-        foreach(var row in page.Items) rows.Add(row.IsCached && row.TypeGroup=="images" ? row with { Thumbnail=await PreviewAsync(row.Id,false,token) } : row);
-        return active.AccountId==id ? page with { Items=rows } : new AttachmentPage([],0);
+        if (active.AccountId is not { } id) return new AttachmentPage([], 0);
+        var page = await attachments.QueryAsync(id, query, token); var rows = new List<AttachmentOccurrence>();
+        foreach (var row in page.Items) rows.Add(row.IsCached && row.TypeGroup == "images" ? row with { Thumbnail = await PreviewAsync(row.Id, false, token) } : row);
+        return active.AccountId == id ? page with { Items = rows } : new AttachmentPage([], 0);
     }, token);
 
-    public Task<byte[]?> PreviewAsync(long id,bool download=false,CancellationToken token=default) => Task.Run<byte[]?>(async () =>
+    public Task<byte[]?> PreviewAsync(long id, bool download = false, CancellationToken token = default) => Task.Run<byte[]?>(async () =>
     {
-        if(thumbnails is null || active.AccountId is not { } account) return null;
-        var item=await attachments.FindAsync(account,id,token);
-        if(item?.MimeType is not ("image/png" or "image/jpeg") || item.Size>10_485_760) return null;
-        if(item.Hash is null && download)
+        if (thumbnails is null || active.AccountId is not { } account) return null;
+        var item = await attachments.FindAsync(account, id, token);
+        if (item?.MimeType is not ("image/png" or "image/jpeg") || item.Size > 10_485_760) return null;
+        if (item.Hash is null && download)
         {
-            using var target=new Rendering.BoundedMemoryStream(10_485_760); await CopyToAsync(id,target,token);
-            item=await attachments.FindAsync(account,id,token);
+            using var target = new Rendering.BoundedMemoryStream(10_485_760); await CopyToAsync(id, target, token);
+            item = await attachments.FindAsync(account, id, token);
         }
-        if(item?.Hash is not { } hash || active.AccountId!=account) return null;
-        var cached=await attachments.GetThumbnailAsync(hash,token); if(cached is not null) return cached;
-        if(item.Size>10_485_760) return null;
-        var data=await blobs.GetAsync(hash,token); if(data is null) return null;
-        var png=await thumbnails.CreateAsync(data,item.MimeType!,token);
-        if(png is not null) await attachments.CacheThumbnailAsync(hash,png,token);
-        return active.AccountId==account ? png : null;
-    },token);
+        if (item?.Hash is not { } hash || active.AccountId != account) return null;
+        var cached = await attachments.GetThumbnailAsync(hash, token); if (cached is not null) return cached;
+        if (item.Size > 10_485_760) return null;
+        var data = await blobs.GetAsync(hash, token); if (data is null) return null;
+        var png = await thumbnails.CreateAsync(data, item.MimeType!, token);
+        if (png is not null) await attachments.CacheThumbnailAsync(hash, png, token);
+        return active.AccountId == account ? png : null;
+    }, token);
 
     public Task CopyToAsync(long id, Stream destination, CancellationToken token = default) => Task.Run(async () =>
     {

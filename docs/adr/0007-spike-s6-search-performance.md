@@ -21,3 +21,7 @@ This synthetic search result is below the product target of 200 ms, but it does 
 ## Decision
 
 Retain SQLite FTS5 as the search direction. The result supports proceeding with the store prototype, not declaring the full performance target complete. Add production-schema query-plan and virtualized-list benchmarks before M7 performance sign-off.
+
+## Owner validation scope (2026-10-30)
+
+The owner selected Windows 11 x64 and the development PC as the initial performance reference (ADR 0012). Record CPU, RAM, storage, OS build and test conditions with results. Retain the existing budgets; production-schema evidence does not substitute for cold-start, whole-app memory, scrolling and concurrent-sync measurements.

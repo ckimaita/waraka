@@ -31,10 +31,10 @@ public sealed class MailProviderFactory(
 
         return new MailKitImapProvider(options, async ct =>
         {
-            if(config.AuthenticationType=="oauth2" && authorization is not null)
+            if (config.AuthenticationType == "oauth2" && authorization is not null)
             {
-                if(!config.Host.Equals("imap.gmail.com",StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost,"smtp.gmail.com",StringComparison.OrdinalIgnoreCase)) throw new ProviderException(ProviderErrorKind.Authentication,"AccountOAuthUnsupported");
-                return await authorization.GetAccessTokenAsync(secretRef,ct);
+                if (!config.Host.Equals("imap.gmail.com", StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost, "smtp.gmail.com", StringComparison.OrdinalIgnoreCase)) throw new ProviderException(ProviderErrorKind.Authentication, "AccountOAuthUnsupported");
+                return await authorization.GetAccessTokenAsync(secretRef, ct);
             }
             var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
             return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");

@@ -1,4 +1,4 @@
-﻿using App.Core.Time;
+using App.Core.Time;
 using NodaTime;
 
 namespace App.Core.Tests;

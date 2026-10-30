@@ -17,6 +17,9 @@ Mocks: https://claude.ai/artifact/CUZtCWHru8NnksHseFKEQ9 (light theme, 1280x800 
 Type: system UI font (mocks used IBM Plex Sans as a stand-in); 14 px body, 18-24 px headings. Radius 6-8 px. Avatar circles 36 px with initials. All colors via tokens so a dark theme can be added later (DEFERRED).
 
 ## 2. Global layout
+
+**Supported minimum (DECIDED, ADR 0012):** 1024×768 logical pixels for the main window in the first Windows release. Smaller layouts are best effort. Verify scaling, keyboard access and core workflows at this minimum.
+
 Left **app rail** (64 px, dark): Mail, Calendar, Contacts, Attachments, spacer, Settings. Content to the right, per screen below. Status and sync indicator in the window footer. Rail items have tooltips and keyboard access.
 
 ## 3. Screens (mock names in quotes)
@@ -86,6 +89,7 @@ Rules: every command has a stable id; no key may be bound twice in one context (
 
 ## 6. Internationalization
 - `.resx` source `en-US`; keys are stable, descriptive (`mail.reply.button`), never English text.
+- Launch languages: en-US plus neutral es, fr and sw, using Git-reviewed .resx files and human language review before launch (ADR 0012).
 - Runtime language switch re-renders without restart; fallback chain: selected culture, neutral culture, en-US.
 - Plurals through a plural-capable formatter (ADR in M0); never concatenate sentences.
 - Dates/times formatted from NodaTime with culture patterns; first day of week and 12/24h follow the OS unless overridden.
@@ -104,6 +108,6 @@ The shipped JSON is `src/App.UI/Commands/default-keymap.json`. At startup it is 
 
 Text inputs retain ordinary editing keys. Compose uses `Ctrl+Enter` send, `Ctrl+X` send outside text inputs and `Ctrl+O` save draft; Undo/Discard are named commands. Compose opens separately, retains its originating account, saves on close and refuses to close if saving fails. Discard requires confirmation. Settings exposes account selection/setup, inherited mirror policies, Google reconnect, language, storage usage/integrity/compaction and outgoing-message recovery. Native mail links show their target before browser launch. First run without accounts opens Settings. A standalone local renderer probe is available with `--renderer-smoke true --data-directory <isolated-directory>`; it is not the normal first-run flow.
 
-Attachments show at most 100 occurrences per page. Filename/type leads, message context is secondary. Search is filename-only; date filters use explicit UTC ISO dates, and unknown remote sizes remain unknown until download. Selection does not automatically download a remote file. Explicit PNG/JPEG preview may download it; cached raster thumbnails load locally. Save sanitizes the suggested name. Open asks for confirmation and materializes a temporary copy. PDF preview and final preview-format/minimum-window acceptance remain open.
+Attachments show at most 100 occurrences per page. Filename/type leads, message context is secondary. Search is filename-only; date filters use explicit UTC ISO dates, and unknown remote sizes remain unknown until download. Selection does not automatically download a remote file. Explicit PNG/JPEG preview may download it; cached raster thumbnails load locally. Save sanitizes the suggested name. Open asks for confirmation and materializes a temporary copy. Embedded PDF preview is deferred beyond the first Windows release; explicit safe external opening covers PDFs initially. The supported main-window minimum is 1024×768 logical pixels (ADR 0012); layout validation and final non-PDF preview-format acceptance remain outstanding.
 
 Current Mail panes collapse folders below 900px and use one list/reader pane below 650px; Escape returns to the index. These implementation breakpoints require final UX acceptance. Runtime resource fixtures include Arabic, Japanese, Russian plural samples, and the test pseudo-locale; they are not completed launch translations.

@@ -108,9 +108,9 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             }
             html = document.Body?.InnerHtml;
         }
-        var summary=(await folder.FetchAsync(new[]{new UniqueId(uid)},MessageSummaryItems.BodyStructure,cancellationToken)).FirstOrDefault();
-        var attachments=summary is null ? [] : Parts(summary);
-        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(),message.To.Mailboxes.Select(a => a.Address).ToArray(),message.Cc.Mailboxes.Select(a => a.Address).ToArray(),message.MessageId));
+        var summary = (await folder.FetchAsync(new[] { new UniqueId(uid) }, MessageSummaryItems.BodyStructure, cancellationToken)).FirstOrDefault();
+        var attachments = summary is null ? [] : Parts(summary);
+        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(), message.To.Mailboxes.Select(a => a.Address).ToArray(), message.Cc.Mailboxes.Select(a => a.Address).ToArray(), message.MessageId));
     }
 
     public async Task SetFlagsAsync(string messageId, IReadOnlySet<string> flags, CancellationToken cancellationToken = default)
@@ -127,25 +127,25 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var identity = ImapMessageIdentity.Parse(messageId); var folder = await client.GetFolderAsync(identity.Folder, token);
         await folder.OpenAsync(FolderAccess.ReadOnly, token);
         if (folder.UidValidity != identity.Validity) throw new ProviderException(ProviderErrorKind.Conflict, "Folder identity changed.");
-        if(partId.StartsWith("mime:",StringComparison.Ordinal))
+        if (partId.StartsWith("mime:", StringComparison.Ordinal))
         {
-            var section=partId[5..];
-            if(!System.Text.RegularExpressions.Regex.IsMatch(section,@"^\d+(\.\d+)*$",System.Text.RegularExpressions.RegexOptions.CultureInvariant)) throw new InvalidDataException();
-            const int maximum=100*1024*1024;
-            using var entityStream=new Rendering.BoundedMemoryStream(maximum+65536);
-            using(var headers=await folder.GetStreamAsync(new UniqueId(identity.Uid),section+".MIME",0,65537,token))
+            var section = partId[5..];
+            if (!System.Text.RegularExpressions.Regex.IsMatch(section, @"^\d+(\.\d+)*$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.NonBacktracking, TimeSpan.FromSeconds(1))) throw new InvalidDataException();
+            const int maximum = 100 * 1024 * 1024;
+            using var entityStream = new Rendering.BoundedMemoryStream(maximum + 65536);
+            using (var headers = await folder.GetStreamAsync(new UniqueId(identity.Uid), section + ".MIME", 0, 65537, token))
             {
-                using var boundedHeaders=new Rendering.BoundedMemoryStream(65536); await headers.CopyToAsync(boundedHeaders,token);
-                var headerBytes=boundedHeaders.ToArray(); await entityStream.WriteAsync(headerBytes,token);
-                if(!System.Text.Encoding.ASCII.GetString(headerBytes).EndsWith("\r\n\r\n",StringComparison.Ordinal)) await entityStream.WriteAsync(new byte[]{13,10},token);
+                using var boundedHeaders = new Rendering.BoundedMemoryStream(65536); await headers.CopyToAsync(boundedHeaders, token);
+                var headerBytes = boundedHeaders.ToArray(); await entityStream.WriteAsync(headerBytes, token);
+                if (!System.Text.Encoding.ASCII.GetString(headerBytes).EndsWith("\r\n\r\n", StringComparison.Ordinal)) await entityStream.WriteAsync(new byte[] { 13, 10 }, token);
             }
-            using(var encoded=await folder.GetStreamAsync(new UniqueId(identity.Uid),section,0,maximum+1,token))
+            using (var encoded = await folder.GetStreamAsync(new UniqueId(identity.Uid), section, 0, maximum + 1, token))
             {
-                using var boundedBody=new Rendering.BoundedMemoryStream(maximum); await encoded.CopyToAsync(boundedBody,token); boundedBody.Position=0; await boundedBody.CopyToAsync(entityStream,token);
+                using var boundedBody = new Rendering.BoundedMemoryStream(maximum); await encoded.CopyToAsync(boundedBody, token); boundedBody.Position = 0; await boundedBody.CopyToAsync(entityStream, token);
             }
-            entityStream.Position=0; using var entity=await MimeEntity.LoadAsync(entityStream,token);
-            if(entity is MimePart mime && mime.Content is not null) await mime.Content.DecodeToAsync(destination,token);
-            else if(entity is MessagePart nestedPart && nestedPart.Message is not null) await nestedPart.Message.WriteToAsync(destination,token);
+            entityStream.Position = 0; using var entity = await MimeEntity.LoadAsync(entityStream, token);
+            if (entity is MimePart mime && mime.Content is not null) await mime.Content.DecodeToAsync(destination, token);
+            else if (entity is MessagePart nestedPart && nestedPart.Message is not null) await nestedPart.Message.WriteToAsync(destination, token);
             else throw new InvalidDataException();
             return;
         }
@@ -285,5 +285,5 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         await source.CopyToAsync(bounded, token); bounded.Position = 0;
         return await MimeMessage.LoadAsync(bounded, token);
     }
-    private static AttachmentInfo[] Parts(IMessageSummary summary) => summary.Attachments.Take(500).Select(part=>new AttachmentInfo("mime:"+part.PartSpecifier,part.FileName,part.ContentType.MimeType,null)).ToArray();
+    private static AttachmentInfo[] Parts(IMessageSummary summary) => summary.Attachments.Take(500).Select(part => new AttachmentInfo("mime:" + part.PartSpecifier, part.FileName, part.ContentType.MimeType, null)).ToArray();
 }

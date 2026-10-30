@@ -1,11 +1,11 @@
 # 03. Tech decisions
 
-Status legend is in `AGENTS.md`. Last reconciled 2026-10-29 against ADR 0008. Accepted directions do not imply completed platform validation; implementation evidence is in the progress tracker.
+Status legend is in `AGENTS.md`. Owner scope updated 2026-10-30 in ADR 0012. Accepted directions do not imply completed platform validation; implementation evidence is in the progress tracker.
 
 ## 1. Platform and stack
 | ID | Decision | Status | Notes |
 |---|---|---|---|
-| T-01 | Desktop only: Windows, macOS, Linux | DECIDED | One Avalonia desktop head. No mobile heads. |
+| T-01 | Desktop only: Windows, macOS, Linux | DECIDED | Windows 11 x64 first release; macOS and Linux later (ADR 0012). One Avalonia desktop head. No mobile heads. |
 | T-02 | .NET 10 LTS, C# | DEFAULT | Use the newest LTS at project start. Do not enable trimming or NativeAOT in v1 (Magick.NET native binaries, MailKit, reflection-heavy libs). |
 | T-03 | UI: Avalonia, Fluent theme, compiled bindings | DECIDED | Pin the latest stable at project start in `Directory.Packages.props`. |
 | T-04 | MVVM toolkit and data access library | DECIDED | CommunityToolkit.Mvvm + Microsoft.Data.Sqlite + a thin SQL mapper. FTS5 and migration behavior remain implementation-validation requirements. |
@@ -29,7 +29,7 @@ Status legend is in `AGENTS.md`. Last reconciled 2026-10-29 against ADR 0008. Ac
 | ID | Decision | Status | Notes |
 |---|---|---|---|
 | T-30 | Logging: Microsoft.Extensions.Logging abstraction, Serilog as the provider, rolling file sink | DEFAULT | Add a redaction layer: no bodies, subjects, addresses, tokens or filenames. Log level configurable; diagnostics bundle export is a later feature. |
-| T-31 | Internationalization: `.resx` resources behind a localization service and an Avalonia markup extension | DECIDED | Use SmartFormat.NET 3.6.2 for plural-capable formatting behind the localization service. Runtime switching and translator workflow still require implementation tests/documentation. |
+| T-31 | Internationalization: `.resx` resources behind a localization service and an Avalonia markup extension | DECIDED | Use SmartFormat.NET 3.6.2 for plural-capable formatting behind the localization service. Launch languages: English (en-US), Spanish, French and Swahili (ADR 0012). Runtime-switch tests pass; complete translations, reviewer assignment and translator workflow remain acceptance work. |
 
 ## 4. Decisions that follow from owner choices
 | ID | Decision | Status | Notes |
@@ -42,13 +42,13 @@ Status legend is in `AGENTS.md`. Last reconciled 2026-10-29 against ADR 0008. Ac
 | T-15 | Credential storage via an `ISecretStore` abstraction: Windows Credential Manager/DPAPI, macOS Keychain, Linux Secret Service (libsecret) | DECIDED | Use the abstraction with OS-specific adapters and a clear error when Linux Secret Service is unavailable. The concrete adapter libraries remain implementation choices subject to validation. |
 | T-16 | Offline depth: configurable per account/folder, default window 90 days | DECIDED | |
 | T-17 | Keymap: Alpine-inspired, configurable, data-driven | DECIDED | |
-| T-18 | S/MIME only (no PGP) in v1 | DECIDED | |
-| T-20 | HTML mail rendering: sanitized HTML in an embedded webview, always | DECIDED | Use `Avalonia.Controls.WebView` as the selected candidate, behind `IMessageRenderer`, with the approved sanitizer/CSP/remote-content policy. Complete the Windows/macOS/Linux prototype before treating platform support as final. |
+| T-18 | S/MIME only (no PGP) in v1 | DECIDED | Imported personal .p12/.pfx software certificates first; smartcards/hardware tokens deferred beyond v1. Native private-key integration remains S3 acceptance work (ADR 0012). |
+| T-20 | HTML mail rendering: sanitized HTML in an embedded webview, always | DECIDED | Use `Avalonia.Controls.WebView` as the selected candidate, behind `IMessageRenderer`, with the approved sanitizer/CSP/remote-content policy. Complete the Windows x64 prototype before the first release, then validate macOS/Linux before their releases (ADR 0012). |
 | T-21 | Compose editor | DECIDED | Plain text with optional HTML fallback; rich editing is not required for v1. |
 | T-22 | Secrets and tokens never logged | DECIDED | |
 | T-23 | No encryption of the SQLite file | DECIDED | |
 | T-24 | Email-address setup through Thunderbird-compatible autoconfig and ISPDB | DECIDED | Provider/ISPDB XML, DNS/MX discovery, local placeholders, editable review and manual fallback are implemented under ADRs 0010/0011. DnsClient 1.8.0 and an offline Public Suffix List are pinned; no ISPDB snapshot is bundled. Preserve Graph-only M365. Platform/real-provider acceptance remains open. |
-| T-25 | PDF attachment rendering backend | OPEN — S7 | PdfLibCore 2.5.0 is a source-reviewed candidate for page rasterization, not an adopted viewer/dependency. Validate an explicitly pinned maintained PDFium build, native ABI/RIDs, hostile-file bounds/isolation and keyboard-accessible Avalonia presentation before adoption. See the [2026-10-30 library evaluation](library-evaluation-2026-10-30.md). |
+| T-25 | PDF attachment rendering backend | OPEN — S7; post-launch | PdfLibCore 2.5.0 is a source-reviewed candidate for page rasterization, not an adopted viewer/dependency. Validate an explicitly pinned maintained PDFium build, native ABI/RIDs, hostile-file bounds/isolation and keyboard-accessible Avalonia presentation before adoption. See the [2026-10-30 library evaluation](library-evaluation-2026-10-30.md). |
 
 The same evaluation leaves OutSystems/WebView out of the active dependency plan: its Avalonia 11/CEF baseline and deployment/security costs do not justify replacing T-20. AvaloniaCalendarView is excluded because no explicit license was found and the inspected WIP source has compatibility/localization/month-grid gaps. iCal.NET and NodaTime remain the calendar-domain choices. Neither evaluation changes an owner-decided dependency.
 

@@ -43,7 +43,7 @@ public partial class MainWindow : Window
                 await foreach (var update in progress.ReadAllAsync(lifetime.Token))
                 {
                     if (!update.JobKey.StartsWith("account:", StringComparison.Ordinal)) continue;
-                    if(update.AccountId!=activeAccount.AccountId) continue;
+                    if (update.AccountId != activeAccount.AccountId) continue;
                     viewModel.UpdateSyncStatus(update.Stage);
                     if (update.Stage == "completed")
                     {

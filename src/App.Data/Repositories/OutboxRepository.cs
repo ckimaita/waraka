@@ -38,7 +38,7 @@ public sealed class OutboxRepository(SqliteWriteQueue writeQueue, SqliteConnecti
 			""";
         command.Parameters.AddWithValue("$nowUtc", nowUtc);
         command.Parameters.AddWithValue("$limit", limit);
-        command.Parameters.AddWithValue("$account",(object?)accountId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$account", (object?)accountId ?? DBNull.Value);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var records = new List<OutboxRecord>();
         while (await reader.ReadAsync(cancellationToken))

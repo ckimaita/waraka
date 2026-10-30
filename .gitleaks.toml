@@ -1,0 +1,8 @@
+title = "Waraka secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated build output and downloaded tools; never source directories"
+paths = ['''(^|/)(artifacts|bin|obj|TestResults|\.git)/''']

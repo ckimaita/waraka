@@ -42,10 +42,14 @@
 | Q4 | Unified inbox across accounts in v1? | DECIDED: Defer; per-account folders first. |
 | Q5 | Threaded message view? | DECIDED: Defer unless cheap after M1. |
 | Q6 | Keep local copies after server deletion (the "archive" meaning)? | DECIDED: Off by default; per-account setting later. |
-| Q7 | Translator workflow and launch languages | DECIDED: en-US plus 2–3 languages after the pipeline is proven. |
+| Q7 | Translator workflow and launch languages | DECIDED: English (en-US), Spanish, French and Swahili for launch (ADR 0012). Neutral es/fr/sw resources with Git review. Human reviewers must still be assigned and complete reviewed translations are required. |
 | Q8 | Proposed keys marked P in `05-ux-and-keyboard.md` | DECIDED: Approved. |
 | Q9 | Rich text compose requirement | DECIDED: Plain text plus optional HTML fallback; rich editing is not required for v1. |
 | Q10 | Google accounts: accept mail-only in v1 or fund Google APIs? | DECIDED: Google calendar/contacts APIs remain deferred; revisit after S2. |
 
 ## 5. Explicitly deferred (do not build in v1)
 Mobile heads; Telegram/WhatsApp/Signal/SMS messaging and channel detection; PGP; Google Calendar/People APIs; SQLite encryption; attachment content search; protocol-level counter-proposals; dark theme (tokens ready); contact merge/dedupe; telemetry.
+
+## Release sequencing update (2026-10-30)
+
+Owner decision (ADR 0012): Windows x64 ships first; macOS and Linux follow later. S1/S3/S6 and applicable S7 evidence gate each platform release. Cross-platform spike goals remain, but unexecuted macOS/Linux checks do not block the first Windows release. The first release targets Windows 11 x64; the owner’s development PC is the initial S6 reference, with specifications recorded alongside measurements. Radicale and Nextcloud are the selected controlled S2 test servers; hosted-provider priorities remain open. Embedded PDF preview/S7 is deferred beyond the first Windows release; explicit safe external opening covers PDFs initially. No spike is closed by these scope decisions.

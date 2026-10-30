@@ -37,19 +37,19 @@ public sealed class MailFolderRepository(SqliteWriteQueue writeQueue, SqliteConn
         while (await reader.ReadAsync(cancellationToken)) folders.Add(new(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4), reader.IsDBNull(5) ? null : reader.GetInt64(5), reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.GetInt32(8)));
         return folders;
     }
-    public async Task<IReadOnlyList<App.Core.Accounts.FolderMirrorPolicy>> GetPoliciesAsync(long accountId,CancellationToken token=default)
+    public async Task<IReadOnlyList<App.Core.Accounts.FolderMirrorPolicy>> GetPoliciesAsync(long accountId, CancellationToken token = default)
     {
-        await using var connection=await connectionFactory.OpenAsync(token); await using var command=connection.CreateCommand();
-        command.CommandText="SELECT id,server_path,sync_mode,window_days FROM folders WHERE account_id=$account ORDER BY server_path"; command.Parameters.AddWithValue("$account",accountId);
-        await using var reader=await command.ExecuteReaderAsync(token); var result=new List<App.Core.Accounts.FolderMirrorPolicy>();
-        while(await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0),reader.GetString(1),reader.GetString(2),reader.GetInt32(3))); return result;
+        await using var connection = await connectionFactory.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id,server_path,sync_mode,window_days FROM folders WHERE account_id=$account ORDER BY server_path"; command.Parameters.AddWithValue("$account", accountId);
+        await using var reader = await command.ExecuteReaderAsync(token); var result = new List<App.Core.Accounts.FolderMirrorPolicy>();
+        while (await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3))); return result;
     }
-    public Task SavePolicyAsync(long accountId,App.Core.Accounts.FolderMirrorPolicy policy,CancellationToken token=default) => writeQueue.ExecuteAsync(async (connection,transaction,ct) =>
+    public Task SavePolicyAsync(long accountId, App.Core.Accounts.FolderMirrorPolicy policy, CancellationToken token = default) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>
     {
-        if(policy.Mode is not ("inherit" or "headers" or "window" or "full") || policy.WindowDays is <1 or >3650) throw new ArgumentException();
-        await using var command=connection.CreateCommand(); command.Transaction=transaction;
-        command.CommandText="UPDATE folders SET sync_mode=$mode,window_days=$days WHERE id=$id AND account_id=$account";
-        command.Parameters.AddWithValue("$mode",policy.Mode); command.Parameters.AddWithValue("$days",policy.WindowDays); command.Parameters.AddWithValue("$id",policy.Id); command.Parameters.AddWithValue("$account",accountId);
-        if(await command.ExecuteNonQueryAsync(ct)!=1) throw new ArgumentException();
-    },token);
+        if (policy.Mode is not ("inherit" or "headers" or "window" or "full") || policy.WindowDays is < 1 or > 3650) throw new ArgumentException();
+        await using var command = connection.CreateCommand(); command.Transaction = transaction;
+        command.CommandText = "UPDATE folders SET sync_mode=$mode,window_days=$days WHERE id=$id AND account_id=$account";
+        command.Parameters.AddWithValue("$mode", policy.Mode); command.Parameters.AddWithValue("$days", policy.WindowDays); command.Parameters.AddWithValue("$id", policy.Id); command.Parameters.AddWithValue("$account", accountId);
+        if (await command.ExecuteNonQueryAsync(ct) != 1) throw new ArgumentException();
+    }, token);
 }

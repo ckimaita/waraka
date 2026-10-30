@@ -13,107 +13,111 @@ namespace App.IntegrationTests;
 
 public sealed class MailFeaturePersistenceTests : IAsyncLifetime
 {
-    private readonly string directory=Path.Combine(Path.GetTempPath(),"waraka-features-"+Guid.NewGuid().ToString("N"));
-    private ServiceProvider services=null!; private long account,other,folder,message; private readonly ActiveAccountScope active=new();
-    private T Get<T>() where T:notnull => services.GetRequiredService<T>();
+    private readonly string directory = Path.Combine(Path.GetTempPath(), "waraka-features-" + Guid.NewGuid().ToString("N"));
+    private ServiceProvider services = null!; private long account, other, folder, message; private readonly ActiveAccountScope active = new();
+    private T Get<T>() where T : notnull => services.GetRequiredService<T>();
     public async Task InitializeAsync()
     {
-        var collection=new ServiceCollection(); collection.AddMailtreeData(Path.Combine(directory,"mail.db")); services=collection.BuildServiceProvider();
+        var collection = new ServiceCollection(); collection.AddMailtreeData(Path.Combine(directory, "mail.db")); services = collection.BuildServiceProvider();
         await Get<SqliteDatabase>().InitializeAsync();
-        account=await Get<AccountRepository>().AddAsync("Primary","imap","a@example.test","{}","reference","{}");
-        other=await Get<AccountRepository>().AddAsync("Other","imap","b@example.test","{}","reference2","{}");
+        account = await Get<AccountRepository>().AddAsync("Primary", "imap", "a@example.test", "{}", "reference", "{}");
+        other = await Get<AccountRepository>().AddAsync("Other", "imap", "b@example.test", "{}", "reference2", "{}");
         active.Select(account);
-        folder=await Get<MailFolderRepository>().UpsertAsync(account,"INBOX","inbox",null,null,null,null);
-        message=await Get<MailReadRepository>().UpsertMessageAsync(folder,"opaque:1","secondary subject","sender@example.test",null,1000,200,0,false,"none",null);
+        folder = await Get<MailFolderRepository>().UpsertAsync(account, "INBOX", "inbox", null, null, null, null);
+        message = await Get<MailReadRepository>().UpsertMessageAsync(folder, "opaque:1", "secondary subject", "sender@example.test", null, 1000, 200, 0, false, "none", null);
     }
-    public async Task DisposeAsync() { await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory,true); }
+    public async Task DisposeAsync() { await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
     [Fact]
     public async Task AttachmentOccurrencesAreIdempotentAndFilenameFiltersAreAccountScoped()
     {
-        var repository=Get<AttachmentRepository>();
-        await repository.IndexAsync(message,[new("1","report.pdf","application/pdf",42),new("2","photo.png","image/png",20)]);
-        await repository.IndexAsync(message,[new("1","report.pdf","application/pdf",42)]);
-        Assert.Equal(2,(await repository.QueryAsync(account,new())).Total);
-        var pdf=Assert.Single((await repository.QueryAsync(account,new(Search:"REPORT",Types:["pdf"],MinimumBytes:40))).Items);
-        Assert.Equal(message.ToString(),pdf.MessageId); Assert.False(pdf.IsCached);
-        Assert.Empty((await repository.QueryAsync(other,new())).Items);
-        Assert.Empty((await repository.QueryAsync(account,new(Search:"secondary"))).Items);
-        Assert.Empty((await repository.QueryAsync(account,new(Since:Instant.FromUnixTimeMilliseconds(1001)))).Items);
-        Assert.Single(await Get<MessageRepository>().SearchAsync("report",accountId:account));
+        var repository = Get<AttachmentRepository>();
+        await repository.IndexAsync(message, [new("1", "report.pdf", "application/pdf", 42), new("2", "photo.png", "image/png", 20)]);
+        await repository.IndexAsync(message, [new("1", "report.pdf", "application/pdf", 42)]);
+        Assert.Equal(2, (await repository.QueryAsync(account, new())).Total);
+        var pdf = Assert.Single((await repository.QueryAsync(account, new(Search: "REPORT", Types: ["pdf"], MinimumBytes: 40))).Items);
+        Assert.Equal(message.ToString(), pdf.MessageId); Assert.False(pdf.IsCached);
+        Assert.Empty((await repository.QueryAsync(other, new())).Items);
+        Assert.Empty((await repository.QueryAsync(account, new(Search: "secondary"))).Items);
+        Assert.Empty((await repository.QueryAsync(account, new(Since: Instant.FromUnixTimeMilliseconds(1001)))).Items);
+        Assert.Single(await Get<MessageRepository>().SearchAsync("report", accountId: account));
     }
     [Fact]
     public async Task AttachmentBlobReferencesReleaseWithMessageAndAccountDeletion()
     {
-        var repository=Get<AttachmentRepository>(); var blobs=Get<AttachmentBlobRepository>();
-        await repository.IndexAsync(message,[new("1","one.txt","text/plain",3),new("2","two.txt","text/plain",3)]);
-        var rows=(await repository.QueryAsync(account,new())).Items;
-        foreach(var row in rows)
+        var repository = Get<AttachmentRepository>(); var blobs = Get<AttachmentBlobRepository>();
+        await repository.IndexAsync(message, [new("1", "one.txt", "text/plain", 3), new("2", "two.txt", "text/plain", 3)]);
+        var rows = (await repository.QueryAsync(account, new())).Items;
+        foreach (var row in rows)
         {
-            var hash=await blobs.StoreAsync(new MemoryStream([1,2,3]),3);
-            Assert.True(await repository.AttachBlobAsync(account,row.Id,hash,3,CancellationToken.None));
+            var hash = await blobs.StoreAsync(new MemoryStream([1, 2, 3]), 3);
+            Assert.True(await repository.AttachBlobAsync(account, row.Id, hash, 3, CancellationToken.None));
         }
-        await using(var connection=await Get<SqliteConnectionFactory>().OpenAsync())
+        await using (var connection = await Get<SqliteConnectionFactory>().OpenAsync())
         {
-            await using var command=connection.CreateCommand(); command.CommandText="SELECT refcount FROM attachment_blobs"; Assert.Equal(2L,await command.ExecuteScalarAsync());
+            await using var command = connection.CreateCommand(); command.CommandText = "SELECT refcount FROM attachment_blobs"; Assert.Equal(2L, await command.ExecuteScalarAsync());
         }
         await Get<AccountRepository>().DeleteAsync(account);
-        await using var final=await Get<SqliteConnectionFactory>().OpenAsync(); await using var count=final.CreateCommand(); count.CommandText="SELECT count(*) FROM attachment_blobs"; Assert.Equal(0L,await count.ExecuteScalarAsync());
+        await using var final = await Get<SqliteConnectionFactory>().OpenAsync(); await using var count = final.CreateCommand(); count.CommandText = "SELECT count(*) FROM attachment_blobs"; Assert.Equal(0L, await count.ExecuteScalarAsync());
     }
     [Fact]
     public async Task FlagChangeAndServerIntentAreAtomicAndCrossAccountBatchRollsBack()
     {
-        var actions=new MailActionService(Get<SqliteWriteQueue>(),active,new SystemAppClock());
-        await actions.ApplyAsync([message.ToString()],MailAction.MarkRead);
-        Assert.Equal(1,Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
-        var operation=Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync()); Assert.Equal("opaque:1",operation.Target); Assert.Contains("Seen",operation.PayloadJson);
-        await Get<MailReadRepository>().UpsertMessageAsync(folder,"opaque:1","secondary subject","sender@example.test",null,1000,200,0,false,"none",null);
-        Assert.Equal(1,Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
-        var otherFolder=await Get<MailFolderRepository>().UpsertAsync(other,"INBOX","inbox",null,null,null,null);
-        var otherMessage=await Get<MailReadRepository>().UpsertMessageAsync(otherFolder,"other:1","other",null,null,null,null,0,false,"none",null);
-        await Assert.ThrowsAsync<ArgumentException>(()=>actions.ApplyAsync([message.ToString(),otherMessage.ToString()],MailAction.Flag));
-        Assert.Equal(1,Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
+        var actions = new MailActionService(Get<SqliteWriteQueue>(), active, new SystemAppClock());
+        await actions.ApplyAsync([message.ToString()], MailAction.MarkRead);
+        Assert.Equal(1, Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
+        var operation = Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync()); Assert.Equal("opaque:1", operation.Target); Assert.Contains("Seen", operation.PayloadJson);
+        await Get<MailReadRepository>().UpsertMessageAsync(folder, "opaque:1", "secondary subject", "sender@example.test", null, 1000, 200, 0, false, "none", null);
+        Assert.Equal(1, Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
+        var otherFolder = await Get<MailFolderRepository>().UpsertAsync(other, "INBOX", "inbox", null, null, null, null);
+        var otherMessage = await Get<MailReadRepository>().UpsertMessageAsync(otherFolder, "other:1", "other", null, null, null, null, 0, false, "none", null);
+        await Assert.ThrowsAsync<ArgumentException>(() => actions.ApplyAsync([message.ToString(), otherMessage.ToString()], MailAction.Flag));
+        Assert.Equal(1, Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).Flags);
         Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync());
     }
     [Fact]
     public async Task MoveRequiresAccountOwnedDestinationAndDoesNotExpunge()
     {
-        var actions=new MailActionService(Get<SqliteWriteQueue>(),active,new SystemAppClock());
-        await Assert.ThrowsAsync<ArgumentException>(()=>actions.ApplyAsync([message.ToString()],MailAction.Delete));
-        var trash=await Get<MailFolderRepository>().UpsertAsync(account,"Trash","trash",null,null,null,null);
-        await actions.ApplyAsync([message.ToString()],MailAction.Delete);
-        var operation=Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync()); Assert.Equal("move",operation.Kind); Assert.Contains("Trash",operation.PayloadJson);
+        var actions = new MailActionService(Get<SqliteWriteQueue>(), active, new SystemAppClock());
+        await Assert.ThrowsAsync<ArgumentException>(() => actions.ApplyAsync([message.ToString()], MailAction.Delete));
+        var trash = await Get<MailFolderRepository>().UpsertAsync(account, "Trash", "trash", null, null, null, null);
+        await actions.ApplyAsync([message.ToString()], MailAction.Delete);
+        var operation = Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync()); Assert.Equal("move", operation.Kind); Assert.Contains("Trash", operation.PayloadJson);
         Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder));
     }
     [Fact]
     public async Task FolderPoliciesDefaultToInheritanceAndRejectCrossAccountChanges()
     {
-        var folders=Get<MailFolderRepository>(); var policy=Assert.Single(await folders.GetPoliciesAsync(account)); Assert.Equal("inherit",policy.Mode);
-        await folders.SavePolicyAsync(account,policy with { Mode="headers" });
-        Assert.Equal("headers",Assert.Single(await folders.GetPoliciesAsync(account)).Mode);
-        await Assert.ThrowsAsync<ArgumentException>(()=>folders.SavePolicyAsync(other,policy with { Mode="full" }));
-        await Get<AccountRepository>().SavePolicyAsync(account,new(MirrorMode:"full"));
-        Assert.Equal("full",AccountConfigSerializer.DeserializeSyncPolicy((await Get<AccountRepository>().GetByIdAsync(account))!.SyncPolicyJson)!.MirrorMode);
+        var folders = Get<MailFolderRepository>(); var policy = Assert.Single(await folders.GetPoliciesAsync(account)); Assert.Equal("inherit", policy.Mode);
+        await folders.SavePolicyAsync(account, policy with { Mode = "headers" });
+        Assert.Equal("headers", Assert.Single(await folders.GetPoliciesAsync(account)).Mode);
+        await Assert.ThrowsAsync<ArgumentException>(() => folders.SavePolicyAsync(other, policy with { Mode = "full" }));
+        await Get<AccountRepository>().SavePolicyAsync(account, new(MirrorMode: "full"));
+        Assert.Equal("full", AccountConfigSerializer.DeserializeSyncPolicy((await Get<AccountRepository>().GetByIdAsync(account))!.SyncPolicyJson)!.MirrorMode);
     }
     [Theory]
-    [InlineData("../../evil.exe","evil.exe")][InlineData("..\\..\\evil.exe","evil.exe")][InlineData("CON.txt","_CON.txt")][InlineData("name\u202etxt.exe","nametxt.exe")][InlineData("..","attachment")]
-    public void AttachmentNamesCannotEscapeOrImpersonateFileTypes(string value,string expected) => Assert.Equal(expected,AttachmentNames.Safe(value));
+    [InlineData("../../evil.exe", "evil.exe")]
+    [InlineData("..\\..\\evil.exe", "evil.exe")]
+    [InlineData("CON.txt", "_CON.txt")]
+    [InlineData("name\u202etxt.exe", "nametxt.exe")]
+    [InlineData("..", "attachment")]
+    public void AttachmentNamesCannotEscapeOrImpersonateFileTypes(string value, string expected) => Assert.Equal(expected, AttachmentNames.Safe(value));
     [Fact]
     public async Task FailedAccountBacklogCannotStarveAnotherAccountsOutgoingOrPendingWork()
     {
-        await Get<SqliteWriteQueue>().ExecuteAsync(async (connection,transaction,token) =>
+        await Get<SqliteWriteQueue>().ExecuteAsync(async (connection, transaction, token) =>
         {
-            await using var command=connection.CreateCommand(); command.Transaction=transaction;
-            command.CommandText="""
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = """
                 WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<101)
                 INSERT INTO pending_ops(account_id,kind,target,payload_json,created_utc,state) SELECT $account,'flag','first','{}',0,'pending' FROM n;
                 WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<101)
                 INSERT INTO outbox(account_id,raw_mime,state) SELECT $account,X'01','pending' FROM n;
                 """;
-            command.Parameters.AddWithValue("$account",account); await command.ExecuteNonQueryAsync(token);
+            command.Parameters.AddWithValue("$account", account); await command.ExecuteNonQueryAsync(token);
         });
-        await Get<PendingOperationRepository>().EnqueueAsync(other,"flag","other","{}");
-        await Get<OutboxRepository>().EnqueueAsync(other,[2],0);
-        Assert.Equal(other,Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync(accountId:other)).AccountId);
-        Assert.Equal(other,Assert.Single(await Get<OutboxRepository>().GetPendingAsync(1,accountId:other)).AccountId);
+        await Get<PendingOperationRepository>().EnqueueAsync(other, "flag", "other", "{}");
+        await Get<OutboxRepository>().EnqueueAsync(other, [2], 0);
+        Assert.Equal(other, Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync(accountId: other)).AccountId);
+        Assert.Equal(other, Assert.Single(await Get<OutboxRepository>().GetPendingAsync(1, accountId: other)).AccountId);
     }
 }

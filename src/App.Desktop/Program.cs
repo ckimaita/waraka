@@ -32,8 +32,8 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        var dataIndex=Array.IndexOf(args,"--data-directory");
-        var directory=dataIndex>=0 && dataIndex+1<args.Length ? Path.GetFullPath(args[dataIndex+1]) : null;
+        var dataIndex = Array.IndexOf(args, "--data-directory");
+        var directory = dataIndex >= 0 && dataIndex + 1 < args.Length ? Path.GetFullPath(args[dataIndex + 1]) : null;
         using var host = CreateHost(new AppPaths(directory), args);
         BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
     }
@@ -56,7 +56,7 @@ public static class Program
         builder.Services.AddSingleton<global::App.Mail.Accounts.PublicSuffixDomains>();
         builder.Services.AddSingleton<global::App.Mail.Accounts.IDiscoveryTransport, global::App.Mail.Accounts.DiscoveryTransport>();
         builder.Services.AddSingleton<IAccountDiscovery, global::App.Mail.Accounts.AccountDiscovery>();
-        builder.Services.AddSingleton<IGoogleMailAuthorization,global::App.Mail.Accounts.GoogleMailAuthorization>();
+        builder.Services.AddSingleton<IGoogleMailAuthorization, global::App.Mail.Accounts.GoogleMailAuthorization>();
         builder.Services.AddSingleton<IAccountSetupService, global::App.Mail.Accounts.AccountSetupService>();
         builder.Services.AddSingleton<global::App.UI.Accounts.AccountSetupViewModel>();
         builder.Services.AddSingleton<global::App.UI.Accounts.AccountSetupView>();
@@ -64,7 +64,7 @@ public static class Program
         builder.Services.AddSingleton<IReadMailService, ReadMailService>();
         builder.Services.AddSingleton<IMailActionService, MailActionService>();
         builder.Services.AddSingleton<IAttachmentService, AttachmentService>();
-        builder.Services.AddSingleton<IImageThumbnailer,global::App.Imaging.ImageThumbnailer>();
+        builder.Services.AddSingleton<IImageThumbnailer, global::App.Imaging.ImageThumbnailer>();
         builder.Services.AddSingleton<global::App.UI.Attachments.AttachmentsViewModel>();
         builder.Services.AddSingleton<ReadMailViewModel>();
         builder.Services.AddSingleton<IComposeService, ComposeService>();
@@ -94,12 +94,12 @@ public static class Program
             var registry = new CommandRegistry();
             foreach (var command in new[] { ("account.discover", "AccountDiscover"), ("account.manual", "AccountManual"), ("account.test", "AccountTest"), ("account.save", "AccountSave"), ("account.cancel", "AccountCancel"), ("account.select", "AccountSelect") }) registry.Register(new(command.Item1, command.Item2, "account"));
             foreach (var action in Enum.GetNames<MailAction>()) registry.Register(new("mail.action." + action.ToLowerInvariant(), "MailAction" + action, "index"));
-            registry.Register(new("account.policy","AccountPolicySave","account")); registry.Register(new("account.folderpolicy","AccountFolderPolicySave","account"));
-            registry.Register(new("account.signin","AccountSignIn","account")); registry.Register(new("account.reconnect","AccountReconnect","account"));
-            registry.Register(new("att.preview","AttachmentPreview","attachments"));
-            registry.Register(new("mail.view.text","MailTogglePlain","index"));
+            registry.Register(new("account.policy", "AccountPolicySave", "account")); registry.Register(new("account.folderpolicy", "AccountFolderPolicySave", "account"));
+            registry.Register(new("account.signin", "AccountSignIn", "account")); registry.Register(new("account.reconnect", "AccountReconnect", "account"));
+            registry.Register(new("att.preview", "AttachmentPreview", "attachments"));
+            registry.Register(new("mail.view.text", "MailTogglePlain", "index"));
             foreach (var action in new[] { "reply", "replyall", "forward" }) registry.Register(new("mail." + action, "Mail" + action, "index"));
-            foreach (var action in new[] { ("refresh","AttachmentApply"),("view.list","AttachmentList"),("view.grid","AttachmentGrid"),("view.sender","AttachmentBySender"),("next","AttachmentNextPage"),("previous","AttachmentPreviousPage"),("save","AttachmentSave"),("open","AttachmentOpen"),("email","AttachmentGoToEmail") }) registry.Register(new("att." + action.Item1, action.Item2, "attachments"));
+            foreach (var action in new[] { ("refresh", "AttachmentApply"), ("view.list", "AttachmentList"), ("view.grid", "AttachmentGrid"), ("view.sender", "AttachmentBySender"), ("next", "AttachmentNextPage"), ("previous", "AttachmentPreviousPage"), ("save", "AttachmentSave"), ("open", "AttachmentOpen"), ("email", "AttachmentGoToEmail") }) registry.Register(new("att." + action.Item1, action.Item2, "attachments"));
             registry.Register(new CommandDefinition("help.show", "CommandHelp", "main"));
             registry.Register(new CommandDefinition("mail.search", "SearchMessages", "main"));
             registry.Register(new CommandDefinition("mail.next", "NextMessage", "reader"));

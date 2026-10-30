@@ -30,7 +30,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                     await SyncMailAsync(job, provider, cancellationToken);
                     break;
                 case SyncJobKind.PendingOperations:
-                    foreach (var operation in await operations.GetPendingAsync(cancellationToken: cancellationToken,accountId:job.AccountId))
+                    foreach (var operation in await operations.GetPendingAsync(cancellationToken: cancellationToken, accountId: job.AccountId))
                     {
                         using var payload = JsonDocument.Parse(operation.PayloadJson);
                         if (operation.Kind == "flag")
@@ -58,7 +58,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                     }
                     break;
                 case SyncJobKind.Outbox:
-                    foreach (var message in await outbox.GetPendingAsync(clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken: cancellationToken,accountId:job.AccountId))
+                    foreach (var message in await outbox.GetPendingAsync(clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken: cancellationToken, accountId: job.AccountId))
                     {
                         // Claim before transport: an interrupted SMTP send is ambiguous and must never be replayed blindly.
                         if (!await outbox.ClaimAsync(message.Id, clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken)) continue;
@@ -99,14 +99,14 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     {
         var account = await accounts.GetByIdAsync(job.AccountId, token) ?? throw new ProviderException(ProviderErrorKind.Local, "Account unavailable.");
         var policy = AccountConfigSerializer.DeserializeSyncPolicy(account.SyncPolicyJson) ?? new AccountSyncPolicy();
-        var folderPolicies = await folders.GetPoliciesAsync(job.AccountId,token);
+        var folderPolicies = await folders.GetPoliciesAsync(job.AccountId, token);
         foreach (var remote in await provider.ListFoldersAsync(token))
         {
             if (!remote.IsSelectable || job.CollectionKey is not null && job.CollectionKey != remote.Id) continue;
             var local = await folders.UpsertAsync(job.AccountId, remote.Id, remote.Role, null, null, null, null, token);
-            var folderPolicy = folderPolicies.FirstOrDefault(f => f.Id==local);
-            var mode = folderPolicy is null || folderPolicy.Mode=="inherit" ? policy.MirrorMode : folderPolicy.Mode;
-            var days = folderPolicy is null || folderPolicy.Mode=="inherit" ? policy.WindowDays : folderPolicy.WindowDays;
+            var folderPolicy = folderPolicies.FirstOrDefault(f => f.Id == local);
+            var mode = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.MirrorMode : folderPolicy.Mode;
+            var days = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.WindowDays : folderPolicy.WindowDays;
             var since = clock.GetCurrentInstant().Minus(Duration.FromDays(days));
             var snapshot = await provider.GetFolderSnapshotAsync(remote.Id, token);
             if (snapshot is not null) await messages.ReconcileServerMessagesAsync(local, snapshot.MessageIds, token);
@@ -119,7 +119,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                 {
                     var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, null, header.Date?.ToUnixTimeMilliseconds(), header.Size,
                         (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), false, "none", null, token);
-                    if(attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id,knownParts,token);
+                    if (attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id, knownParts, token);
                     // Fetch bodies only within the mirror window; all network and SQLite work is on a background worker.
                     var cached = await messages.GetBodyAsync(id, token);
                     if (cached is null && mode != "headers")
@@ -130,7 +130,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                             await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token);
                             if (attachments is not null) await attachments.IndexAsync(id, body.Attachments, token);
                         }
-                        catch(InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }
+                        catch (InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }
                     }
                 }
                 if (headers.Count < 100) break;

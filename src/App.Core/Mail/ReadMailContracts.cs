@@ -4,60 +4,60 @@ namespace App.Core.Mail;
 
 public enum ReadMailStatus
 {
-	Idle,
-	Loading,
-	Ready,
-	Partial,
-	Offline,
-	Error,
+    Idle,
+    Loading,
+    Ready,
+    Partial,
+    Offline,
+    Error,
 }
 
 public sealed record ReadMailState(
-	ReadMailStatus Status,
-	string? Message = null,
-	int LoadedCount = 0,
-	int? TotalCount = null)
+    ReadMailStatus Status,
+    string? Message = null,
+    int LoadedCount = 0,
+    int? TotalCount = null)
 {
-	public bool IsUsable => Status is ReadMailStatus.Ready or ReadMailStatus.Partial;
+    public bool IsUsable => Status is ReadMailStatus.Ready or ReadMailStatus.Partial;
 }
 
 public sealed record MailFolder(
-	string Id,
-	string Name,
-	string? Role,
-	bool IsSelectable,
-	int UnreadCount = 0);
+    string Id,
+    string Name,
+    string? Role,
+    bool IsSelectable,
+    int UnreadCount = 0);
 
 public sealed record MailMessage(
-	string Id,
-	string FolderId,
-	string? ThreadId,
-	string? Subject,
-	string? From,
-	Instant? Date,
-	long? Size,
-	IReadOnlySet<string> Flags,
-	bool HasAttachments,
-	string? Snippet);
+    string Id,
+    string FolderId,
+    string? ThreadId,
+    string? Subject,
+    string? From,
+    Instant? Date,
+    long? Size,
+    IReadOnlySet<string> Flags,
+    bool HasAttachments,
+    string? Snippet);
 
 public sealed record MailMessageBody(
-	string Id,
-	string? PlainText,
-	string? SanitizedHtml,
-	IReadOnlyList<MailAttachment> Attachments, App.Core.Providers.MailReplyContext? ReplyContext = null);
+    string Id,
+    string? PlainText,
+    string? SanitizedHtml,
+    IReadOnlyList<MailAttachment> Attachments, App.Core.Providers.MailReplyContext? ReplyContext = null);
 
 public sealed record MailAttachment(string Id, string? FileName, string? ContentType, long? Size);
 
 public sealed record MailWindowRequest(string FolderId, int Limit = 50, string? Cursor = null)
 {
-	public int Limit { get; init; } = Limit is < 1 or > 500 ? throw new ArgumentOutOfRangeException(nameof(Limit)) : Limit;
+    public int Limit { get; init; } = Limit is < 1 or > 500 ? throw new ArgumentOutOfRangeException(nameof(Limit)) : Limit;
 }
 
 public interface IReadMailService
 {
-    Task<MailMessage?> FindMessageAsync(string id,CancellationToken token=default) => Task.FromResult<MailMessage?>(null);
-	Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default);
-	Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default);
-	Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default);
-	Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default);
+    Task<MailMessage?> FindMessageAsync(string id, CancellationToken token = default) => Task.FromResult<MailMessage?>(null);
+    Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default);
+    Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MailMessage>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default);
 }

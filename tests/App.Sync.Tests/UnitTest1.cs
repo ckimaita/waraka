@@ -1,4 +1,4 @@
-﻿using App.Core.Providers;
+using App.Core.Providers;
 using App.Sync;
 
 namespace App.Sync.Tests;

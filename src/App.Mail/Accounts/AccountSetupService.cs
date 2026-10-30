@@ -6,20 +6,20 @@ using MimeKit;
 
 namespace App.Mail.Accounts;
 
-public sealed class AccountSetupService(AccountService accounts, App.Data.Repositories.AccountRepository repository, App.Data.Repositories.MailFolderRepository folders,IGoogleMailAuthorization authorization,App.Core.Security.ISecretStore secrets) : IAccountSetupService
+public sealed class AccountSetupService(AccountService accounts, App.Data.Repositories.AccountRepository repository, App.Data.Repositories.MailFolderRepository folders, IGoogleMailAuthorization authorization, App.Core.Security.ISecretStore secrets) : IAccountSetupService
 {
-    public async Task ReauthorizeAsync(long accountId,Func<Uri,Task> launchBrowser,CancellationToken token=default)
+    public async Task ReauthorizeAsync(long accountId, Func<Uri, Task> launchBrowser, CancellationToken token = default)
     {
-        var account=await repository.GetByIdAsync(accountId,token) ?? throw new ArgumentException();
-        var config=AccountConfigSerializer.DeserializeImapConfig(account.ConfigJson) ?? throw new ArgumentException();
-        if(config.AuthenticationType!="oauth2") throw new ArgumentException();
-        var old=GoogleMailAuthorization.Parse(await secrets.GetAsync(account.SecretReference,token) ?? "");
-        var grant=await authorization.AuthorizeAsync(old.ClientId,old.ClientSecret,launchBrowser,token);
-        await TestAsync(config,grant,token); await secrets.SetAsync(account.SecretReference,grant,token);
+        var account = await repository.GetByIdAsync(accountId, token) ?? throw new ArgumentException();
+        var config = AccountConfigSerializer.DeserializeImapConfig(account.ConfigJson) ?? throw new ArgumentException();
+        if (config.AuthenticationType != "oauth2") throw new ArgumentException();
+        var old = GoogleMailAuthorization.Parse(await secrets.GetAsync(account.SecretReference, token) ?? "");
+        var grant = await authorization.AuthorizeAsync(old.ClientId, old.ClientSecret, launchBrowser, token);
+        await TestAsync(config, grant, token); await secrets.SetAsync(account.SecretReference, grant, token);
     }
-    public Task<AccountSyncPolicy> GetPolicyAsync(long accountId,CancellationToken token=default) => Task.Run(async () => AccountConfigSerializer.DeserializeSyncPolicy((await repository.GetByIdAsync(accountId,token))?.SyncPolicyJson ?? "") ?? new(),token);
-    public Task<IReadOnlyList<FolderMirrorPolicy>> GetFoldersAsync(long accountId,CancellationToken token=default) => Task.Run(() => folders.GetPoliciesAsync(accountId,token),token);
-    public Task SavePolicyAsync(long accountId,AccountSyncPolicy policy,FolderMirrorPolicy? folder=null,CancellationToken token=default) => folder is null ? repository.SavePolicyAsync(accountId,policy,token) : folders.SavePolicyAsync(accountId,folder,token);
+    public Task<AccountSyncPolicy> GetPolicyAsync(long accountId, CancellationToken token = default) => Task.Run(async () => AccountConfigSerializer.DeserializeSyncPolicy((await repository.GetByIdAsync(accountId, token))?.SyncPolicyJson ?? "") ?? new(), token);
+    public Task<IReadOnlyList<FolderMirrorPolicy>> GetFoldersAsync(long accountId, CancellationToken token = default) => Task.Run(() => folders.GetPoliciesAsync(accountId, token), token);
+    public Task SavePolicyAsync(long accountId, AccountSyncPolicy policy, FolderMirrorPolicy? folder = null, CancellationToken token = default) => folder is null ? repository.SavePolicyAsync(accountId, policy, token) : folders.SavePolicyAsync(accountId, folder, token);
     public Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken token = default) => Task.Run<IReadOnlyList<AccountSummary>>(async () =>
         (await accounts.ListAccountsAsync(token)).Select(a => new AccountSummary(a.Id, a.DisplayName, a.Kind, a.Email)).ToArray(), token);
 
@@ -28,10 +28,10 @@ public sealed class AccountSetupService(AccountService accounts, App.Data.Reposi
         if (!config.IsValid || Uri.CheckHostName(config.Host) == UriHostNameType.Unknown || Uri.CheckHostName(config.SmtpHost ?? "") == UriHostNameType.Unknown || config.SmtpPort is < 1 or > 65535)
             throw new ArgumentException("AccountInvalidSettings");
         if (string.IsNullOrWhiteSpace(secret)) throw new ArgumentException("AccountSecretRequired");
-        if(config.AuthenticationType=="oauth2")
+        if (config.AuthenticationType == "oauth2")
         {
-            if(!config.Host.Equals("imap.gmail.com",StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost,"smtp.gmail.com",StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("AccountOAuthUnsupported");
-            secret=authorization.SetupAccessToken(secret);
+            if (!config.Host.Equals("imap.gmail.com", StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost, "smtp.gmail.com", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("AccountOAuthUnsupported");
+            secret = authorization.SetupAccessToken(secret);
         }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(30));
         using var imap = new ImapClient();

@@ -70,6 +70,15 @@ Evidence and exact source/package links: [library evaluation](library-evaluation
 
 ## Verification checklist
 
+### Development-only quality/security tools (2026-10-30)
+
+| Tool | Pin | License | Use / verification |
+|---|---|---|---|
+| SonarAnalyzer.CSharp | 10.35.0.4138 | SONAR Source-Available License v1.0 | Current stable NuGet metadata and installed package license inspected. PrivateAssets=all; build-time analysis only, not an application runtime dependency. Source-available, not MIT/Apache; no hosted service or analyzer redistribution is introduced. [Source and terms](https://github.com/SonarSource/sonar-dotnet). |
+| Gitleaks CLI | 8.30.1 | MIT | Upstream release and archive checksums inspected. Direct CLI, not the separate Gitleaks GitHub Action. Linux x64 SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`; Windows x64 SHA-256 `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e`. Not bundled with the application. [Source/license](https://github.com/gitleaks/gitleaks). |
+
+Operational policy: [code quality and security](code-quality-and-security.md).
+
 Before adding or upgrading a dependency, record its current stable version and release date, license, supported .NET and OS targets, native assets per RID, known security advisories, and a short ADR when it is core to the application. Do not enable trimming or NativeAOT in v1 because of native and reflection-heavy dependencies.
 
 The application license is proprietary. Distribution, signing, and auto-update remain deferred. This register is not a distribution approval.

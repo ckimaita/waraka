@@ -14,9 +14,9 @@ public sealed class KeymapRuntime(CommandRegistry commands, string? userPath = n
         ErrorKey = null;
         try
         {
-            var json = userPath is not null && File.Exists(userPath) ? await File.ReadAllTextAsync(userPath,token) : defaults;
+            var json = userPath is not null && File.Exists(userPath) ? await File.ReadAllTextAsync(userPath, token) : defaults;
             keymaps = Validate(json);
-            if (userPath is not null && !File.Exists(userPath)) await File.WriteAllTextAsync(userPath,defaults,token);
+            if (userPath is not null && !File.Exists(userPath)) await File.WriteAllTextAsync(userPath, defaults, token);
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
         { ErrorKey = "KeymapInvalid"; keymaps = Validate(defaults); }
@@ -24,15 +24,15 @@ public sealed class KeymapRuntime(CommandRegistry commands, string? userPath = n
 
     private IReadOnlyList<Keymap> Validate(string json)
     {
-        var maps=JsonSerializer.Deserialize<Keymap[]>(json,new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? throw new InvalidOperationException();
-        foreach(var map in maps)
+        var maps = JsonSerializer.Deserialize<Keymap[]>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? throw new InvalidOperationException();
+        foreach (var map in maps)
         {
             if (map is null || string.IsNullOrWhiteSpace(map.Context) || map.Bindings is null || map.Bindings.Any(b => b is null || string.IsNullOrWhiteSpace(b.Key))) throw new InvalidOperationException();
             commands.ValidateKeymap(map);
-            foreach(var binding in map.Bindings) _=KeyGesture.Parse(binding.Key == "?" ? "Shift+OemQuestion" : binding.Key);
+            foreach (var binding in map.Bindings) _ = KeyGesture.Parse(binding.Key == "?" ? "Shift+OemQuestion" : binding.Key);
         }
-        var normalized=maps.Select(m => new Keymap(m.Context,m.Bindings.Select(b => { var key=KeyGesture.Parse(b.Key=="?" ? "Shift+OemQuestion" : b.Key); return new KeyBinding(key.KeyModifiers+":"+key.Key,b.CommandId); }).ToArray())).ToArray();
-        if (commands.FindConflicts(normalized).Count>0) throw new InvalidOperationException();
+        var normalized = maps.Select(m => new Keymap(m.Context, m.Bindings.Select(b => { var key = KeyGesture.Parse(b.Key == "?" ? "Shift+OemQuestion" : b.Key); return new KeyBinding(key.KeyModifiers + ":" + key.Key, b.CommandId); }).ToArray())).ToArray();
+        if (commands.FindConflicts(normalized).Count > 0) throw new InvalidOperationException();
         return maps;
     }
 
@@ -49,8 +49,8 @@ public sealed class KeymapRuntime(CommandRegistry commands, string? userPath = n
         return keymaps.Where(m => m.Context == context || m.Context == "main" && (context != "compose" || key == "Ctrl+K" || key == "?"))
             .OrderBy(m => m.Context == context ? 0 : 1).SelectMany(m => m.Bindings).FirstOrDefault(b =>
             {
-                var gesture=KeyGesture.Parse(b.Key=="?" ? "Shift+OemQuestion" : b.Key);
-                return gesture.Key==args.Key && gesture.KeyModifiers==args.KeyModifiers;
+                var gesture = KeyGesture.Parse(b.Key == "?" ? "Shift+OemQuestion" : b.Key);
+                return gesture.Key == args.Key && gesture.KeyModifiers == args.KeyModifiers;
             })?.CommandId;
     }
 }

@@ -15,3 +15,7 @@ Retain the `ICalendarProvider` and `IContactsProvider` abstractions and evaluate
 ## Required follow-up
 
 Run create/update/delete and incremental-sync round trips against at least two real DAV servers, including discovery and authentication. Do not mark T-13 decided until those tests pass and the license/maintenance review is recorded.
+
+## Owner validation scope (2026-10-30)
+
+The owner selected controlled Radicale and Nextcloud servers for the first interoperability tests (ADR 0012). Hosted-provider priorities remain open. Discovery, authentication, CRUD, ETag preconditions, incremental updates and deletions must be exercised; server selection alone does not close S2.
