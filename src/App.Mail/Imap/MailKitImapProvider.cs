@@ -12,6 +12,8 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
 {
     private readonly ImapClient client = new();
     private bool connected;
+    // A pinned self-signed certificate is injected only by the loopback integration-test assembly.
+    internal System.Net.Security.RemoteCertificateValidationCallback? TestCertificateValidation { get; init; }
 
     public ProviderCapabilities Capabilities => new(!connected ? ProviderCapability.None :
         (client.Capabilities.HasFlag(MailKit.Net.Imap.ImapCapabilities.Idle) ? ProviderCapability.Idle : 0) |
@@ -29,7 +31,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var folders = new List<FolderInfo>();
         foreach (var folder in await client.GetFoldersAsync(client.PersonalNamespaces[0], cancellationToken: cancellationToken))
         {
-            folders.Add(new FolderInfo(folder.FullName, folder.Name, folder.Attributes.HasFlag(FolderAttributes.Inbox) ? "inbox" : folder.Attributes.HasFlag(FolderAttributes.Drafts) ? "drafts" : folder.Attributes.HasFlag(FolderAttributes.Sent) ? "sent" : folder.Attributes.HasFlag(FolderAttributes.Trash) ? "trash" : null, !folder.Attributes.HasFlag(FolderAttributes.NoSelect)));
+            folders.Add(new FolderInfo(folder.FullName, folder.Name, folder.Attributes.HasFlag(FolderAttributes.Inbox) ? "inbox" : folder.Attributes.HasFlag(FolderAttributes.Drafts) ? "drafts" : folder.Attributes.HasFlag(FolderAttributes.Sent) ? "sent" : folder.Attributes.HasFlag(FolderAttributes.Trash) ? "trash" : folder.Attributes.HasFlag(FolderAttributes.Archive) ? "archive" : folder.Attributes.HasFlag(FolderAttributes.Junk) ? "junk" : null, !folder.Attributes.HasFlag(FolderAttributes.NoSelect)));
         }
         return folders;
     }
@@ -58,7 +60,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         }
         var selected = uids.Where(uid => beforeUid is null || uid.Id < beforeUid.Value).OrderByDescending(uid => uid.Id).Take(limit).ToArray();
         if (selected.Length == 0) return [];
-        var summaries = await folder.FetchAsync(selected, MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size, cancellationToken);
+        var summaries = await folder.FetchAsync(selected, MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
         return summaries
             .OrderByDescending(summary => summary.Index)
             .Select(summary => new MessageHeader(
@@ -68,7 +70,8 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Address,
                 summary.Envelope?.Date is { } date ? Instant.FromDateTimeOffset(date) : null,
                 summary.Size,
-                (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase)))
+                (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                Parts(summary)))
             .ToArray();
     }
 
@@ -80,7 +83,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);
         if (folder.UidValidity != identity.Validity) throw new ProviderException(ProviderErrorKind.Conflict, "The server folder identity changed.");
         var uid = identity.Uid;
-        var message = await folder.GetMessageAsync(new UniqueId(uid), cancellationToken);
+        using var message = await LoadBoundedMessageAsync(folder, new UniqueId(uid), cancellationToken);
         var text = message.TextBody;
         var html = message.HtmlBody;
         if (html is not null)
@@ -105,8 +108,9 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             }
             html = document.Body?.InnerHtml;
         }
-        var attachments = message.Attachments.Select((part, index) => new AttachmentInfo(index.ToString(), (part as MimePart)?.FileName, part.ContentType.MimeType, (part as MimePart)?.Content?.Stream?.Length)).ToArray();
-        return new MessageContent(messageId, text, html, attachments);
+        var summary=(await folder.FetchAsync(new[]{new UniqueId(uid)},MessageSummaryItems.BodyStructure,cancellationToken)).FirstOrDefault();
+        var attachments=summary is null ? [] : Parts(summary);
+        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(),message.To.Mailboxes.Select(a => a.Address).ToArray(),message.Cc.Mailboxes.Select(a => a.Address).ToArray(),message.MessageId));
     }
 
     public async Task SetFlagsAsync(string messageId, IReadOnlySet<string> flags, CancellationToken cancellationToken = default)
@@ -116,6 +120,41 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         foreach (var flag in flags)
             if (Enum.TryParse<MessageFlags>(flag, true, out var parsed)) value |= parsed;
         await folder.SetFlagsAsync(uid, value, true, cancellationToken);
+    }
+    public async Task DownloadAttachmentAsync(string messageId, string partId, Stream destination, CancellationToken token = default)
+    {
+        await EnsureConnectedAsync(token);
+        var identity = ImapMessageIdentity.Parse(messageId); var folder = await client.GetFolderAsync(identity.Folder, token);
+        await folder.OpenAsync(FolderAccess.ReadOnly, token);
+        if (folder.UidValidity != identity.Validity) throw new ProviderException(ProviderErrorKind.Conflict, "Folder identity changed.");
+        if(partId.StartsWith("mime:",StringComparison.Ordinal))
+        {
+            var section=partId[5..];
+            if(!System.Text.RegularExpressions.Regex.IsMatch(section,@"^\d+(\.\d+)*$",System.Text.RegularExpressions.RegexOptions.CultureInvariant)) throw new InvalidDataException();
+            const int maximum=100*1024*1024;
+            using var entityStream=new Rendering.BoundedMemoryStream(maximum+65536);
+            using(var headers=await folder.GetStreamAsync(new UniqueId(identity.Uid),section+".MIME",0,65537,token))
+            {
+                using var boundedHeaders=new Rendering.BoundedMemoryStream(65536); await headers.CopyToAsync(boundedHeaders,token);
+                var headerBytes=boundedHeaders.ToArray(); await entityStream.WriteAsync(headerBytes,token);
+                if(!System.Text.Encoding.ASCII.GetString(headerBytes).EndsWith("\r\n\r\n",StringComparison.Ordinal)) await entityStream.WriteAsync(new byte[]{13,10},token);
+            }
+            using(var encoded=await folder.GetStreamAsync(new UniqueId(identity.Uid),section,0,maximum+1,token))
+            {
+                using var boundedBody=new Rendering.BoundedMemoryStream(maximum); await encoded.CopyToAsync(boundedBody,token); boundedBody.Position=0; await boundedBody.CopyToAsync(entityStream,token);
+            }
+            entityStream.Position=0; using var entity=await MimeEntity.LoadAsync(entityStream,token);
+            if(entity is MimePart mime && mime.Content is not null) await mime.Content.DecodeToAsync(destination,token);
+            else if(entity is MessagePart nestedPart && nestedPart.Message is not null) await nestedPart.Message.WriteToAsync(destination,token);
+            else throw new InvalidDataException();
+            return;
+        }
+        using var message = await LoadBoundedMessageAsync(folder, new UniqueId(identity.Uid), token);
+        if (!int.TryParse(partId, out var index) || index < 0) throw new FileNotFoundException();
+        var attachment = message.Attachments.ElementAtOrDefault(index) ?? throw new FileNotFoundException();
+        if (attachment is MimePart part && part.Content is not null) await part.Content.DecodeToAsync(destination, token);
+        else if (attachment is MessagePart nested && nested.Message is not null) await nested.Message.WriteToAsync(destination, token);
+        else throw new InvalidDataException();
     }
     public async Task MoveAsync(string messageId, string destinationFolderId, CancellationToken cancellationToken = default)
     {
@@ -173,11 +212,12 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var recipients = message.To.Mailboxes.Concat(message.Cc.Mailboxes).Concat(message.Bcc.Mailboxes).DistinctBy(a => a.Address).ToArray();
         message.Bcc.Clear();
         using var smtp = new MailKit.Net.Smtp.SmtpClient();
+        if (TestCertificateValidation is not null) smtp.ServerCertificateValidationCallback = TestCertificateValidation;
         try
         {
             await smtp.ConnectAsync(options.SmtpHost, options.SmtpPort, options.SmtpUseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
             var secret = await accessTokenFactory(cancellationToken);
-            var smtpUser = options.UserName ?? throw new ProviderException(ProviderErrorKind.Authentication, "An SMTP username is required.");
+            var smtpUser = options.SmtpUserName ?? options.UserName ?? throw new ProviderException(ProviderErrorKind.Authentication, "An SMTP username is required.");
             if (options.AuthenticationType.Equals("password", StringComparison.OrdinalIgnoreCase)) await smtp.AuthenticateAsync(smtpUser, secret, cancellationToken);
             else await smtp.AuthenticateAsync(new SaslMechanismOAuth2(smtpUser, secret), cancellationToken);
         }
@@ -201,7 +241,9 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
 
     private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
     {
-        if (connected) return;
+        if (client.IsConnected && client.IsAuthenticated) return;
+        connected = false;
+        if (TestCertificateValidation is not null) client.ServerCertificateValidationCallback = TestCertificateValidation;
         try
         {
             await client.ConnectAsync(options.Host, options.Port, options.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
@@ -234,4 +276,14 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             throw new ProviderException(ProviderErrorKind.Server, "The IMAP server rejected the request.", exception);
         }
     }
+
+    private static async Task<MimeMessage> LoadBoundedMessageAsync(IMailFolder folder, UniqueId uid, CancellationToken token)
+    {
+        const int maximum = 100 * 1024 * 1024;
+        using var source = await folder.GetStreamAsync(uid, 0, maximum + 1, token);
+        using var bounded = new Rendering.BoundedMemoryStream(maximum);
+        await source.CopyToAsync(bounded, token); bounded.Position = 0;
+        return await MimeMessage.LoadAsync(bounded, token);
+    }
+    private static AttachmentInfo[] Parts(IMessageSummary summary) => summary.Attachments.Take(500).Select(part=>new AttachmentInfo("mime:"+part.PartSpecifier,part.FileName,part.ContentType.MimeType,null)).ToArray();
 }

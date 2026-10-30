@@ -7,6 +7,7 @@ namespace App.UI.Compose;
 
 public sealed class ComposeViewModel(IComposeService composeService, IActiveAccountScope accountScope) : INotifyPropertyChanged
 {
+    private readonly long? composeAccountId = accountScope.AccountId;
     private string to = "";
     private string cc = "";
     private string bcc = "";
@@ -56,7 +57,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         IsBusy = true;
         try
         {
-            lastQueuedId = await composeService.SaveToOutboxAsync(new ComposeDraft(accountScope.AccountId, To, Cc, Bcc, Subject, Body), cancellationToken);
+            lastQueuedId = await composeService.SaveToOutboxAsync(new ComposeDraft(composeAccountId, To, Cc, Bcc, Subject, Body), cancellationToken);
             queued = true; autosave?.Cancel();
             PropertyChanged?.Invoke(this, new(nameof(CanSend)));
             PropertyChanged?.Invoke(this, new(nameof(IsEditingEnabled)));
@@ -89,11 +90,11 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
 
     public async Task SaveDraftAsync(CancellationToken token = default)
     {
-        if (queued || accountScope.AccountId is null) return;
+        if (queued || composeAccountId is null) return;
         draftId ??= Guid.NewGuid().ToString("N");
         try
         {
-            await composeService.SaveDraftAsync(draftId, new(accountScope.AccountId, To, Cc, Bcc, Subject, Body), token);
+            await composeService.SaveDraftAsync(draftId, new(composeAccountId, To, Cc, Bcc, Subject, Body), token);
             Status = "DraftSaved";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -111,7 +112,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         var empty = string.IsNullOrWhiteSpace(To + Cc + Bcc + Subject + Body);
         if (!CanClose && !queued && !empty)
         {
-            if (accountScope.AccountId is null) { Status = "ComposeAccountRequired"; return false; }
+            if (composeAccountId is null) { Status = "ComposeAccountRequired"; return false; }
             await SaveDraftAsync();
             if (status != "DraftSaved") return false;
         }

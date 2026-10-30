@@ -9,7 +9,7 @@ namespace App.Mail;
 public sealed class MailProviderFactory(
     AccountRepository accountRepository,
     ISecretStore secretStore,
-    IActiveAccountScope? activeAccountScope = null) : IMailProviderFactory
+    IActiveAccountScope? activeAccountScope = null, IGoogleMailAuthorization? authorization = null) : IMailProviderFactory
 {
     public async Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default)
     {
@@ -26,11 +26,16 @@ public sealed class MailProviderFactory(
 
         if (!config.IsValid) throw new ProviderException(ProviderErrorKind.Local, "Invalid account configuration.");
 
-        var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType, config.SmtpHost, config.SmtpPort, config.SmtpUseSsl);
+        var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType, config.SmtpHost, config.SmtpPort, config.SmtpUseSsl, config.SmtpUserName);
         var secretRef = account.SecretReference;
 
         return new MailKitImapProvider(options, async ct =>
         {
+            if(config.AuthenticationType=="oauth2" && authorization is not null)
+            {
+                if(!config.Host.Equals("imap.gmail.com",StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost,"smtp.gmail.com",StringComparison.OrdinalIgnoreCase)) throw new ProviderException(ProviderErrorKind.Authentication,"AccountOAuthUnsupported");
+                return await authorization.GetAccessTokenAsync(secretRef,ct);
+            }
             var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
             return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
         });

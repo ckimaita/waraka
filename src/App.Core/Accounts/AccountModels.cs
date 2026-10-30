@@ -14,7 +14,7 @@ public sealed record ImapAccountConfig(
     bool UseSsl = true,
     string? UserName = null,
     string AuthenticationType = "oauth2",
-    string? SmtpHost = null, int SmtpPort = 587, bool SmtpUseSsl = false)
+    string? SmtpHost = null, int SmtpPort = 587, bool SmtpUseSsl = false, string? SmtpUserName = null)
 {
     public bool IsValid =>
         !string.IsNullOrWhiteSpace(Host) &&
@@ -26,10 +26,12 @@ public sealed record ImapAccountConfig(
 
 public sealed record AccountSyncPolicy(
     int WindowDays = 90,
-    int SyncIntervalMinutes = 15)
+    int SyncIntervalMinutes = 15,
+    string MirrorMode = "window")
 {
     public int WindowDays { get; init; } = WindowDays is < 1 or > 3650 ? 90 : WindowDays;
     public int SyncIntervalMinutes { get; init; } = SyncIntervalMinutes is < 1 or > 1440 ? 15 : SyncIntervalMinutes;
+    public string MirrorMode { get; init; } = MirrorMode is "headers" or "window" or "full" ? MirrorMode : "window";
 }
 
 public sealed record AccountSummary(

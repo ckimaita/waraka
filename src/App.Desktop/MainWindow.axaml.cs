@@ -43,6 +43,7 @@ public partial class MainWindow : Window
                 await foreach (var update in progress.ReadAllAsync(lifetime.Token))
                 {
                     if (!update.JobKey.StartsWith("account:", StringComparison.Ordinal)) continue;
+                    if(update.AccountId!=activeAccount.AccountId) continue;
                     viewModel.UpdateSyncStatus(update.Stage);
                     if (update.Stage == "completed")
                     {
@@ -58,7 +59,8 @@ public partial class MainWindow : Window
         KeyDown += async (_, e) =>
         {
             var editing = e.Source is TextBox || (e.Source as Avalonia.Visual)?.FindAncestorOfType<TextBox>() is not null;
-            var command = keys.Resolve(e, "index", editing);
+            var context = viewModel.Navigation.SelectedDestination switch { ShellDestination.Attachments => "attachments", ShellDestination.Settings => "account", _ => "index" };
+            var command = keys.Resolve(e, context, editing);
             if (command is null) return;
             e.Handled = true; await viewModel.Commands.ExecuteAsync(command);
         };

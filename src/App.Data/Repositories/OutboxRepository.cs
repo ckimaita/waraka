@@ -25,19 +25,20 @@ public sealed class OutboxRepository(SqliteWriteQueue writeQueue, SqliteConnecti
             return Convert.ToInt64(await command.ExecuteScalarAsync(token));
         }, cancellationToken);
 
-    public async Task<IReadOnlyList<OutboxRecord>> GetPendingAsync(long nowUtc, int limit = 100, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OutboxRecord>> GetPendingAsync(long nowUtc, int limit = 100, CancellationToken cancellationToken = default, long? accountId = null)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
 			SELECT id, account_id, raw_mime, send_after_utc, attempts, last_error, state
 			FROM outbox
-			WHERE state = 'pending' AND (send_after_utc IS NULL OR send_after_utc <= $nowUtc)
+			WHERE state = 'pending' AND (send_after_utc IS NULL OR send_after_utc <= $nowUtc) AND ($account IS NULL OR account_id=$account)
 			ORDER BY id
 			LIMIT $limit;
 			""";
         command.Parameters.AddWithValue("$nowUtc", nowUtc);
         command.Parameters.AddWithValue("$limit", limit);
+        command.Parameters.AddWithValue("$account",(object?)accountId ?? DBNull.Value);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var records = new List<OutboxRecord>();
         while (await reader.ReadAsync(cancellationToken))

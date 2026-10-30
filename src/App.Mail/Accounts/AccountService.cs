@@ -31,14 +31,15 @@ public sealed class AccountService(AccountRepository accountRepository, ISecretS
 		var configJson = AccountConfigSerializer.SerializeImapConfig(config);
 		var syncPolicyJson = AccountConfigSerializer.SerializeSyncPolicy(policy ?? new AccountSyncPolicy());
 
-		return await accountRepository.AddAsync(
+		try { return await accountRepository.AddAsync(
 			displayName,
 			AccountKinds.Imap,
 			email,
 			configJson,
 			secretRef,
 			syncPolicyJson,
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken).ConfigureAwait(false); }
+        catch { await secretStore.RemoveAsync(secretRef, CancellationToken.None).ConfigureAwait(false); throw; }
 	}
 
 	public Task<IReadOnlyList<AccountRecord>> ListAccountsAsync(CancellationToken cancellationToken = default) =>

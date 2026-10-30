@@ -13,9 +13,10 @@ public partial class StorageView : UserControl
     private long? selectedOutgoing;
     private readonly CommandRegistry commands = null!;
     public StorageView() { InitializeComponent(); IsEnabled = false; }
-    public StorageView(IStorageMaintenance storage, CommandRegistry commands, IAppPreferences preferences, App.Core.Mail.IOutboxReviewService outbox) : this()
+    public StorageView(IStorageMaintenance storage, CommandRegistry commands, IAppPreferences preferences, App.Core.Mail.IOutboxReviewService outbox, Accounts.AccountSetupView? accounts = null) : this()
     {
         this.outbox = outbox;
+        AccountsContent.Content = accounts;
         this.storage = storage; this.commands = commands; IsEnabled = true;
         commands.Bind("storage.refresh", RefreshAsync);
         commands.Bind("outbox.recover", () => RunAsync(async () =>

@@ -1,5 +1,6 @@
 name: Validate desktop foundations
 on:
+  workflow_dispatch:
   push:
   pull_request:
 permissions:
@@ -22,9 +23,29 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore Mailtree.slnx
       - run: dotnet build Mailtree.slnx --no-restore --configuration Release
+      - name: Prepare an isolated macOS test keychain
+        if: runner.os == 'macOS'
+        run: |
+          security create-keychain -p ci-test-only waraka-tests.keychain
+          security default-keychain -s waraka-tests.keychain
+          security unlock-keychain -p ci-test-only waraka-tests.keychain
       - run: dotnet test Mailtree.slnx --no-build --no-restore --configuration Release --logger trx --results-directory TestResults
+      - name: Linux native secret store with a session service
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus-x11 gnome-keyring libsecret-tools
+          dbus-run-session -- bash -c 'echo ci-test-only | gnome-keyring-daemon --unlock --components=secrets; WARAKA_NATIVE_SECRETS=1 dotnet test tests/App.IntegrationTests --no-build --no-restore -c Release --filter FullyQualifiedName~NativeSecretStoreTests.CurrentPlatform --logger "trx;LogFileName=native-secrets.trx" --results-directory TestResults'
+      - name: Linux without Secret Service
+        if: runner.os == 'Linux'
+        env:
+          DBUS_SESSION_BUS_ADDRESS: unix:path=/nonexistent/waraka-test-bus
+          WARAKA_SECRET_STORE_UNAVAILABLE: 1
+        run: dotnet test tests/App.IntegrationTests --no-build --no-restore -c Release --filter FullyQualifiedName~MissingLinuxService --logger "trx;LogFileName=missing-secret-service.trx" --results-directory TestResults
+      - name: Production-schema performance measurements
+        run: dotnet run --project spikes/App.PerformanceSpike --configuration Release -- --output TestResults/performance.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results-${{ matrix.os }}
-          path: TestResults/*.trx
+          path: TestResults/*

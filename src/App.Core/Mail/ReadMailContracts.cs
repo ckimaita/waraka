@@ -44,7 +44,7 @@ public sealed record MailMessageBody(
 	string Id,
 	string? PlainText,
 	string? SanitizedHtml,
-	IReadOnlyList<MailAttachment> Attachments);
+	IReadOnlyList<MailAttachment> Attachments, App.Core.Providers.MailReplyContext? ReplyContext = null);
 
 public sealed record MailAttachment(string Id, string? FileName, string? ContentType, long? Size);
 
@@ -55,6 +55,7 @@ public sealed record MailWindowRequest(string FolderId, int Limit = 50, string? 
 
 public interface IReadMailService
 {
+    Task<MailMessage?> FindMessageAsync(string id,CancellationToken token=default) => Task.FromResult<MailMessage?>(null);
 	Task<IReadOnlyList<MailFolder>> LoadFoldersAsync(CancellationToken cancellationToken = default);
 	Task<IReadOnlyList<MailMessage>> LoadWindowAsync(MailWindowRequest request, CancellationToken cancellationToken = default);
 	Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default);

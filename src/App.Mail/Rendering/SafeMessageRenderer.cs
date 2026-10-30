@@ -8,7 +8,7 @@ public sealed class SafeMessageRenderer
 {
     public MailMessageBody Render(MessageContent content, bool allowRemoteContent = false)
     {
-        if (content.Html is null) return new(content.Id, content.Text, null, ProjectAttachments(content));
+        if (content.Html is null) return new(content.Id, content.Text, null, ProjectAttachments(content), content.ReplyContext);
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedTags.Clear();
         foreach (var tag in new[] { "p", "br", "div", "span", "strong", "b", "em", "i", "u", "s", "blockquote", "pre", "code", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "h1", "h2", "h3", "h4", "hr", "a", "img" }) sanitizer.AllowedTags.Add(tag);
@@ -30,7 +30,7 @@ public sealed class SafeMessageRenderer
         }
         var csp = "default-src 'none'; script-src 'none'; style-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; img-src " + (allowRemoteContent ? "data: https: http:" : "data:") + ";";
         var html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"" + csp + "\"><meta name=\"referrer\" content=\"no-referrer\"></head><body>" + document.Body?.InnerHtml + "</body></html>";
-        return new(content.Id, content.Text ?? document.Body?.TextContent, html, ProjectAttachments(content));
+        return new(content.Id, content.Text ?? document.Body?.TextContent, html, ProjectAttachments(content), content.ReplyContext);
     }
     private static MailAttachment[] ProjectAttachments(MessageContent content) => content.Attachments.Select(a => new MailAttachment(a.Id, a.FileName, a.ContentType, a.Size)).ToArray();
 }

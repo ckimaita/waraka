@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddSingleton<IAppClock, SystemAppClock>();
         services.AddSingleton<ISchemaMigration, InitialSchemaMigration>();
         services.AddSingleton<ISchemaMigration, MailIntegrityMigration>();
+        services.AddSingleton<ISchemaMigration, MailFeatureMigration>();
         services.AddSingleton<SchemaMigrationRunner>();
         services.AddSingleton<SqliteDatabase>();
         services.AddSingleton<SqliteWriteQueue>();
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddSingleton<PendingOperationRepository>();
         services.AddSingleton<SyncStateRepository>();
         services.AddSingleton<AttachmentBlobRepository>();
+        services.AddSingleton<AttachmentRepository>();
         services.AddSingleton<App.Core.Storage.IStorageMaintenance, StorageMaintenance>();
         services.AddSingleton<App.Core.Storage.IAppPreferences, AppPreferences>();
         return services;

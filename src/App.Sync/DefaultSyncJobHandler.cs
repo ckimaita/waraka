@@ -12,7 +12,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     MailFolderRepository folders, MailReadRepository messages, SyncStateRepository cursors,
     PendingOperationRepository operations, OutboxRepository outbox,
     DurableJobState failures, RetryPolicy retry, IProviderErrorClassifier classifier,
-    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null) : ISyncJobHandler
+    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null) : ISyncJobHandler
 {
     public async Task ExecuteAsync(SyncJob job, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                     await SyncMailAsync(job, provider, cancellationToken);
                     break;
                 case SyncJobKind.PendingOperations:
-                    foreach (var operation in (await operations.GetPendingAsync(cancellationToken: cancellationToken)).Where(o => o.AccountId == job.AccountId))
+                    foreach (var operation in await operations.GetPendingAsync(cancellationToken: cancellationToken,accountId:job.AccountId))
                     {
                         using var payload = JsonDocument.Parse(operation.PayloadJson);
                         if (operation.Kind == "flag")
@@ -58,7 +58,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                     }
                     break;
                 case SyncJobKind.Outbox:
-                    foreach (var message in (await outbox.GetPendingAsync(clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken: cancellationToken)).Where(m => m.AccountId == job.AccountId))
+                    foreach (var message in await outbox.GetPendingAsync(clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken: cancellationToken,accountId:job.AccountId))
                     {
                         // Claim before transport: an interrupted SMTP send is ambiguous and must never be replayed blindly.
                         if (!await outbox.ClaimAsync(message.Id, clock.GetCurrentInstant().ToUnixTimeMilliseconds(), cancellationToken)) continue;
@@ -99,11 +99,15 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     {
         var account = await accounts.GetByIdAsync(job.AccountId, token) ?? throw new ProviderException(ProviderErrorKind.Local, "Account unavailable.");
         var policy = AccountConfigSerializer.DeserializeSyncPolicy(account.SyncPolicyJson) ?? new AccountSyncPolicy();
-        var since = clock.GetCurrentInstant().Minus(Duration.FromDays(policy.WindowDays));
+        var folderPolicies = await folders.GetPoliciesAsync(job.AccountId,token);
         foreach (var remote in await provider.ListFoldersAsync(token))
         {
             if (!remote.IsSelectable || job.CollectionKey is not null && job.CollectionKey != remote.Id) continue;
             var local = await folders.UpsertAsync(job.AccountId, remote.Id, remote.Role, null, null, null, null, token);
+            var folderPolicy = folderPolicies.FirstOrDefault(f => f.Id==local);
+            var mode = folderPolicy is null || folderPolicy.Mode=="inherit" ? policy.MirrorMode : folderPolicy.Mode;
+            var days = folderPolicy is null || folderPolicy.Mode=="inherit" ? policy.WindowDays : folderPolicy.WindowDays;
+            var since = clock.GetCurrentInstant().Minus(Duration.FromDays(days));
             var snapshot = await provider.GetFolderSnapshotAsync(remote.Id, token);
             if (snapshot is not null) await messages.ReconcileServerMessagesAsync(local, snapshot.MessageIds, token);
             var state = await cursors.GetAsync(job.AccountId, remote.Id, token);
@@ -111,16 +115,22 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
             while (true)
             {
                 var headers = await provider.FetchHeadersAsync(remote.Id, 100, cursor, token);
-                foreach (var header in headers.Where(h => h.Date is null || h.Date >= since))
+                foreach (var header in headers.Where(h => mode is "full" or "headers" || h.Date is null || h.Date >= since))
                 {
                     var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, null, header.Date?.ToUnixTimeMilliseconds(), header.Size,
-                        header.Flags.Contains("Seen") ? 1 : 0, false, "none", null, token);
+                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), false, "none", null, token);
+                    if(attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id,knownParts,token);
                     // Fetch bodies only within the mirror window; all network and SQLite work is on a background worker.
                     var cached = await messages.GetBodyAsync(id, token);
-                    if (cached is null)
+                    if (cached is null && mode != "headers")
                     {
-                        var body = await provider.FetchContentAsync(header.Id, token);
-                        await messages.SaveBodyAsync(id, body.Text, body.Html, null, null, token);
+                        try
+                        {
+                            var body = await provider.FetchContentAsync(header.Id, token);
+                            await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token);
+                            if (attachments is not null) await attachments.IndexAsync(id, body.Attachments, token);
+                        }
+                        catch(InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }
                     }
                 }
                 if (headers.Count < 100) break;

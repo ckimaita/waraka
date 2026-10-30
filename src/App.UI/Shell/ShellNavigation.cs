@@ -17,8 +17,9 @@ public sealed record ShellNavigationItem(
     bool IsEnabled) : System.ComponentModel.INotifyPropertyChanged
 {
     public string Label => Localization.ResourceLocalizationService.Shared.GetString(LabelKey);
+    public string Glyph => Localization.ResourceLocalizationService.Shared.GetString(LabelKey+"Glyph");
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-    public void RefreshLabel() => PropertyChanged?.Invoke(this, new(nameof(Label)));
+    public void RefreshLabel() { PropertyChanged?.Invoke(this, new(nameof(Label))); PropertyChanged?.Invoke(this,new(nameof(Glyph))); }
 }
 
 public enum ShellLayoutMode

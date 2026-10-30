@@ -16,10 +16,11 @@ public sealed class ShellViewModel : INotifyPropertyChanged
     private string? syncStatus;
     public void UpdateSyncStatus(string stage) { syncStatus = stage == "error" ? "StatusError" : stage == "started" ? "StatusLoading" : null; PropertyChanged?.Invoke(this, new(nameof(StatusText))); }
 
-    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, AttachmentsPlaceholderView attachmentsView, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Storage.StorageView storageView)
+    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, AttachmentsPlaceholderView attachmentsView, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Storage.StorageView storageView, Accounts.AccountSetupViewModel? setup = null)
     {
         this.localization = localization;
         this.storageView = storageView;
+        if (setup is not null) setup.AccountChanged += () => readMailViewModel.ReloadAccountAsync();
         localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); };
         ReadMail = readMailViewModel;
         ReadMail.PropertyChanged += OnReadMailPropertyChanged;
@@ -27,6 +28,11 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         ActiveView = mailView;
         this.mailView = mailView;
         this.attachmentsView = attachmentsView;
+        if (attachmentsView.DataContext is Attachments.AttachmentsViewModel files) files.GoToMessage += async item =>
+        {
+            Navigate(ShellDestination.Mail);
+            await ReadMail.OpenMessageAsync(item.FolderId,item.MessageId);
+        };
         this.createCompose = createCompose;
         Commands = commands;
         commands.ExecutionFailed += _ => UpdateSyncStatus("error");
@@ -41,6 +47,14 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         commands.Bind("mail.back", () => { ReadMail.SelectedMessage = null; return Task.CompletedTask; });
         commands.Bind("mail.refresh", () => ReadMail.LoadFoldersAsync());
         commands.Bind("mail.more", () => ReadMail.LoadMoreAsync());
+        commands.Bind("mail.view.text",() => { ReadMail.ShowPlainText=!ReadMail.ShowPlainText; return Task.CompletedTask; });
+        foreach (var action in Enum.GetValues<MailAction>()) commands.Bind("mail.action." + action.ToString().ToLowerInvariant(), () => ReadMail.ApplyActionAsync(action));
+        foreach (var action in new[] { "reply", "replyall", "forward" }) commands.Bind("mail." + action, async () =>
+        {
+            if(setup is not null) await setup.LoadAsync();
+            if (ReadMail.SelectedMessage is not null) await ReadMail.LoadBodyAsync(ReadMail.SelectedMessage.Id);
+            OpenResponse(action, setup?.SelectedAccount?.Email);
+        });
         commands.Bind("mail.images.once", async () => { ReadMail.BlockRemoteImages = false; await ReadMail.LoadBodyAsync(ReadMail.SelectedMessage?.Id); });
         commands.Bind("mail.images.sender", () => ReadMail.AllowSenderAsync());
         this.deferredView = deferredView;
@@ -79,6 +93,22 @@ public sealed class ShellViewModel : INotifyPropertyChanged
     {
         var view = createCompose();
         if (view.DataContext is ComposeViewModel vm) vm.Restore(draft);
+        ComposeRequested?.Invoke(view);
+    }
+
+    private void OpenResponse(string action, string? ownAddress)
+    {
+        if (ReadMail.SelectedMessage is not { } message) return;
+        var view = createCompose();
+        if (view.DataContext is ComposeViewModel vm)
+        {
+            var context = ReadMail.SelectedMessageBody?.ReplyContext;
+            var recipients = context?.ReplyTo is { Count: > 0 } replyTo ? replyTo : new[] { message.From ?? "" };
+            vm.To = action == "forward" ? "" : string.Join(", ", recipients.Where(a => !string.IsNullOrWhiteSpace(a)));
+            if(action == "replyall" && context is not null) vm.Cc = string.Join(", ",context.To.Concat(context.Cc).Where(a => !string.Equals(a,ownAddress,StringComparison.OrdinalIgnoreCase) && !recipients.Contains(a,StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase));
+            vm.Subject = localization.GetString(action == "forward" ? "MailForwardPrefix" : "MailReplyPrefix") + (message.Subject ?? "");
+            vm.Body = "\n\n" + localization.GetString("MailQuotedMessage") + "\n" + (ReadMail.SelectedMessageBody?.PlainText ?? "");
+        }
         ComposeRequested?.Invoke(view);
     }
 

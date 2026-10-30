@@ -8,6 +8,8 @@ public partial class MessageHtmlView : UserControl
     public static readonly StyledProperty<string?> HtmlProperty =
         AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(Html));
     public static readonly StyledProperty<string?> PlainTextProperty = AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(PlainText));
+    public static readonly StyledProperty<bool> ForcePlainTextProperty = AvaloniaProperty.Register<MessageHtmlView,bool>(nameof(ForcePlainText));
+    public bool ForcePlainText { get => GetValue(ForcePlainTextProperty); set => SetValue(ForcePlainTextProperty,value); }
     public string? PlainText { get => GetValue(PlainTextProperty); set => SetValue(PlainTextProperty, value); }
     public static readonly StyledProperty<bool> AllowRemoteContentProperty =
         AvaloniaProperty.Register<MessageHtmlView, bool>(nameof(AllowRemoteContent));
@@ -25,6 +27,7 @@ public partial class MessageHtmlView : UserControl
     }
 
     private NativeWebView? webView;
+    public event Action<bool>? RenderingCompleted;
     private bool navigatingDocument;
 
     public MessageHtmlView()
@@ -34,7 +37,7 @@ public partial class MessageHtmlView : UserControl
         DetachedFromVisualTree += (_, _) => { if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
         PropertyChanged += (_, args) =>
         {
-            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty)
+            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property==ForcePlainTextProperty)
             {
                 Navigate(Html);
             }
@@ -67,7 +70,7 @@ public partial class MessageHtmlView : UserControl
             };
             webView.NewWindowRequested += async (_, args) => { args.Handled = true; await ConfirmLinkAsync(args.Request); };
             webView.AdapterCreated += (_, _) => Navigate(Html);
-            webView.NavigationCompleted += (_, args) => { navigatingDocument = false; PlainHost.IsVisible = !args.IsSuccess; };
+            webView.NavigationCompleted += (_, args) => { navigatingDocument = false; PlainHost.IsVisible = ForcePlainText || !args.IsSuccess; RenderingCompleted?.Invoke(args.IsSuccess); };
             RenderHost.Children.Add(webView);
             Navigate(Html);
         }
@@ -78,6 +81,8 @@ public partial class MessageHtmlView : UserControl
     {
         ContentText.Text = PlainText ?? (string.IsNullOrWhiteSpace(html) ? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent") : StripMarkup(html));
         if (webView is null) return;
+        webView.IsVisible=!ForcePlainText;
+        if(ForcePlainText) { PlainHost.IsVisible=true; return; }
         try
         {
             // The host adds an independent policy before any provided document markup.

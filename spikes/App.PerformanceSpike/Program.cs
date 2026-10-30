@@ -1,63 +1,56 @@
 using System.Diagnostics;
+using System.Text.Json;
+using App.Core.Time;
+using App.Data.Migrations;
+using App.Data.Repositories;
+using App.Data.Sqlite;
 using Microsoft.Data.Sqlite;
 
-var databasePath = Path.Combine(Path.GetTempPath(), $"mailtree-fts-{Guid.NewGuid():N}.db");
-var connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString();
-
+var directory=Path.Combine(Path.GetTempPath(),"waraka-performance-"+Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(directory);
+var path=Path.Combine(directory,"mail.db");
+var factory=new SqliteConnectionFactory(path); var writes=new SqliteWriteQueue(factory);
+var store=new SqliteDatabase(factory,new SchemaMigrationRunner(new SystemAppClock(),[new InitialSchemaMigration(),new MailIntegrityMigration(),new MailFeatureMigration()]));
 try
 {
-	await using var connection = new SqliteConnection(connectionString);
-	await connection.OpenAsync();
-	await using (var command = connection.CreateCommand())
-	{
-		command.CommandText = "PRAGMA journal_mode = WAL; CREATE TABLE messages(id INTEGER PRIMARY KEY, subject TEXT, body TEXT); CREATE VIRTUAL TABLE messages_fts USING fts5(subject, body);";
-		await command.ExecuteNonQueryAsync();
-	}
-
-	await using (var transaction = connection.BeginTransaction())
-	await using (var command = connection.CreateCommand())
-	{
-		command.Transaction = transaction;
-		command.CommandText = "INSERT INTO messages(subject, body) VALUES ($subject, $body); INSERT INTO messages_fts(rowid, subject, body) VALUES (last_insert_rowid(), $subject, $body);";
-		var subject = command.Parameters.Add("$subject", SqliteType.Text);
-		var body = command.Parameters.Add("$body", SqliteType.Text);
-		for (var i = 0; i < 100_000; i++)
-		{
-			subject.Value = $"Message {i} about project planning";
-			body.Value = i % 10 == 0 ? "Quarterly project planning and synchronization review" : "Routine mail content with an attachment reference";
-			await command.ExecuteNonQueryAsync();
-		}
-		await transaction.CommitAsync();
-	}
-
-	var timings = new List<double>();
-	for (var i = 0; i < 25; i++)
-	{
-		await using var command = connection.CreateCommand();
-		command.CommandText = "SELECT count(*) FROM messages_fts WHERE messages_fts MATCH $query;";
-		command.Parameters.AddWithValue("$query", "planning");
-		var stopwatch = Stopwatch.StartNew();
-		_ = await command.ExecuteScalarAsync();
-		stopwatch.Stop();
-		if (i >= 5)
-		{
-			timings.Add(stopwatch.Elapsed.TotalMilliseconds);
-		}
-	}
-
-	timings.Sort();
-	Console.WriteLine($"Rows: 100000");
-	Console.WriteLine($"Average search: {timings.Average():F2} ms");
-	Console.WriteLine($"P95 search: {timings[(int)Math.Ceiling(timings.Count * 0.95) - 1]:F2} ms");
-	await connection.CloseAsync();
-	connection.Dispose();
+    await store.InitializeAsync();
+    var seed=Stopwatch.StartNew();
+    await writes.ExecuteAsync(async (connection,transaction,token) =>
+    {
+        await using var command=connection.CreateCommand(); command.Transaction=transaction;
+        command.CommandText="INSERT INTO accounts(id,display_name,kind,email,config_json,secret_ref,sync_policy_json,created_utc) VALUES(1,'Benchmark','imap','synthetic@example.test','{}','unused','{}',0); INSERT INTO folders(id,account_id,server_path) VALUES(1,1,'INBOX');";
+        await command.ExecuteNonQueryAsync(token);
+        command.CommandText="INSERT INTO messages(id,folder_id,server_id,subject,from_addr,date_utc,flags,body_state) VALUES($id,1,$server,$subject,'synthetic@example.test',$date,0,'cached'); INSERT INTO message_bodies(message_id,text_body) VALUES($id,'Synthetic cached body for production-schema testing');";
+        var id=command.Parameters.Add("$id",SqliteType.Integer); var server=command.Parameters.Add("$server",SqliteType.Text);
+        var subject=command.Parameters.Add("$subject",SqliteType.Text); var date=command.Parameters.Add("$date",SqliteType.Integer);
+        for(var i=1;i<=100_000;i++)
+        {
+            id.Value=i; server.Value="synthetic:"+i; subject.Value=i%10==0 ? "Project planning review" : "Routine message"; date.Value=1_700_000_000_000L+i;
+            await command.ExecuteNonQueryAsync(token);
+        }
+    }); seed.Stop();
+    var repository=new MessageRepository(writes,factory);
+    var timings=new List<double>();
+    for(var i=0;i<25;i++)
+    {
+        var watch=Stopwatch.StartNew(); var result=await repository.SearchAsync("planning",100,accountId:1); watch.Stop();
+        if(result.Count!=100) throw new InvalidOperationException("Benchmark result mismatch.");
+        if(i>=5) timings.Add(watch.Elapsed.TotalMilliseconds);
+    }
+    var list=Stopwatch.StartNew(); _=await repository.GetByFolderAsync(1,100); list.Stop();
+    var mutation=Stopwatch.StartNew();
+    await writes.ExecuteAsync(async (connection,transaction,token) =>
+    {
+        await using var command=connection.CreateCommand(); command.Transaction=transaction;
+        command.CommandText="UPDATE messages SET flags=1 WHERE id%100=0; DELETE FROM messages WHERE id%101=0; INSERT INTO messages_fts(messages_fts) VALUES('integrity-check');";
+        await command.ExecuteNonQueryAsync(token);
+    }); mutation.Stop(); timings.Sort();
+    var reopen=Stopwatch.StartNew(); await store.InitializeAsync(); reopen.Stop();
+    var report=new { SchemaRows=100000, SeedSeconds=seed.Elapsed.TotalSeconds, SearchMeanMs=timings.Average(),SearchP95Ms=timings[(int)Math.Ceiling(timings.Count*.95)-1],
+        FolderPageMs=list.Elapsed.TotalMilliseconds, UpdateDeleteIntegrityMs=mutation.Elapsed.TotalMilliseconds, ReopenSchemaMs=reopen.Elapsed.TotalMilliseconds,
+        DatabaseBytes=new FileInfo(path).Length, ProcessWorkingSetBytes=Environment.WorkingSet,
+        Scope="Production SQLite schema/repositories; synthetic data. Does not measure UI startup, scrolling, native rendering, or concurrent server sync." };
+    var json=JsonSerializer.Serialize(report,new JsonSerializerOptions { WriteIndented=true }); Console.WriteLine(json);
+    if(args.Length==2 && args[0]=="--output") { var output=Path.GetFullPath(args[1]); Directory.CreateDirectory(Path.GetDirectoryName(output)!); await File.WriteAllTextAsync(output,json); }
 }
-finally
-{
-	if (File.Exists(databasePath))
-	{
-		File.Delete(databasePath);
-		File.Delete(databasePath + "-shm");
-		File.Delete(databasePath + "-wal");
-	}
-}
+finally { SqliteConnection.ClearAllPools(); Directory.Delete(directory,true); }

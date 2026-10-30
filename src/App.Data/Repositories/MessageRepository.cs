@@ -42,7 +42,7 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
             return id;
         }, cancellationToken);
 
-    public async Task<IReadOnlyList<MessageListItem>> GetByFolderAsync(long folderId, int limit = 50, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<MessageListItem>> GetByFolderAsync(long folderId, int limit = 50, CancellationToken cancellationToken = default, int offset = 0)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
@@ -52,10 +52,11 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
 			FROM messages
 			WHERE folder_id = $folderId
 			ORDER BY date_utc DESC
-			LIMIT $limit;
+			LIMIT $limit OFFSET $offset;
 			""";
         command.Parameters.AddWithValue("$folderId", folderId);
         command.Parameters.AddWithValue("$limit", limit);
+        command.Parameters.AddWithValue("$offset",offset);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var messages = new List<MessageListItem>();
         while (await reader.ReadAsync(cancellationToken))
@@ -67,6 +68,13 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
         }
 
         return messages;
+    }
+    public async Task<MessageListItem?> FindForAccountAsync(long accountId,long id,CancellationToken token=default)
+    {
+        await using var connection=await connectionFactory.OpenAsync(token); await using var command=connection.CreateCommand();
+        command.CommandText="SELECT m.id,m.folder_id,m.subject,m.from_addr,m.from_name,m.date_utc,m.size,m.flags,m.has_attachments,m.body_state,m.snippet FROM messages m JOIN folders f ON f.id=m.folder_id WHERE m.id=$id AND f.account_id=$account";
+        command.Parameters.AddWithValue("$id",id); command.Parameters.AddWithValue("$account",accountId); await using var reader=await command.ExecuteReaderAsync(token);
+        return await reader.ReadAsync(token) ? new(reader.GetInt64(0),reader.GetInt64(1),GetNullableString(reader,2),GetNullableString(reader,3),GetNullableString(reader,4),GetNullableInt64(reader,5),GetNullableInt64(reader,6),reader.GetInt32(7),reader.GetInt32(8)!=0,reader.GetString(9),GetNullableString(reader,10)) : null;
     }
 
     public async Task<IReadOnlyList<MessageListItem>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default, long? accountId = null)

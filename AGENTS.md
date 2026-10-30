@@ -34,7 +34,7 @@ Spec written: 2026-10-28. Owner/organization: Byte 10. Visual mocks: mocks/ fold
 
 ## Security and privacy non-negotiables
 
-* No telemetry or network calls other than to the user's own mail, calendar and contact servers and OAuth endpoints.
+* No telemetry. Network calls are limited to the user's own mail, calendar and contact servers, OAuth endpoints, and account-setup discovery authorized by ACC-6 / ADR 0010 (provider autoconfig, DNS, and domain-only Thunderbird ISPDB lookups). Discovery never sends credentials or tokens; ISPDB never receives the full email address. Manual setup can bypass discovery.
 * Credentials and tokens live only in the OS secret store, never in SQLite, config files or logs.
 * Logs never contain message bodies, subjects, addresses, tokens or attachment names. Redact at the logging layer.
 * Remote content in HTML mail is blocked by default. Scripts never run in the mail view.

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="using:App.UI.Localization" xmlns:vm="using:App.UI.Accounts" xmlns:core="using:App.Core.Accounts" x:Class="App.UI.Accounts.AccountSetupView" x:DataType="vm:AccountSetupViewModel">
+  <StackPanel Spacing="10" MaxWidth="700" HorizontalAlignment="Left">
+    <TextBlock Text="{loc:Loc AccountTitle}" FontSize="24" />
+    <TextBlock Text="{loc:Loc AccountWelcome}" TextWrapping="Wrap" />
+    <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountExisting}" MinWidth="300">
+      <ComboBox.ItemTemplate><DataTemplate x:DataType="core:AccountSummary"><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
+    </ComboBox>
+    <Button Content="{loc:Loc AccountSelect}" Click="OnSelect" AutomationProperties.Name="{loc:Loc AccountSelect}" />
+    <Button Content="{loc:Loc AccountReconnect}" Click="OnReconnect" AutomationProperties.Name="{loc:Loc AccountReconnect}" />
+    <Expander Header="{loc:Loc AccountMirrorSettings}" AutomationProperties.Name="{loc:Loc AccountMirrorSettings}"><StackPanel Spacing="8" IsEnabled="{Binding CanEdit}">
+      <ComboBox SelectedIndex="{Binding MirrorModeIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountMirrorMode}"><ComboBoxItem Content="{loc:Loc MirrorHeaders}" /><ComboBoxItem Content="{loc:Loc MirrorWindow}" /><ComboBoxItem Content="{loc:Loc MirrorFull}" /></ComboBox>
+      <NumericUpDown Value="{Binding WindowDays, Mode=TwoWay}" Minimum="1" Maximum="3650" AutomationProperties.Name="{loc:Loc AccountWindowDays}" />
+      <Button Content="{loc:Loc AccountPolicySave}" Click="OnPolicy" AutomationProperties.Name="{loc:Loc AccountPolicySave}" />
+      <ComboBox ItemsSource="{Binding FolderPolicies}" SelectedItem="{Binding SelectedPolicy, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc FolderList}"><ComboBox.ItemTemplate><DataTemplate x:DataType="core:FolderMirrorPolicy"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+      <ComboBox SelectedIndex="{Binding FolderModeIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountFolderMirrorMode}"><ComboBoxItem Content="{loc:Loc MirrorInherit}" /><ComboBoxItem Content="{loc:Loc MirrorHeaders}" /><ComboBoxItem Content="{loc:Loc MirrorWindow}" /><ComboBoxItem Content="{loc:Loc MirrorFull}" /></ComboBox>
+      <NumericUpDown Value="{Binding FolderWindowDays, Mode=TwoWay}" Minimum="1" Maximum="3650" AutomationProperties.Name="{loc:Loc AccountFolderWindowDays}" />
+      <Button Content="{loc:Loc AccountFolderPolicySave}" Click="OnFolderPolicy" AutomationProperties.Name="{loc:Loc AccountFolderPolicySave}" />
+    </StackPanel></Expander>
+    <StackPanel IsEnabled="{Binding CanEdit}" Spacing="8">
+      <TextBox x:Name="EmailAddress" Text="{Binding Email, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountEmail}" AutomationProperties.Name="{loc:Loc AccountEmail}" />
+      <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountName}" AutomationProperties.Name="{loc:Loc AccountName}" />
+      <TextBlock Text="{loc:Loc AccountDiscoveryPrivacy}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{loc:Loc AccountDiscover}" Click="OnDiscover" AutomationProperties.Name="{loc:Loc AccountDiscover}" />
+        <Button Content="{loc:Loc AccountManual}" Click="OnManual" AutomationProperties.Name="{loc:Loc AccountManual}" />
+      </StackPanel>
+      <StackPanel IsVisible="{Binding IsReviewing}" Spacing="8">
+        <TextBlock Text="{loc:Loc AccountSource}" /><TextBlock Text="{Binding Source}" TextWrapping="Wrap" />
+        <ComboBox ItemsSource="{Binding Candidates}" SelectedItem="{Binding Candidate, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountAlternatives}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="core:DiscoveredAccount"><TextBlock Text="{Binding Configuration.Host}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox Text="{Binding Host, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountImapHost}" AutomationProperties.Name="{loc:Loc AccountImapHost}" />
+        <NumericUpDown Value="{Binding Port, Mode=TwoWay}" Minimum="1" Maximum="65535" AutomationProperties.Name="{loc:Loc AccountImapPort}" />
+        <CheckBox IsChecked="{Binding Ssl, Mode=TwoWay}" Content="{loc:Loc AccountImplicitTls}" AutomationProperties.Name="{loc:Loc AccountImplicitTls}" />
+        <TextBlock Text="{loc:Loc AccountTlsExplanation}" TextWrapping="Wrap" />
+        <TextBox Text="{Binding User, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountUser}" AutomationProperties.Name="{loc:Loc AccountUser}" />
+        <TextBox Text="{Binding SmtpHost, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountSmtpHost}" AutomationProperties.Name="{loc:Loc AccountSmtpHost}" />
+        <NumericUpDown Value="{Binding SmtpPort, Mode=TwoWay}" Minimum="1" Maximum="65535" AutomationProperties.Name="{loc:Loc AccountSmtpPort}" />
+        <CheckBox IsChecked="{Binding SmtpSsl, Mode=TwoWay}" Content="{loc:Loc AccountImplicitTls}" AutomationProperties.Name="{loc:Loc AccountSmtpTls}" />
+        <TextBox Text="{Binding SmtpUser, Mode=TwoWay}" PlaceholderText="{loc:Loc AccountSmtpUser}" AutomationProperties.Name="{loc:Loc AccountSmtpUser}" />
+        <TextBlock IsVisible="{Binding RequiresOAuth}" Text="{loc:Loc AccountOAuthRequired}" TextWrapping="Wrap" />
+        <StackPanel IsVisible="{Binding RequiresOAuth}" Spacing="8">
+          <TextBlock Text="{loc:Loc AccountOAuthRegistrationExplanation}" TextWrapping="Wrap" />
+          <TextBox Text="{Binding OAuthClientId,Mode=TwoWay}" PlaceholderText="{loc:Loc AccountOAuthClientId}" AutomationProperties.Name="{loc:Loc AccountOAuthClientId}" />
+          <TextBox Text="{Binding OAuthClientSecret,Mode=TwoWay}" PasswordChar="●" PlaceholderText="{loc:Loc AccountOAuthClientSecret}" AutomationProperties.Name="{loc:Loc AccountOAuthClientSecret}" />
+          <Button Content="{loc:Loc AccountSignIn}" Click="OnSignIn" AutomationProperties.Name="{loc:Loc AccountSignIn}" />
+        </StackPanel>
+        <TextBox Text="{Binding Secret, Mode=TwoWay}" PasswordChar="●" PlaceholderText="{loc:Loc AccountPassword}" AutomationProperties.Name="{loc:Loc AccountPassword}" IsVisible="{Binding !RequiresOAuth}" />
+        <TextBlock Text="{loc:Loc AccountWindowDays}" /><NumericUpDown Value="{Binding WindowDays, Mode=TwoWay}" Minimum="1" Maximum="3650" AutomationProperties.Name="{loc:Loc AccountWindowDays}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{loc:Loc AccountTest}" Click="OnTest" AutomationProperties.Name="{loc:Loc AccountTest}" />
+          <Button Content="{loc:Loc AccountSave}" Click="OnSave" AutomationProperties.Name="{loc:Loc AccountSave}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+    <Button Content="{loc:Loc AccountCancel}" Click="OnCancel" AutomationProperties.Name="{loc:Loc AccountCancel}" />
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc AccountStatus}" />
+  </StackPanel>
+</UserControl>

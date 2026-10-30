@@ -26,11 +26,15 @@ This register records decisions needed to establish the implementation baseline.
 
 ## Technical decisions that require spikes or ADRs
 
+- T-24 / ACC-6: **DECIDED** — the owner requested Thunderbird-compatible provider autoconfig and ISPDB. ADRs 0010/0011 record the implemented discovery/review flow, domain-only network exception and remaining validation. DnsClient and an offline Public Suffix List are pinned; no ISPDB snapshot is bundled.
+- ADR 0011: **DEFAULT** implementation details for account/mirror setup, Gmail PKCE/refresh, durable mail actions, attachment transfer/browsing/raster thumbnails and protected editing shortcuts. Three-platform/native/provider acceptance remains separate from implementation.
+
 - T-04: MVVM toolkit and SQLite data-access approach — approved direction: CommunityToolkit.Mvvm + Microsoft.Data.Sqlite + thin SQL mapper.
 - T-08: Proprietary license selected; distribution, signing, and auto-update deferred.
 - T-13: CalDAV/CardDAV library or minimal client — evaluate WebDAVClient 3.3.0 as the transport foundation.
 - T-15: OS secret-store library and Linux fallback — approved platform-native adapter direction.
 - T-20: Cross-platform HTML webview and sanitization host — approved boundary and security policy; package validation remains required.
+- T-25 / S7: PDF preview backend remains **OPEN**. PdfLibCore is a rendering-spike candidate only. The [2026-10-30 library evaluation](library-evaluation-2026-10-30.md) leaves OutSystems/WebView and AvaloniaCalendarView out of the active dependency plan; existing WebView/calendar decisions stand.
 - T-21: Compose editor implementation — approved plain-text plus optional HTML fallback.
 - T-31: Plural-capable localization formatter and translator workflow — approved SmartFormat.NET candidate; workflow documentation remains required.
 - S6: FTS5 and list-virtualization performance at 100,000 messages.

@@ -3,6 +3,7 @@
     {"key":"I","commandId":"nav.mail"},
     {"key":"F","commandId":"nav.attachments"},
     {"key":"C","commandId":"compose.open"},
+    {"key":"S","commandId":"nav.settings"},
     {"key":"Ctrl+K","commandId":"commands.show"},
     {"key":"?","commandId":"help.show"}
   ]},
@@ -10,10 +11,17 @@
     {"key":"W","commandId":"mail.search"},
     {"key":"N","commandId":"mail.next"},
     {"key":"P","commandId":"mail.previous"},
+    {"key":"D","commandId":"mail.action.delete"},
+    {"key":"R","commandId":"mail.reply"},
+    {"key":"Shift+R","commandId":"mail.replyall"},
+    {"key":"U","commandId":"mail.action.markunread"},
     {"key":"Escape","commandId":"mail.back"}
   ]},
   {"context":"compose","bindings":[
+    {"key":"Ctrl+Enter","commandId":"compose.send"},
     {"key":"Ctrl+X","commandId":"compose.send"},
     {"key":"Ctrl+O","commandId":"compose.draft.save"}
-  ]}
+  ]},
+  {"context":"account","bindings":[{"key":"Escape","commandId":"account.cancel"}]},
+  {"context":"attachments","bindings":[{"key":"L","commandId":"att.view.list"},{"key":"G","commandId":"att.view.grid"},{"key":"B","commandId":"att.view.sender"},{"key":"Enter","commandId":"att.email"}]}
 ]

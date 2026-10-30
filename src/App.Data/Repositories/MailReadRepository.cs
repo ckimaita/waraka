@@ -13,7 +13,7 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             command.CommandText = """
 				INSERT INTO messages(folder_id, server_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet)
 				VALUES ($folderId, $serverId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet)
-				ON CONFLICT(folder_id, server_id) DO UPDATE SET subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, flags = excluded.flags, has_attachments = excluded.has_attachments, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
+				ON CONFLICT(folder_id, server_id) DO UPDATE SET subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, flags = CASE WHEN EXISTS(SELECT 1 FROM pending_ops p WHERE p.state='pending' AND p.kind='flag' AND p.target=excluded.server_id AND p.account_id=(SELECT account_id FROM folders WHERE id=excluded.folder_id)) THEN messages.flags ELSE excluded.flags END, has_attachments = CASE WHEN EXISTS(SELECT 1 FROM attachments WHERE message_id=messages.id) THEN 1 ELSE excluded.has_attachments END, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
 				SELECT id FROM messages WHERE folder_id=$folderId AND server_id=$serverId;
 				""";
             command.Parameters.AddWithValue("$folderId", folderId);

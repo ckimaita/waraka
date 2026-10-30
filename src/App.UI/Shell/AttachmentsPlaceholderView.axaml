@@ -1,23 +1,74 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-			 xmlns:loc="using:App.UI.Localization"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			  x:Class="App.UI.Shell.AttachmentsPlaceholderView"
-			 x:CompileBindings="False">
-  <Grid Background="{DynamicResource BgSurfaceBrush}">
-	<StackPanel Margin="32">
-	  <TextBlock Text="{loc:Loc NavAttachments}" FontSize="28" FontWeight="SemiBold" />
-	  <TextBlock Text="{loc:Loc AttachmentsIntroduction}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,8,0,24" />
-	  <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
-		<StackPanel Spacing="12">
-		  <TextBlock Text="{loc:Loc NoAttachments}" FontSize="18" />
-		  <TextBlock Text="{loc:Loc AttachmentsPending}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-		  <StackPanel Orientation="Horizontal" Spacing="8">
-			<Button Content="{loc:Loc AttachmentList}" IsEnabled="False" />
-			<Button Content="{loc:Loc AttachmentGrid}" IsEnabled="False" />
-			<Button Content="{loc:Loc AttachmentBySender}" IsEnabled="False" />
-		  </StackPanel>
-		</StackPanel>
-	  </Border>
-	</StackPanel>
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="using:App.UI.Localization" xmlns:att="using:App.UI.Attachments" x:Class="App.UI.Shell.AttachmentsPlaceholderView" x:CompileBindings="False">
+  <UserControl.Resources><att:ThumbnailConverter x:Key="Thumbnail" /></UserControl.Resources>
+  <Grid Background="{DynamicResource BgSurfaceBrush}" RowDefinitions="Auto,*,Auto" Margin="20">
+    <StackPanel Spacing="8">
+      <TextBlock Text="{loc:Loc NavAttachments}" FontSize="26" />
+      <WrapPanel>
+        <TextBox Width="220" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{loc:Loc AttachmentSearch}" AutomationProperties.Name="{loc:Loc AttachmentSearch}" />
+        <Button Content="{loc:Loc AttachmentApply}" Tag="att.refresh" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentApply}" />
+        <Button Content="{loc:Loc AttachmentList}" Tag="att.view.list" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentList}" />
+        <Button Content="{loc:Loc AttachmentGrid}" Tag="att.view.grid" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentGrid}" />
+        <Button Content="{loc:Loc AttachmentBySender}" Tag="att.view.sender" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentBySender}" />
+      </WrapPanel><TextBlock Text="{Binding Count}" />
+    </StackPanel>
+    <Grid Grid.Row="1" ColumnDefinitions="200,*,240" Margin="0,12">
+      <ScrollViewer><StackPanel Spacing="8" IsEnabled="{Binding !IsBusy}">
+        <ComboBox SelectedIndex="{Binding DirectionIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AttachmentDirection}">
+          <ComboBoxItem Content="{loc:Loc AttachmentAll}" /><ComboBoxItem Content="{loc:Loc AttachmentReceived}" /><ComboBoxItem Content="{loc:Loc AttachmentSent}" />
+        </ComboBox>
+        <CheckBox IsChecked="{Binding Pdf, Mode=TwoWay}" Content="{loc:Loc AttachmentPdf}" AutomationProperties.Name="{loc:Loc AttachmentPdf}" />
+        <CheckBox IsChecked="{Binding Word, Mode=TwoWay}" Content="{loc:Loc AttachmentWord}" AutomationProperties.Name="{loc:Loc AttachmentWord}" />
+        <CheckBox IsChecked="{Binding Excel, Mode=TwoWay}" Content="{loc:Loc AttachmentExcel}" AutomationProperties.Name="{loc:Loc AttachmentExcel}" />
+        <CheckBox IsChecked="{Binding Images, Mode=TwoWay}" Content="{loc:Loc AttachmentImages}" AutomationProperties.Name="{loc:Loc AttachmentImages}" />
+        <CheckBox IsChecked="{Binding Archives, Mode=TwoWay}" Content="{loc:Loc AttachmentArchives}" AutomationProperties.Name="{loc:Loc AttachmentArchives}" />
+        <CheckBox IsChecked="{Binding Other, Mode=TwoWay}" Content="{loc:Loc AttachmentOther}" AutomationProperties.Name="{loc:Loc AttachmentOther}" />
+        <TextBox Text="{Binding Sender, Mode=TwoWay}" PlaceholderText="{loc:Loc AttachmentSender}" AutomationProperties.Name="{loc:Loc AttachmentSender}" />
+        <TextBox Text="{Binding FromDate, Mode=TwoWay}" PlaceholderText="{loc:Loc AttachmentFromDate}" AutomationProperties.Name="{loc:Loc AttachmentFromDate}" />
+        <TextBox Text="{Binding BeforeDate, Mode=TwoWay}" PlaceholderText="{loc:Loc AttachmentBeforeDate}" AutomationProperties.Name="{loc:Loc AttachmentBeforeDate}" />
+        <NumericUpDown Value="{Binding MinimumBytes, Mode=TwoWay}" Minimum="0" PlaceholderText="{loc:Loc AttachmentMinimumSize}" AutomationProperties.Name="{loc:Loc AttachmentMinimumSize}" />
+        <NumericUpDown Value="{Binding MaximumBytes, Mode=TwoWay}" Minimum="0" PlaceholderText="{loc:Loc AttachmentMaximumSize}" AutomationProperties.Name="{loc:Loc AttachmentMaximumSize}" />
+        <ComboBox SelectedIndex="{Binding SortIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AttachmentSort}">
+          <ComboBoxItem Content="{loc:Loc AttachmentNewest}" /><ComboBoxItem Content="{loc:Loc AttachmentNameSort}" /><ComboBoxItem Content="{loc:Loc AttachmentSizeSort}" /><ComboBoxItem Content="{loc:Loc AttachmentTypeSort}" />
+        </ComboBox>
+      </StackPanel></ScrollViewer>
+      <Grid Grid.Column="1" Margin="12,0">
+        <TextBlock IsVisible="{Binding IsEmpty}" Text="{loc:Loc NoAttachments}" TextWrapping="Wrap" ZIndex="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <ListBox IsVisible="{Binding IsList}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AttachmentList}">
+          <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="6">
+            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding MimeType}" FontSize="12" /><TextBlock Text="{Binding Size}" FontSize="12" />
+            <TextBlock Text="{Binding Sender}" FontSize="12" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Subject}" FontSize="12" TextTrimming="CharacterEllipsis" />
+          </StackPanel></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+        <ListBox IsVisible="{Binding IsGrid}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AttachmentGrid}">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate><DataTemplate><Border Width="160" MinHeight="130" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6"><StackPanel>
+            <Image Source="{Binding Thumbnail, Converter={StaticResource Thumbnail}}" Height="90" Stretch="Uniform" />
+            <TextBlock Text="{Binding MimeType}" FontSize="12" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+            <TextBlock Text="{Binding Sender}" FontSize="12" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Subject}" FontSize="12" TextTrimming="CharacterEllipsis" />
+          </StackPanel></Border></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+        <ScrollViewer IsVisible="{Binding IsGrouped}"><ItemsControl ItemsSource="{Binding Groups}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel>
+          <TextBlock Text="{Binding Sender}" FontSize="18" FontWeight="SemiBold" Margin="4,12" />
+          <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding FileName}" Click="OnChoose" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding FileName}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+      </Grid>
+      <StackPanel Grid.Column="2" Spacing="10" IsEnabled="{Binding CanUseSelection}">
+        <TextBlock Text="{Binding Selected.FileName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Selected.MimeType}" /><TextBlock Text="{Binding Selected.Size}" />
+        <TextBlock Text="{Binding Selected.Subject}" TextWrapping="Wrap" /><TextBlock Text="{Binding Selected.Sender}" TextWrapping="Wrap" />
+        <Image Source="{Binding Preview, Converter={StaticResource Thumbnail}}" MaxHeight="256" Stretch="Uniform" />
+        <TextBlock Text="{loc:Loc AttachmentPreviewHint}" TextWrapping="Wrap" />
+        <Button Content="{loc:Loc AttachmentPreview}" Tag="att.preview" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentPreview}" />
+        <Button Content="{loc:Loc AttachmentSave}" Tag="att.save" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentSave}" />
+        <Button Content="{loc:Loc AttachmentOpen}" Tag="att.open" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentOpen}" />
+        <Button Content="{loc:Loc AttachmentGoToEmail}" Tag="att.email" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentGoToEmail}" />
+      </StackPanel>
+    </Grid>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+      <Button Content="{loc:Loc AttachmentPreviousPage}" Tag="att.previous" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentPreviousPage}" />
+      <Button Content="{loc:Loc AttachmentNextPage}" Tag="att.next" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentNextPage}" />
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+    </StackPanel>
   </Grid>
 </UserControl>

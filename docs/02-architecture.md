@@ -36,6 +36,12 @@ Capabilities flags    Idle, Qresync, FreeBusy, ServerSideSearch, Labels, ...
 ```
 Implementations: `ImapMailProvider` + `SmtpSender` (MailKit), `GraphProvider` (all three interfaces), `DavProvider` (calendar + contacts). A Microsoft account uses Graph for all three; an IMAP account pairs IMAP/SMTP with an optional DAV provider.
 
+### Account configuration discovery (ACC-6)
+
+An account-discovery abstraction in Core returns immutable candidate settings and provenance, not an authenticated account. App.Mail owns provider-autoconfig XML retrieval/parsing, ISPDB lookup, and an injectable DNS/MX boundary; Desktop wires these services. The setup view model awaits discovery, displays editable candidates, and hands only the user's accepted configuration to account validation/authentication and persistence. Discovery does not access ISecretStore, create accounts, authenticate, or fetch arbitrary URLs embedded in XML. See ADR 0010 for precedence, network scope, bounded parsing, MX-domain validation, and fixture coverage. Any domain-template cache belongs in the existing SQLite store and excludes credentials and resolved per-user data.
+
+The current implementation is described in ADR 0011. Discovery has no persistent cache. Gmail authorization is a separate explicit browser action with fixed endpoints, PKCE/state, a bounded loopback callback and OS-store-only renewable grants. Connection testing covers IMAP and SMTP without sending mail. Folder mirror policies inherit account defaults unless overridden. UI action services write local changes and durable server intent atomically. Attachment queries/transfer/preview use Core interfaces; image decoding runs in App.Imaging on background workers, and normalized thumbnails remain in SQLite.
+
 ## 3. Sync design
 - **State per folder/collection** in `sync_state`: IMAP `UIDVALIDITY`, `UIDNEXT`, `HIGHESTMODSEQ`; Graph delta tokens; DAV sync-token or ctag/etag map. If `UIDVALIDITY` changes, resync that folder.
 - **Initial sync** is windowed and newest-first so the UI is usable quickly; older mail backfills in the background within the configured window.

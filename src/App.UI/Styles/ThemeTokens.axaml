@@ -6,6 +6,7 @@
   <Color x:Key="AccentColor">#1D5FD1</Color>
   <Color x:Key="AccentSoftColor">#E6EEFB</Color>
   <Color x:Key="TextColor">#1B2430</Color>
+  <Color x:Key="TextRailColor">#F5F6F8</Color>
   <Color x:Key="TextMutedColor">#5B6674</Color>
   <Color x:Key="BorderColor">#DDE2E8</Color>
   <SolidColorBrush x:Key="BgSubtleBrush" Color="#F5F6F8" />
@@ -15,6 +16,7 @@
   <SolidColorBrush x:Key="BgRailBrush" Color="{DynamicResource BgRailColor}" />
   <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource AccentColor}" />
   <SolidColorBrush x:Key="TextBrush" Color="{DynamicResource TextColor}" />
+  <SolidColorBrush x:Key="TextRailBrush" Color="{DynamicResource TextRailColor}" />
   <SolidColorBrush x:Key="TextMutedBrush" Color="{DynamicResource TextMutedColor}" />
   <SolidColorBrush x:Key="BorderBrush" Color="{DynamicResource BorderColor}" />
 </ResourceDictionary>

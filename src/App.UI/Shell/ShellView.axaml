@@ -18,7 +18,7 @@
 	  <ItemsControl ItemsSource="{Binding Navigation.Destinations}">
 		<ItemsControl.ItemTemplate>
 		  <DataTemplate x:DataType="vm:ShellNavigationItem">
-			<Button Content="{Binding Label}"
+			<Button Content="{Binding Glyph}" Foreground="{DynamicResource TextRailBrush}" Background="Transparent" FontSize="22" Width="48" Height="40" Padding="0"
 					Click="OnNavigationClick"
 					IsEnabled="{Binding IsEnabled}"
 					ToolTip.Tip="{Binding Label}"

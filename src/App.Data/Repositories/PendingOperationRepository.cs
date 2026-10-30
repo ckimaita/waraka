@@ -29,18 +29,19 @@ public sealed class PendingOperationRepository(SqliteWriteQueue writeQueue, Sqli
 			return Convert.ToInt64(await command.ExecuteScalarAsync(token));
 		}, cancellationToken);
 
-	public async Task<IReadOnlyList<PendingOperationRecord>> GetPendingAsync(int limit = 100, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<PendingOperationRecord>> GetPendingAsync(int limit = 100, CancellationToken cancellationToken = default, long? accountId = null)
 	{
 		await using var connection = await connectionFactory.OpenAsync(cancellationToken);
 		await using var command = connection.CreateCommand();
 		command.CommandText = """
 			SELECT id, account_id, kind, target, payload_json, created_utc, attempts, state
 			FROM pending_ops
-			WHERE state = 'pending'
+			WHERE state = 'pending' AND ($account IS NULL OR account_id=$account)
 			ORDER BY id
 			LIMIT $limit;
 			""";
 		command.Parameters.AddWithValue("$limit", limit);
+        command.Parameters.AddWithValue("$account",(object?)accountId ?? DBNull.Value);
 		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 		var operations = new List<PendingOperationRecord>();
 		while (await reader.ReadAsync(cancellationToken))

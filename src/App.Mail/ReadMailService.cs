@@ -11,8 +11,13 @@ namespace App.Mail;
 public sealed class ReadMailService(
     IMailProviderFactory providers, AccountRepository accounts, MailFolderRepository folders,
     MessageRepository messages, MailReadRepository bodies, MessageIdentityRepository identities,
-    SafeMessageRenderer renderer, IActiveAccountScope activeAccount) : IReadMailService
+    SafeMessageRenderer renderer, IActiveAccountScope activeAccount, AttachmentRepository? attachments = null) : IReadMailService
 {
+    public Task<MailMessage?> FindMessageAsync(string id,CancellationToken token=default) => Task.Run(async () =>
+    {
+        if(!long.TryParse(id,out var messageId) || await AccountAsync(token) is not { } account) return null;
+        var result=await messages.FindForAccountAsync(account,messageId,token); return result is null ? null : Project(result);
+    },token);
     private async Task<long?> AccountAsync(CancellationToken token)
     {
         var available = await accounts.ListAsync(token);
@@ -33,7 +38,9 @@ public sealed class ReadMailService(
         if (!long.TryParse(request.FolderId, out var id)) return [];
         var account = await AccountAsync(cancellationToken);
         if (account is null || !(await folders.GetForAccountAsync(account.Value, cancellationToken)).Any(f => f.Id == id)) return [];
-        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken)).Select(Project).ToArray();
+        var offset=0;
+        if(request.Cursor is not null && (!int.TryParse(request.Cursor,out offset) || offset<0)) throw new ArgumentException();
+        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken,offset)).Select(Project).ToArray();
     }, cancellationToken);
 
     public Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default) => Task.Run(async () =>
@@ -44,13 +51,14 @@ public sealed class ReadMailService(
             throw new ProviderException(ProviderErrorKind.Local, "Message is unavailable in the active account.");
         var cached = await bodies.GetBodyAsync(id, cancellationToken);
         if (cached is not null && (cached.TextBody is not null || cached.HtmlBody is not null))
-            return renderer.Render(new MessageContent(messageId, cached.TextBody, cached.HtmlBody, []), allowRemoteContent);
+            return renderer.Render(new MessageContent(messageId, cached.TextBody, cached.HtmlBody, [], ReplyContext(cached.RawHeaders)), allowRemoteContent);
         if (identity.ServerId is null) throw new ProviderException(ProviderErrorKind.Local, "Message content is not cached.");
         var provider = await providers.CreateForAccountAsync(identity.AccountId, cancellationToken);
         await using var lifetime = provider as IAsyncDisposable;
         var content = await provider.FetchContentAsync(identity.ServerId, cancellationToken);
         var rendered = renderer.Render(content with { Id = messageId }, allowRemoteContent);
-        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, null, cancellationToken);
+        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, System.Text.Json.JsonSerializer.Serialize(content.ReplyContext), cancellationToken);
+        if (attachments is not null) await attachments.IndexAsync(id, content.Attachments, cancellationToken);
         return rendered;
     }, cancellationToken);
 
@@ -64,4 +72,9 @@ public sealed class ReadMailService(
     private static MailMessage Project(MessageListItem m) => new(m.Id.ToString(), m.FolderId.ToString(), null, m.Subject, m.FromAddress,
         m.DateUtc is { } date ? Instant.FromUnixTimeMilliseconds(date) : null, m.Size,
         (m.Flags & 1) != 0 ? new HashSet<string> { "Seen" } : new HashSet<string>(), m.HasAttachments, m.Snippet);
+    private static MailReplyContext? ReplyContext(string? value)
+    {
+        if(value is null) return null;
+        try { return System.Text.Json.JsonSerializer.Deserialize<MailReplyContext>(value); } catch(System.Text.Json.JsonException) { return null; }
+    }
 }

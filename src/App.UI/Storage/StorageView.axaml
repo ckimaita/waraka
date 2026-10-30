@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Storage.StorageView" x:CompileBindings="False">
-  <StackPanel Margin="24" Spacing="16">
+  <ScrollViewer><StackPanel Margin="24" Spacing="16">
+    <ContentControl x:Name="AccountsContent" />
     <TextBlock Text="{loc:Loc StorageTitle}" FontSize="24" />
     <TextBlock Text="{loc:Loc InterfaceLanguage}" />
     <ComboBox x:Name="LanguagePicker" SelectionChanged="OnLanguageChanged" AutomationProperties.Name="{loc:Loc InterfaceLanguage}">
@@ -27,5 +28,5 @@
         </Grid>
       </DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
-  </StackPanel>
+  </StackPanel></ScrollViewer>
 </UserControl>

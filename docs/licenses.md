@@ -41,6 +41,33 @@ HtmlSanitizer 9.2.1039 is now referenced by App.Mail and SmartFormat.NET 3.6.2 b
 
 Build telemetry is opted out in CI using the documented `AVALONIA_TELEMETRY_OPTOUT=1` and `DOTNET_CLI_TELEMETRY_OPTOUT=1` environment variables. Use these settings for local builds as well; no unrecognized MSBuild opt-out properties are relied on.
 
+## Mail setup and imaging implementation (2026-10-30)
+
+| Dependency/data | Pin | License | Verification/use |
+|---|---|---|---|
+| DnsClient | 1.8.0 (stable, 2024-07-01) | Apache-2.0 | NuGet metadata and upstream API/source inspected; managed DNS/MX queries using network-configured resolvers. No native binary bundled. |
+| Magick.NET.Core | 15.0.0 | Apache-2.0 | Transitive imaging API centrally pinned; installed NuGet license/API metadata inspected. |
+| Magick.NET-Q8-AnyCPU | 15.0.0 | Apache-2.0 | Existing owner-approved pin now referenced by App.Imaging; stable NuGet version rechecked. Raster/resource-limit tests execute locally on Windows; other native RIDs remain CI validation work. |
+| Public Suffix List | `2026-10-28_13-15-55_UTC`, commit `9dfbe81931367b3f0af21035c36ae7eeb830dd88` | MPL-2.0 | Unmodified data snapshot at `src/App.Mail/Accounts/Resources/public_suffix_list.dat`, downloaded from the official source on 2026-10-29. Original license/source header retained. SHA-256 `1f96bae40adfc22ca2474d7c0099bbcfcb25aefd3e2547b5c2147c0dd2e3ebd9`. This is suffix data, not an ISPDB provider snapshot. |
+
+[Public Suffix List source](https://publicsuffix.org/list/public_suffix_list.dat) and [MPL-2.0 terms](https://www.mozilla.org/MPL/2.0/). Preserve the file's notice and source availability when distributing it. No runtime list download occurs. ImageMagick's native codec notices remain part of the later distribution review.
+
+The complete resolved solution's NuGet vulnerability query on 2026-10-30 reported no known vulnerable packages. This is a point-in-time advisory check, not a security certification.
+
+## Thunderbird autoconfiguration reference
+
+[Thunderbird autoconfig / ISPDB](https://github.com/thunderbird/autoconfig) is an external protocol/data reference for ACC-6 and ADR 0010. Its repository declares MPL-2.0. The implementation queries its hosted service; no Thunderbird source or ISPDB database snapshot is bundled. Before redistributing upstream provider files, record the exact revision, included files, license notices and applicable redistribution obligations. The separately bundled Public Suffix List is recorded above.
+
+## Additional libraries evaluated, not dependencies (2026-10-30)
+
+| Library | Observed version/revision | License finding | Disposition |
+|---|---|---|---|
+| PdfLibCore | Stable 2.5.0 (2023-04-12); source `6b155b257e49ac02da2bc33f52c4f199d50cf5bf` | MIT wrapper; native PDFium and its third-party notices require separate verification | Candidate for S7 only; not referenced or bundled. Native update/ABI/security and resource-bound evidence required. |
+| OutSystems/WebView | WebViewControl-Avalonia 3.120.14 (2026-10-30); source `7bf6ba4275e572515d58f932bd46c7cc459ce6b4` | Apache-2.0 repository; CEF/Chromium/CefGlue and native notices would need their own inventory | Not adopted; retain the selected native WebView. |
+| SaverinOnRails/AvaloniaCalendarView | Source `44f254b87ed8f8e1e7f6d858938a46189335cf4e`; no exact-name NuGet package located | No explicit license file/project declaration found in inspected source; GitHub license metadata empty | Excluded; do not incorporate source without explicit licensing and reassessment. |
+
+Evidence and exact source/package links: [library evaluation](library-evaluation-2026-10-30.md). These entries are assessment records, not distribution approvals or package additions.
+
 ## Verification checklist
 
 Before adding or upgrading a dependency, record its current stable version and release date, license, supported .NET and OS targets, native assets per RID, known security advisories, and a short ADR when it is core to the application. Do not enable trimming or NativeAOT in v1 because of native and reflection-heavy dependencies.

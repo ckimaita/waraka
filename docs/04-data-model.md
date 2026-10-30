@@ -105,6 +105,10 @@ Migration 2 adds `drafts(id,account_id,raw_mime,compose_json,server_id,revision,
 Outbox states include `pending`, `sending`, `sent`, `needs_review`, `recovering`, and `cancelled`. Claim/undo are conditional updates; a claim also checks send-after time. Startup converts interrupted sending/recovery to needs_review. Known pre-transmission failures may retry; uncertain delivery never automatically replays. Explicit recovery reserves a review item and creates a durable draft before cancelling the outgoing row.
 
 ## Rules
+Migration 3 (`MailFeatureMigration`) converts previously untouched folder defaults (`window`, 90 days) to `inherit`; explicit non-default modes/windows remain intact. New folders use `inherit` until configured. Account policy JSON now includes `mirrorMode`; older JSON defaults to `window`. It also adds indexes on attachment message/part and pending-operation account/state. `MailFeatureMigrationTests` verifies a populated v2 upgrade and backup. No credentials or OAuth grants are added to the schema.
+
+Attachment `part_id` values produced by current IMAP indexing use `mime:<part-specifier>`. `content_hash`/`blob_state` distinguish remote metadata from cached content. Attachment MIME/size metadata is advisory; download and preview enforce their own bounds. `attachment_thumbs` caches normalized PNG raster previews keyed by blob hash. `message_bodies.raw_headers` currently stores serialized reply-recipient context, rather than a verbatim full header block. App settings also store the selected account ID under `account.active`.
+
 - iCalendar and vCard text are stored verbatim (`ical_text`, `vcard_text`) so unknown properties survive round trips; parsed columns are a query index.
 - Never store passwords, tokens or secret material in any table.
 - Account/message deletion cascades declared owned data and uses triggers for queued work and attachment blob references. Contacts now have nullable account ownership. Historical contacts without reconstructable ownership are preserved; new account-owned contacts must set account_id.

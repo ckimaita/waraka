@@ -2,9 +2,13 @@
 
   <ItemGroup>
     <PackageReference Include="MailKit" />
+    <PackageReference Include="DnsClient" />
     <PackageReference Include="HtmlSanitizer" />
     <ProjectReference Include="..\App.Core\App.Core.csproj" />
     <ProjectReference Include="..\App.Data\App.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Accounts/Resources/public_suffix_list.dat" />
   </ItemGroup>
 
   <PropertyGroup>

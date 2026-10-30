@@ -49,4 +49,9 @@ public partial class MailPlaceholderView : UserControl
     private async void OnLoadMoreClicked(object? sender, RoutedEventArgs e) => await ExecuteAsync("mail.more");
     private async void OnAlwaysShowImagesClicked(object? sender, RoutedEventArgs e) => await ExecuteAsync("mail.images.sender");
     private async void OnShowImagesClicked(object? sender, RoutedEventArgs e) => await ExecuteAsync("mail.images.once");
+    private async void OnActionClicked(object? sender, RoutedEventArgs e) { if ((sender as Button)?.Tag is string id) await ExecuteAsync(id); }
+    private void OnMessagesSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is ReadMailViewModel vm && sender is ListBox list) vm.SelectedIds = list.SelectedItems?.OfType<App.Core.Mail.MailMessage>().Select(m => m.Id).ToArray() ?? [];
+    }
 }

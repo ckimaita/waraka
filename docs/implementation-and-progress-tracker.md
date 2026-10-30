@@ -1,84 +1,70 @@
 # Waraka implementation and progress tracker
 
-This is the implementation-status source of truth. Product requirements and acceptance criteria remain in documents 01–06. Status is based on source and tests, not mocks or package presence. Last updated 2026-10-29 after the [source audit](code-audit-2026-10-29.md) and [remediation ADR 0009](adr/0009-audit-remediation.md).
+This is the implementation-status source of truth. Product requirements remain in documents 01–06. Last reconciled 2026-10-30 against source, the [original audit](code-audit-2026-10-29.md), [remediation ADR 0009](adr/0009-audit-remediation.md), [autoconfiguration ADR 0010](adr/0010-mail-account-autoconfiguration.md) and [implementation ADR 0011](adr/0011-mail-setup-and-attachments-implementation.md).
 
 ## Baseline and status legend
 
-Waraka (historical solution name Mailtree) is Byte 10's keyboard-first C#/.NET 10 / Avalonia desktop mail, calendar, contacts, and attachments client for Windows, macOS, and Linux. Bundle ID: `com.byte10.waraka`. The license is proprietary; distribution, signing, and auto-update remain deferred (ADR 0008).
+Waraka (historical solution name Mailtree) is Byte 10's keyboard-first C#/.NET 10/Avalonia desktop mail, calendar, contacts and attachments client for Windows, macOS and Linux. Bundle ID: `com.byte10.waraka`. License: proprietary. Distribution, signing, auto-update and dark theme remain deferred.
 
-- `[x]` A specific implementation foundation is complete with the cited local evidence; this does not imply an entire feature is release-ready.
-- `[~]` Implemented in part or awaiting platform/server acceptance.
+- `[x]` The specified foundation has local evidence; this does not certify an entire milestone.
+- `[~]` Implemented in part or awaiting platform/provider acceptance.
 - `[ ]` Not implemented or not validated.
 
-SQLite owns durable intent. BusyBee executes jobs. Providers use opaque server IDs; UI/query models use local IDs. Core has no UI/I/O dependencies; Desktop composes services.
+SQLite owns durable intent; BusyBee executes jobs. Providers use opaque server identities; UI/query models use local IDs. Core has no UI/I/O dependencies. Desktop composes services.
 
-## Current snapshot
+## Requested next steps 1–6
 
-- `[x]` C++ scaffold replaced by `Mailtree.slnx` and .NET project boundaries.
-- `[x]` Conventional STA entry point, worker-thread initialization, Generic Host start/stop, and account-free startup. Normal startup no longer seeds demo mail. `RenderedShellTests` resolves the desktop graph, starts the host, and instantiates actual views.
-- `[x]` Forward migration 2 repairs FTS content/index maintenance and message uniqueness, adds account-work/owned-contact cleanup, attachment release triggers, sender permissions, durable draft revisions, and retry state. Existing databases are backed up before an upgrade. `MailIntegrityTests` upgrades a populated version-1 database and checks search/update/delete behavior.
-- `[~]` Actual IMAP polling sync now persists server folder paths, opaque folder/UIDVALIDITY/UID identities, paged checkpoints, headers, and cached bodies. Server UID snapshots reconcile deleted messages. Body reads resolve the stored account/provider identity. Flag/move operations and SMTP exist. IDLE/QRESYNC optimization, folder-level mirror policies, complete MIME attachment indexing, and real-server validation remain.
-- `[x]` Queue leases release after execution, including failures. Recovery scans configured IMAP accounts and pending work; SQLite stores classified retry state. `QueueLifetimeTests` and `AuditRegressionTests` cover execution/requeue and durable retries.
-- `[~]` Parser-based allow-list sanitization, bounded CID raster embedding, independent renderer/host CSP, remote-image blocking, load-once, persisted sender permission, URL confirmation, and a NativeWebView host are implemented. Plain-text mail and native-load fallback are readable. S1's real-engine/newsletter tests on all three OSes remain outstanding.
-- `[~]` Native Windows Credential Manager, native macOS Keychain, and Linux Secret Service adapters exist. The portable predictable-key fallback fails closed. Verified migration removes legacy Windows file entries only after native-store verification. Windows native round-trip/migration tests exist; macOS/Linux platform execution remains outstanding.
-- `[x]` A logging-wide privacy sink removes arbitrary messages, properties, scopes, and exceptions before file output. `PrivacyLogTests` exercises content-bearing structured fields and exceptions. Diagnostic detail is deliberately minimal until a reviewed content-free schema is added.
-- `[~]` Shell notification, new-message navigation, compose view-model assignment, separate compose windows, responsive pane collapse, executable command IDs, JSON key dispatch, help/command palette, localized labels, runtime language switching, language discovery/persistence, and Settings storage tools exist. Full keymap/action coverage, focus/a11y audits, and all screen-state templates remain.
-- `[~]` Compose uses MimeKit, account/recipient/header validation, five-second durable undo-send, SMTP envelope handling, safe retry/uncertain-delivery states, local draft autosave/reopen/discard, and queued server draft revisions. Settings also supports failed/interrupted-send recovery as drafts. Real SMTP/Drafts interoperability, attachment composition, autocomplete, signatures, configurable send delay, and S/MIME remain.
-- `[~]` Attachment blob storage streams bounded data, verifies hashes, deduplicates storage, and reconciles references during message/account deletion. Attachments UI remains a placeholder; extraction, filtering, preview/open/save, and thumbnails remain M3 work.
-- `[ ]` Calendar, invites, DAV, Graph, and Imaging feature implementations remain planned. Their project files and provider/schema contracts are foundations only.
+| Step | Delivered | Still required |
+|---|---|---|
+| 1. Run three-OS validation | `[~]` Release matrix expanded with native secret checks, isolated Linux Secret Service/no-service cases, TRX artifacts and production-schema benchmark output | Publish/run this checkout's workflow and inspect Windows/macOS/Linux results. It has not run from this workspace. |
+| 2. Close native rendering/secrets spikes | `[~]` Windows native secret round trips, update/delete/migration evidence; existing native adapters; explicit account-free local rendering probe; first-run/Attachments Windows UI inspection | Native WebView/newsletter/security corpus and macOS/Linux native execution. The user stopped desktop inspection before the renderer probe was assessed. S1/S3 remain open. |
+| 3. Build account setup/selection | `[~]` Email-first provider autoconfig/ISPDB/MX discovery, editable review, manual fallback, IMAP/SMTP tests, native-secret persistence, remembered active account and account/folder mirror policies. Gmail browser PKCE/state, renewable grant storage/refresh and reconnect implemented | Registered Google client/verification and real-provider acceptance; other consumer OAuth registrations/providers; M365 Graph flow. No invented client credentials are shipped. |
+| 4. Validate a mail vertical slice | `[~]` Actual MailKit clients tested over isolated TLS IMAP/SMTP sockets: hierarchy, empty folders, UIDVALIDITY conflict, authentication rejection, bounded MIME-part decode, SMTP Bcc envelope, rejection and uncertain delivery. Durable read/flag/move/Trash/Junk/archive commands and bulk validation implemented | Production-server/Drafts interoperability and IDLE/QRESYNC optimization. The owner chose controlled local tests for now; no live mailbox was contacted. |
+| 5. Finish Mail UX/performance/a11y | `[~]` Setup labels/automation names, command/context/keymap validation and safe fallback, protected text-editing shortcuts, reply/reply-all/forward, plain-text toggle, account-switch guards, paged mail reads and rail contrast fixes. Production-schema 100k search benchmark added | Full focus/screen-reader audit, complete states/translations/keymap, mail sort/advanced search controls, whole-app cold-start/scrolling/memory and concurrent-sync measurements. |
+| 6. Build Attachments before Calendar | `[~]` MIME metadata indexing (including headers-only sync), occurrence list/grid/sender groups, filters/count/sort/filename search, 100-item pages, bounded download/dedup, safe save/open, Go to email beyond the first page, PNG/JPEG preview and SQLite thumbnail cache | PDF/expanded preview formats and final preview MIME/minimum-size acceptance; representative large-data/native layout/codec validation. Calendar/DAV/Contacts/Graph remain planned. |
+
+These steps have concrete implementations and local evidence; the table deliberately retains their remaining acceptance gates.
+
+## Current foundations
+
+- `[x]` .NET solution/project boundaries, STA desktop entry point, worker initialization, Generic Host start/stop and account-free normal startup. No automatic demo seeding. `RenderedShellTests` instantiates actual desktop views/DI.
+- `[x]` Forward migration 2 repairs FTS maintenance, server uniqueness, ownership cleanup, draft revisions and retry state. Migration 3 adds mirror inheritance and query indexes. Both populated upgrades have tests and pre-upgrade backup evidence.
+- `[~]` IMAP polling persists folders, opaque folder/UIDVALIDITY/UID identities, resumable pages, headers and cached bodies. Server UID snapshots reconcile deletion; no automatic local retention after server deletion. Mirror modes headers/window/full and folder overrides are enforced. Oversized content can leave indexed headers/parts while sync continues.
+- `[x]` Queue leases release after execution/failure; SQLite retry state survives restart. Classified failures require explicit refresh where appropriate. Pending flags survive header refresh until replay; local flag updates and server intent commit atomically. Pending/outgoing pages are filtered by account before their limit, so another account's failed backlog cannot starve them. Move actions queue against validated account-owned destinations and never expunge automatically.
+- `[~]` Parser-based HTML allow-list, bounded CID raster handling, independent renderer/host CSP, remote blocking/load-once/sender permission, link confirmation, NativeWebView host, plain-text toggle and fallback exist. Native-engine S1 acceptance remains open.
+- `[~]` Windows Credential Manager, macOS Keychain and Linux Secret Service adapters exist; no portable file fallback. Windows execution is evidenced. macOS/Linux CI checks are authored, not locally certified.
+- `[x]` Privacy sink strips arbitrary messages/properties/scopes/exceptions before file output. No mail/address/token/filename logging was introduced by setup or transfer. Discovery sends domain-only requests; OAuth is a separate explicit action against fixed endpoints.
+- `[~]` Compose retains its originating account, builds MIME, validates recipients/headers, saves/reopens/discards/autosaves drafts and queues server revisions. Persistent outbox has five-second undo, known failure retry and uncertain-delivery review/recover-as-draft. Compose attachments, autocomplete, signatures, configurable delay and S/MIME remain M2 work.
+- `[~]` Attachment bytes remain in SQLite with hashes, reference cleanup and bounded streaming. Metadata/transfer/thumbnail/query/view implementations are now functional; the legacy view class name `AttachmentsPlaceholderView` no longer describes its behavior.
+- `[ ]` Calendar/invites, DAV, Contacts UI/sync and Graph implementations remain planned. Imaging now has raster thumbnail implementation; the other empty feature projects remain contracts/foundations.
 
 ## Validation evidence and limits
 
-The audit's initial baseline was 39 passing tests, including two empty template tests and no instantiated UI. The empty tests have been removed. The current suite includes real Avalonia.Headless views, desktop graph/lifetime, localization/plural rules, migration/indexing, streaming/storage maintenance, native Windows credentials, privacy logging, durable sync, MIME/undo/uncertain-delivery, and draft revision regressions. The final Windows Release run passed **70 tests**, with zero failures/skips (Core 1, Data 7, Sync 4, Integration 26, UI 32). See the audit follow-up for the original baseline and final command.
+The audit baseline was 39 tests; remediation reached 70. The clean Windows Release build reports **zero warnings/errors**. The final suite passes **132 tests**, with **zero failures and one intentional Linux-only skip** (Core 1, Data 8, Sync 4, Integration 81 passed/1 skipped, UI 38). The unavailable-Linux-service test runs in its dedicated CI environment; it is not a Windows capability claim.
 
-- Windows solution build and test execution are performed locally with native credential access.
-- NuGet's vulnerability query reported no known vulnerable packages in the resolved solution graph on 2026-10-29.
-- `.github/workflows/validate.yml` defines Windows/macOS/Linux Release builds/tests; the workflow has not been run from this workspace.
-- These tests use controlled provider doubles; no real mail account was contacted and no real email was sent.
-- Native macOS/Linux secret storage, three-platform WebView behavior, a representative newsletter corpus, real-server IMAP/SMTP/DAV interop, accessibility screenshots, and 100k-message performance are not certified by these tests.
+Evidence includes `AccountDiscoveryTests`, `AccountSetupTests`, `GoogleMailAuthorizationTests`, `LoopbackMailServerTests`, `MailFeaturePersistenceTests`, `MailFeatureMigrationTests`, `ImageThumbnailTests`, `KeymapAndAttachmentTests`, `MessageNavigationTests`, `RenderedShellTests` and the retained audit regressions. A preceding 130-test run wrote local TRX output to ignored `TestResults/`; final verification of queue isolation and out-of-page navigation used a separate temporary artifacts directory without interacting with the open desktop probe.
 
-## Ordered next work
+- No live email account or Google account was contacted; controlled tests include real local TLS sockets and a local OAuth callback, plus HTTP/DNS/provider fixtures.
+- The resolved dependency vulnerability query on 2026-10-30 reported no known vulnerable packages.
+- Windows first-run Settings and empty Attachments were inspected natively. Rail contrast and empty-state layering were corrected from that inspection. Computer use was then stopped by the user; the newly added native renderer probe was not assessed.
+- The production-schema 100k benchmark measured P95 search **23.35 ms** and first 100-message page **2.08 ms**. [Full evidence and limits](performance-2026-10-30.md). This is storage-query evidence, not whole-application startup/scrolling/memory certification.
+- macOS/Linux secrets/WebView/codecs, the native newsletter corpus, real Drafts/SMTP/DAV interoperability, complete accessibility and large attachment/concurrent-sync behavior are not certified by local tests.
 
-1. `[ ]` Complete S1 native WebView and S3 secret-store platform validation, including Linux without Secret Service. Keep missing-runtime text fallback and unavailable-secret errors honest.
-2. `[ ]` Add a localized account setup/active-account flow with password/OAuth lifecycle and per-account/folder mirror-policy configuration. Startup selects an existing IMAP account; interactive setup is not yet implemented.
-3. `[~]` Validate the real-server Mail vertical slice, including hierarchy, UIDVALIDITY changes, empty folders, provider errors, cursor recovery, server deletions, drafts, and SMTP delivery. Add IDLE/QRESYNC optimization and complete read-state/toolbar/bulk actions.
-4. `[~]` Settings now lists failed/interrupted outgoing items and can recover them as durable drafts without re-sending. Validate this recovery UX and real SMTP failure classifications. Never blindly replay uncertain delivery; explicit refresh resets classified account failures.
-5. `[~]` Finish UI state templates, keyboard focus behavior and configurable-keymap validation, automation names, first-run/help, and view-level a11y coverage. Arabic/Japanese/Russian fixtures demonstrate the pipeline but are incomplete translations.
-6. `[ ]` Finish M2 compose attachments, contact autocomplete, signatures, and S/MIME after key/certificate validation.
-7. `[ ]` Implement M3 functional Attachments list/grid/by-sender views before Calendar/Invites and Contacts milestones.
-8. `[ ]` Benchmark the production schema and virtualized lists at 100k messages; validate memory/startup/scrolling targets and storage-size limits against realistic data.
+## Ordered remaining work
 
-## Milestones and mock gaps
+1. Run the authored three-OS workflow; complete native S1/S3 checks, including Linux without Secret Service. Assess the explicit renderer probe and the representative newsletter/security corpus.
+2. Supply/verify the Google Desktop client for controlled Gmail interoperability. Validate refresh/reconnect, other consumer OAuth providers and account-error UX. M365 remains reserved for Graph.
+3. Validate Drafts and real-server corner cases when a disposable mailbox/server is available; add IDLE/QRESYNC without weakening durable polling fallback.
+4. Complete Mail list sorting/advanced filters, recipient metadata for older cached replies, remaining state templates, focus/keymap/screen-reader coverage and launch-language sign-off.
+5. Complete M2 compose attachments, contact autocomplete, signatures and S/MIME only after certificate/key-storage spike evidence.
+6. Finish M3 preview/native/large-data acceptance, then proceed to Calendar/Invites and DAV/Contacts; Graph follows the approved roadmap.
+   PDF backend selection is OPEN under T-25/S7. PdfLibCore is a candidate for a bounded rendering spike only; no PDF library or viewer is installed. The [library evaluation](library-evaluation-2026-10-30.md) excludes OutSystems/WebView and AvaloniaCalendarView from the active plan and retains the existing native WebView and iCal.NET/NodaTime choices.
+7. Measure whole-app cold start, virtualized scrolling and memory with concurrent sync and realistic attachment-heavy 100k stores.
 
-| Milestone/screen | Implemented | Remaining acceptance work |
-|---|---|---|
-| M0 foundations | Solution, package pins/license register/ADRs, host/DI, clock, commands, localization, privacy boundary, schema/migrations, durable queue foundations | Native/platform spikes, full CI execution, translator workflow sign-off, perf benchmarks |
-| M1 Mail | 64px rail, folder/index/reader sources, local search/read queries, polling sync, cached body path, safe rendering boundary, image controls, commands and responsive layout | Account setup/OAuth, complete mirror policies and incremental optimization, full toolbar/bulk actions, MIME attachment indexing, states, cross-platform/server/a11y validation |
-| M2 Compose | Separate windows, recipient fields/plain text, MIME construction, drafts/autosave/reopen/discard, SMTP, undo-send, uncertain-delivery persistence | Real Drafts/SMTP interop and review-UX validation, attachments, autocomplete, signature, S/MIME |
-| M3 Attachments | Metadata/blob schema, bounded streaming/dedup/reference handling, placeholder with disabled view selectors | File-first list/grid/by-sender, filters/counts/sorts, filename search, preview, safe open/save, thumbnails and Go to email |
-| M4 Calendar/Invites | Schema and provider interfaces | Local calendars, day/week/month UI, recurrence/time zones/reminders, import/export, invite card/replies/conflicts/availability |
-| M5 DAV/Contacts | Provider interfaces and contact schema/ownership path | DAV discovery/two-server spike, contacts list/detail/edit, CardDAV sync, mail/attachment cross-links, display-only social/channel fields |
-| M6 Graph | Project and provider interfaces | Mail/calendar/contacts/free-busy provider, MSAL/OAuth and capability validation |
-| M7 hardening | Three-OS CI workflow authored; storage integrity/usage/compaction available in Settings | Run CI, complete performance/a11y/language/privacy audits, validate native assets; distribution policy remains deferred |
+## Decisions and maintenance
 
-Mocks are structure/hierarchy references, not pixel requirements. Their rich-text buttons, attachment-content search, channel messaging/history, and unconditional attendee availability do not expand v1 scope. Mocks are 2560×1600 images of a 1280×800 reference layout.
+Already decided: Waraka/Byte 10 identity; proprietary license; Graph-only M365; per-account folders before unified inbox; plain text with optional HTML compose; threading deferred unless cheap; server-deletion retention off by default; configurable Alpine-inspired keymap with protected text editing; Google Calendar/People APIs and dark theme deferred. Autoconfiguration is DECIDED in ADR 0010; implementation defaults/evidence are in ADR 0011.
 
-## Decisions and unresolved details
+S1/S2/S3/S5/S6 remain evidence gates. Translator fixtures are incomplete translations. The minimum supported window and final preview MIME set still need acceptance. Current Mail layout breakpoints are implementation choices, not new owner-approved product requirements. Historical contacts without reconstructable account ownership and preserved duplicate mail must not be guessed away.
 
-Already decided: Waraka/Byte 10 identity and bundle ID; proprietary license; C++ replacement; plain text plus optional HTML compose; Graph-only M365; per-account folders before unified inbox; threading deferred unless cheap after M1; server-deletion retention off by default; proposed keyboard keys approved; Google Calendar/People APIs and dark theme remain deferred. See ADR 0008.
-
-Still requiring evidence or owner input when the dependent work is reached:
-
-- S1: native WebView behavior/security on all OSes; candidate selection is not platform approval.
-- S2: DAV discovery, REPORT, sync tokens, and two-server round trips. WebDAVClient is a transport candidate, not a completed DAV provider.
-- S3: native secret/key storage and S/MIME certificate use on all OSes. Linux must fail clearly without a service; no file fallback.
-- S5: complete translations and translator workflow; fixtures and passing formatter tests do not constitute launch-language sign-off.
-- S6: production-schema filtering/joins/deletion/index rebuild, concurrent sync, and virtualized scrolling/memory performance.
-- The minimum supported window size, preview MIME set, and optional provider-side search policy still need acceptance. Current code collapses folders below 900px and uses a single Mail pane below 650px; the shell minimum remains 640×480. These are implementation breakpoints, not new owner-approved size requirements.
-- Legacy contacts without an account ownership record and duplicate messages preserved during migration cannot have their original ownership reconstructed safely. New contacts can carry account ownership; old data is preserved rather than guessed away.
-
-## Definition of done and maintenance
-
-A feature is complete only when its requirement IDs, unit/integration and actual Headless UI tests, keyboard path, localization/accessibility, privacy-safe logging, offline/error behavior, and Windows/macOS/Linux validation are evidenced. A compiled candidate or passing model test is insufficient.
-
-Update this tracker when scope, schema, implementation, or acceptance evidence changes. Keep product requirements in the specification; record new technical decisions in ADRs. Retain links to meaningful tests rather than parallel unchecked status lists elsewhere.
+A feature is complete only when requirement IDs, meaningful tests/actual Headless UI, keyboard/localization/accessibility/privacy, offline/error behavior and three-platform validation are evidenced. Update this tracker whenever code, schema, decisions or acceptance evidence change; preserve historical audit results as historical evidence.

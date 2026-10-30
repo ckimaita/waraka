@@ -49,7 +49,7 @@
 				   IsVisible="{Binding !Messages.Count}"
 				   Foreground="{DynamicResource TextMutedBrush}"
 				   Margin="0,16,0,0" />
-		<ListBox ItemsSource="{Binding Messages}"
+		<ListBox ItemsSource="{Binding Messages}" SelectionMode="Multiple" SelectionChanged="OnMessagesSelected"
 				 SelectedItem="{Binding SelectedMessage}"
 				 AutomationProperties.Name="{loc:Loc MessageList}"
 				 Background="Transparent"
@@ -79,6 +79,21 @@
 	  <!-- Active Message State -->
 	  <DockPanel IsVisible="{Binding SelectedMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
 		<StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+          <WrapPanel>
+            <Button Content="{loc:Loc Mailreply}" Tag="mail.reply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreply}" />
+            <Button Content="{loc:Loc Mailforward}" Tag="mail.forward" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailforward}" />
+            <Button Content="{loc:Loc Mailreplyall}" Tag="mail.replyall" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreplyall}" />
+            <Button Content="{loc:Loc MailTogglePlain}" Tag="mail.view.text" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailTogglePlain}" />
+            <Button Content="{loc:Loc MailActionMarkRead}" Tag="mail.action.markread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkRead}" />
+            <Button Content="{loc:Loc MailActionMarkUnread}" Tag="mail.action.markunread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkUnread}" />
+            <Button Content="{loc:Loc MailActionFlag}" Tag="mail.action.flag" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionFlag}" />
+            <Button Content="{loc:Loc MailActionArchive}" Tag="mail.action.archive" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionArchive}" />
+            <Button Content="{loc:Loc MailActionDelete}" Tag="mail.action.delete" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionDelete}" />
+            <Button Content="{loc:Loc MailActionJunk}" Tag="mail.action.junk" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionJunk}" />
+          </WrapPanel>
+          <ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding DestinationFolder, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailMoveDestination}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+          <Button Content="{loc:Loc MailActionMove}" Tag="mail.action.move" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMove}" />
+          <TextBlock Text="{Binding ActionStatus}" TextWrapping="Wrap" />
 		  <TextBlock Text="{Binding SelectedMessage.Subject}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
 		  <TextBlock Text="{Binding SelectedMessage.From}" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,12" />
 
@@ -108,7 +123,7 @@
 
 		<!-- Message Body View -->
 		<ScrollViewer>
-		  <ui:MessageHtmlView PlainText="{Binding SelectedMessageBody.PlainText}" Html="{Binding SelectedMessageBody.SanitizedHtml}"
+		  <ui:MessageHtmlView ForcePlainText="{Binding ShowPlainText}" PlainText="{Binding SelectedMessageBody.PlainText}" Html="{Binding SelectedMessageBody.SanitizedHtml}"
 						 AllowRemoteContent="{Binding AllowRemoteContent}" />
 		</ScrollViewer>
 	  </DockPanel>

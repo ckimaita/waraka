@@ -75,4 +75,11 @@ public sealed class AccountRepository(SqliteWriteQueue writeQueue, SqliteConnect
 			var affected = await command.ExecuteNonQueryAsync(token);
 			return affected > 0;
 		}, cancellationToken);
+    public Task SavePolicyAsync(long id,App.Core.Accounts.AccountSyncPolicy policy,CancellationToken token=default) => writeQueue.ExecuteAsync(async (connection,transaction,ct) =>
+    {
+        await using var command=connection.CreateCommand(); command.Transaction=transaction;
+        command.CommandText="UPDATE accounts SET sync_policy_json=$json WHERE id=$id";
+        command.Parameters.AddWithValue("$json",App.Core.Accounts.AccountConfigSerializer.SerializeSyncPolicy(policy)); command.Parameters.AddWithValue("$id",id);
+        if(await command.ExecuteNonQueryAsync(ct)!=1) throw new ArgumentException();
+    },token);
 }

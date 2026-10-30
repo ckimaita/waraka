@@ -47,6 +47,10 @@ Status legend is in `AGENTS.md`. Last reconciled 2026-10-29 against ADR 0008. Ac
 | T-21 | Compose editor | DECIDED | Plain text with optional HTML fallback; rich editing is not required for v1. |
 | T-22 | Secrets and tokens never logged | DECIDED | |
 | T-23 | No encryption of the SQLite file | DECIDED | |
+| T-24 | Email-address setup through Thunderbird-compatible autoconfig and ISPDB | DECIDED | Provider/ISPDB XML, DNS/MX discovery, local placeholders, editable review and manual fallback are implemented under ADRs 0010/0011. DnsClient 1.8.0 and an offline Public Suffix List are pinned; no ISPDB snapshot is bundled. Preserve Graph-only M365. Platform/real-provider acceptance remains open. |
+| T-25 | PDF attachment rendering backend | OPEN — S7 | PdfLibCore 2.5.0 is a source-reviewed candidate for page rasterization, not an adopted viewer/dependency. Validate an explicitly pinned maintained PDFium build, native ABI/RIDs, hostile-file bounds/isolation and keyboard-accessible Avalonia presentation before adoption. See the [2026-10-30 library evaluation](library-evaluation-2026-10-30.md). |
+
+The same evaluation leaves OutSystems/WebView out of the active dependency plan: its Avalonia 11/CEF baseline and deployment/security costs do not justify replacing T-20. AvaloniaCalendarView is excluded because no explicit license was found and the inspected WIP source has compatibility/localization/month-grid gaps. iCal.NET and NodaTime remain the calendar-domain choices. Neither evaluation changes an owner-decided dependency.
 
 ## 5. Verify-before-use checklist (for every dependency)
 Current stable version and release date; maintenance activity; license; supported .NET and OS targets; native assets per RID; known security advisories; one-paragraph note in an ADR if it is core.
