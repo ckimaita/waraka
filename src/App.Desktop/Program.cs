@@ -79,6 +79,8 @@ public static class Program
         builder.Services.AddTransient<ComposeViewModel>();
         builder.Services.AddTransient<ComposeView>(sp => new ComposeView { DataContext = sp.GetRequiredService<ComposeViewModel>(), Keymap = sp.GetRequiredService<KeymapRuntime>() });
         builder.Services.AddSingleton<Func<ComposeView>>(sp => () => sp.GetRequiredService<ComposeView>());
+        builder.Services.AddSingleton<Func<AttachmentsPlaceholderView>>(sp => () => sp.GetRequiredService<AttachmentsPlaceholderView>());
+        builder.Services.AddSingleton<Func<global::App.UI.Storage.StorageView>>(sp => () => sp.GetRequiredService<global::App.UI.Storage.StorageView>());
         builder.Services.AddSingleton<ShellViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddSingleton<MailPlaceholderView>();

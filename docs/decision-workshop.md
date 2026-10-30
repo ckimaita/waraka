@@ -54,3 +54,5 @@ These accepted choices supersede the corresponding owner-input questions in the 
 - Supported main-window minimum: 1024×768 logical pixels. Smaller layouts are best effort; implementation and validation at the accepted minimum remain work items.
 
 These choices supersede earlier open questions about regional variants, contribution workflow and minimum window size. Remaining gates are primarily engineering evidence, translation reviewer assignment, CI publishing/access and provider registrations.
+
+- Initial attachment previews: PNG/JPEG only, confirmed by the owner. PDF and other formats use explicit Save/Open; extra codecs require resource-limit tests before later adoption.

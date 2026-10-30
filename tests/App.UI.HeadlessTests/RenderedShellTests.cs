@@ -67,8 +67,13 @@ public sealed class RenderedShellTests
                     window.Show(); Dispatcher.UIThread.RunJobs();
                     var view = window.GetVisualDescendants().OfType<ShellView>().Single();
                     var content = view.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content is MailPlaceholderView);
+                    Assert.True(shell.Commands.CanExecute("att.view.grid"));
+                    await shell.Commands.ExecuteAsync("att.view.grid"); Dispatcher.UIThread.RunJobs();
+                    Assert.IsType<AttachmentsPlaceholderView>(content.Content);
                     await shell.Commands.ExecuteAsync("nav.attachments"); Dispatcher.UIThread.RunJobs();
                     Assert.IsType<AttachmentsPlaceholderView>(content.Content);
+                    await shell.Commands.ExecuteAsync("storage.integrity"); Dispatcher.UIThread.RunJobs();
+                    Assert.IsType<global::App.UI.Storage.StorageView>(content.Content);
                     await shell.Commands.ExecuteAsync("nav.mail"); Dispatcher.UIThread.RunJobs();
                     Assert.IsType<MailPlaceholderView>(content.Content);
                     ComposeView? compose = null; shell.ComposeRequested += c => compose = c;

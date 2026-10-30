@@ -67,7 +67,7 @@ ACC-6 acceptance: deterministic HTTP/DNS fixtures cover provider precedence, dir
 - ATT-2: Three views (mocks "Attachments: list / grid / by sender"): **List**, **Grid** (thumbnail cards), **Group by sender** (sender header with avatar, name, file count).
 - ATT-3: Filters in the left pane: all files, received, sent, **file type** (PDF, Word, Excel, Images, Archives, Other; multi-select checkboxes), sender, date received, size. Sort: newest first (default), name, size, type.
 - ATT-4: Search over filename in v1. Content search (text extracted from documents): DEFERRED.
-- ATT-5: Preview pane: image preview (embedded PDF preview deferred beyond the first Windows release; PDFs use explicit safe external opening initially, ADR 0012), **Open**, **Save as**, and a "Received in" block with subject, sender, date and **Go to email**.
+- ATT-5: Preview pane: PNG/JPEG image preview for the first Windows release; other formats use explicit Save/Open (embedded PDF preview deferred beyond the first Windows release; PDFs use explicit safe external opening initially, ADR 0012), **Open**, **Save as**, and a "Received in" block with subject, sender, date and **Go to email**.
 - ATT-6: One row per attachment occurrence (DEFAULT). Storage is deduplicated by content hash; the UI does not merge duplicates in v1.
 - ATT-7: Safety: attachments open from a temporary copy; executables and scripts show a warning first; no auto-execution; sanitize filenames on save.
 - ATT-8: Thumbnails are generated in the background (Magick.NET) and cached in the database.

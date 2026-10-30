@@ -14,7 +14,7 @@ public sealed class DiscoveryTransport : IDiscoveryTransport, IDisposable
 {
     public const int MaximumBytes = 1_048_576;
     private readonly HttpClient http;
-    private readonly LookupClient dns = new(new LookupClientOptions { Timeout = TimeSpan.FromSeconds(3), Retries = 0, UseCache = false });
+    private readonly Lazy<LookupClient> dns = new(() => new(new LookupClientOptions { Timeout = TimeSpan.FromSeconds(3), Retries = 0, UseCache = false }));
     public DiscoveryTransport()
     {
         var handler = new SocketsHttpHandler
@@ -84,7 +84,7 @@ public sealed class DiscoveryTransport : IDiscoveryTransport, IDisposable
 
     public async Task<IReadOnlyList<string>> GetMxAsync(string domain, CancellationToken token)
     {
-        var result = await dns.QueryAsync(domain, QueryType.MX, cancellationToken: token);
+        var result = await dns.Value.QueryAsync(domain, QueryType.MX, cancellationToken: token);
         return result.Answers.MxRecords().OrderBy(r => r.Preference).Take(8).Select(r => r.Exchange.Value.TrimEnd('.')).ToArray();
     }
     public void Dispose() => http.Dispose();

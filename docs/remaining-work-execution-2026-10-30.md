@@ -9,7 +9,7 @@ The seven-item list remains active, adjusted by ADR 0012: Windows 11 x64 first, 
 | 3 Mail interoperability | Actual TLS Drafts APPEND/retry fixture passes, with one APPEND for a repeated revision and no EXPUNGE. | Independent production-server Drafts behavior, IDLE/QRESYNC optimization and provider corner cases. Controlled tests remain the owner-approved boundary. |
 | 4 Mail UX | SQL sort/filter-before-paging, UTC date validation, named filter command, minimum window enforcement and regression coverage. | Full focus/screen-reader/state coverage and reviewed es/fr/sw translations. |
 | 5 Compose | Durable attachments, explicit per-account signatures, account-owned local recipient suggestions and Windows S3 key-use evidence. | Production certificate management, S/MIME compose/read/trust integration and broader recipient indexing/UX. |
-| 6 Attachments/DAV/Calendar | Existing raster previews retained. Local Radicale 3.9.0 passes both DAV profiles; pinned Nextcloud CI harness authored. | Nextcloud execution, full discovery/provider persistence, Calendar/Invites/Contacts/Graph implementation and native/large-data attachment acceptance. PDF remains deferred. |
+| 6 Attachments/DAV/Calendar | PNG/JPEG preview scope accepted. Local Windows Radicale 3.9.0 and pinned Nextcloud CI pass both DAV profiles. | Linux Radicale transport failure, full discovery/provider persistence, Calendar/Invites/Contacts/Graph implementation and native/large-data attachment acceptance. PDF remains deferred. |
 | 7 Performance | Native startup/memory reporting against an explicit synthetic production-schema fixture, with stage timings and reference hardware. | Startup target currently missed; smooth scrolling, concurrent sync, cached attachment bytes and representative workloads remain unmeasured. |
 
 ## Reference environment and results
@@ -57,3 +57,13 @@ The successful synthetic native probe also emitted a Chromium window-class clean
 Commit d2b255a was published on the owner-approved `codex/remaining-work` branch. [Run 41129610399](https://github.com/ckimaita/waraka/actions/runs/41129610399) passed Windows, macOS, Ubuntu, secret scanning and the pinned Nextcloud DAV job. The Linux Radicale runner failed with a premature HTTP connection close; its local Windows run passed. Follow-up keeps loopback traffic off proxies and captures server-side diagnostics rather than suppressing the failure. Both independent server implementations now have successful protocol round trips, but production discovery/provider integration and Linux runner reliability still gate S2 completion.
 
 Follow-up reply handling recovers cached RFC Reply-To/To/Cc/Message-ID metadata offline and rejects incomplete JSON metadata. If original recipients are unavailable, Reply All shows a persistent localized notice rather than silently claiming complete recipients. This follow-up has 154 passing local tests and one intentional skip; its remote result is recorded by its own commit/run.
+
+## Follow-up validation and startup work
+
+[Run 41130675441](https://github.com/ckimaita/waraka/actions/runs/41130675441) for commit 20e082a again passed Windows, macOS, Ubuntu, secret scanning and Nextcloud. Radicale on Linux still failed with a premature HTTP response close despite disabling proxies. Its cause remains under investigation; no retry or suppressed failure establishes acceptance.
+
+Deferring Attachments/Storage view construction and discovery-only DNS/public-suffix initialization improves three repeated fresh-process startup observations to 3,001.46 / 2,192.84 / 2,179.39 ms, with working sets 165,007,360 / 162,979,840 / 163,729,408 bytes. The median is approximately 40% lower than the earlier 3,654.99 ms baseline, but still misses the two-second target. OS caches were not flushed and the first observation includes host-initialization noise. Lazy page commands retain a tested keyboard path before first navigation. This is diagnostic evidence, not cold-start certification.
+
+The owner confirmed PNG/JPEG-only embedded attachment previews for the first Windows release (ADR 0012). PDF and other formats use explicit Save/Open. Broader codecs are deferred; existing PNG/JPEG resource-limit and native/large-data checks remain required.
+
+Follow-up startup changes passed the full local suite: 154 tests passed and one platform-specific test skipped. Existing non-security analyzer warnings remain visible.
