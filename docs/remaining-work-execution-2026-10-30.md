@@ -51,3 +51,9 @@ Set telemetry opt-outs as described in the quality policy. Radicale runs only on
 The candidate suite passes 153 tests with one intentional Linux-only skip on Windows (Core 11, Data 8, Sync 4, Integration 88 passed/1 skipped, UI 42). Formatting and redacted secret scanning pass. Standalone Radicale runs pass both DAV profiles including invalid-credential rejection. Existing non-security analyzer warnings remain visible. New remote CI results will be recorded separately.
 
 The successful synthetic native probe also emitted a Chromium window-class cleanup diagnostic (error 1412) on exit. Native disposal/repeated-window behavior remains part of S1 validation; the diagnostic is not treated as proof of safe lifecycle cleanup.
+
+## First validation-branch CI run
+
+Commit d2b255a was published on the owner-approved `codex/remaining-work` branch. [Run 41129610399](https://github.com/ckimaita/waraka/actions/runs/41129610399) passed Windows, macOS, Ubuntu, secret scanning and the pinned Nextcloud DAV job. The Linux Radicale runner failed with a premature HTTP connection close; its local Windows run passed. Follow-up keeps loopback traffic off proxies and captures server-side diagnostics rather than suppressing the failure. Both independent server implementations now have successful protocol round trips, but production discovery/provider integration and Linux runner reliability still gate S2 completion.
+
+Follow-up reply handling recovers cached RFC Reply-To/To/Cc/Message-ID metadata offline and rejects incomplete JSON metadata. If original recipients are unavailable, Reply All shows a persistent localized notice rather than silently claiming complete recipients. This follow-up has 154 passing local tests and one intentional skip; its remote result is recorded by its own commit/run.

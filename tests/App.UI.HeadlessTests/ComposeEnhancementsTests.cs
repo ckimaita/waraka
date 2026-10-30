@@ -18,6 +18,8 @@ public sealed class ComposeEnhancementsTests
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(service.Saved!.Attachments!).Content);
         model.SelectedAttachment = Assert.Single(model.Attachments); await model.RemoveAttachmentAsync();
         Assert.Empty(service.Saved.Attachments!);
+        model.WarnMissingReplyMetadata(); await model.SaveDraftAsync();
+        Assert.NotEmpty(model.ReplyNotice);
     }
 
     private sealed class Composer : IComposeService

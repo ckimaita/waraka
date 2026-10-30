@@ -33,6 +33,9 @@ try {
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     dotnet run --project spikes/App.DavSpike -c Release
     if ($LASTEXITCODE -ne 0) { throw 'Radicale interoperability spike failed.' }
+} catch {
+    Get-Content -LiteralPath (Join-Path $fixture 'server.log') -Tail 60 -ErrorAction SilentlyContinue | Write-Host
+    throw
 } finally {
     Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
     $env:WARAKA_DAV_PASSWORD = $previousPassword; $fixturePassword = $null

@@ -78,3 +78,5 @@ Windows 11 x64 ships first, using the development PC as the initial performance 
 ## Active execution of items 1–7
 
 See [execution evidence](remaining-work-execution-2026-10-30.md), [ADR 0014](adr/0014-mail-completion-and-validation.md) and the [translation guide](translation-guide.md). These are partial completions, not a claim that the seven-item list or M2–M6 is finished. Google registration is unavailable and the owner reconfirmed controlled tests only. Translation reviewer assignment remains outstanding.
+
+Validation branch d2b255a passed the three-OS tests, secret scanning and Nextcloud protocol spike in run 41129610399. Linux Radicale failed with an unexpected connection close; follow-up diagnostics are active. Legacy cached RFC reply metadata is now recovered offline where present, with a persistent Reply All warning otherwise. See the execution record for commit-specific limits.

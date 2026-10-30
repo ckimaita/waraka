@@ -18,6 +18,22 @@ namespace App.IntegrationTests;
 
 public sealed class AuditRegressionTests : IAsyncLifetime
 {
+    [Fact]
+    public async Task LegacyCachedRfcHeadersRecoverReplyMetadataWithoutNetworkAccess()
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "Projects/Nested", null, null, null, null, null);
+        var id = await Get<MailReadRepository>().UpsertMessageAsync(folder, "legacy-id", "cached", "sender@example.test", null, null, 10, 0, false, "cached", null);
+        await Get<MailReadRepository>().SaveBodyAsync(id, "cached body", null, null, "Reply-To: replies@example.test\r\nTo: primary@example.test\r\nCc: copied@example.test\r\nMessage-ID: <old@example.test>\r\n\r\n");
+        var provider = new Provider(); var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(provider), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), Get<MailReadRepository>(), Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active);
+        var body = await reader.LoadBodyAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("replies@example.test", Assert.Single(body.ReplyContext!.ReplyTo));
+        Assert.Equal("primary@example.test", Assert.Single(body.ReplyContext.To));
+        Assert.Equal("copied@example.test", Assert.Single(body.ReplyContext.Cc));
+        Assert.Equal("old@example.test", body.ReplyContext.MessageId); Assert.Equal(0, provider.BodyFetches);
+        await Get<MailReadRepository>().SaveBodyAsync(id, "cached body", null, null, "{}");
+        Assert.Null((await reader.LoadBodyAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture))).ReplyContext);
+    }
     private readonly string directory = Path.Combine(Path.GetTempPath(), "waraka-audit-" + Guid.NewGuid().ToString("N"));
     private ServiceProvider services = null!;
     private long accountId;

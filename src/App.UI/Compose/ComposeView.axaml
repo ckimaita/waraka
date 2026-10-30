@@ -7,6 +7,7 @@
   <ScrollViewer>
 	<StackPanel Margin="24" Spacing="12" MaxWidth="720">
 	  <TextBlock Text="{loc:Loc Compose}" FontSize="24" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding ReplyNotice}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ReplyNotice}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding To, Mode=TwoWay}" PlaceholderText="{loc:Loc To}" AutomationProperties.Name="{loc:Loc To}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding Cc, Mode=TwoWay}" PlaceholderText="{loc:Loc Cc}" AutomationProperties.Name="{loc:Loc Cc}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding Bcc, Mode=TwoWay}" PlaceholderText="{loc:Loc Bcc}" AutomationProperties.Name="{loc:Loc Bcc}" />

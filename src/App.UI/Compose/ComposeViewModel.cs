@@ -111,10 +111,14 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
     {
         PropertyChanged?.Invoke(this, new(nameof(Status)));
         PropertyChanged?.Invoke(this, new(nameof(FlowDirection)));
+        PropertyChanged?.Invoke(this, new(nameof(ReplyNotice)));
     }
     public bool IsEditingEnabled => !queued && !IsBusy;
     public bool CanSend => !IsBusy && !queued;
     public bool CanClose { get; private set; }
+    private bool missingReplyMetadata;
+    public string ReplyNotice => missingReplyMetadata ? Localization.ResourceLocalizationService.Shared.GetString("ReplyMetadataUnavailable") : "";
+    public void WarnMissingReplyMetadata() { missingReplyMetadata = true; PropertyChanged?.Invoke(this, new(nameof(ReplyNotice))); }
     public void Restore(LocalComposeDraft saved)
     {
         restoring = true;

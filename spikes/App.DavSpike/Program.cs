@@ -9,7 +9,7 @@ using WebDAVClient;
 var user = Required("WARAKA_DAV_USER"); var password = Required("WARAKA_DAV_PASSWORD");
 var homes = new[] { Required("WARAKA_DAV_CALENDAR_HOME"), Required("WARAKA_DAV_CONTACT_HOME") };
 using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
-using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false };
 using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
 http.DefaultRequestHeaders.ConnectionClose = true;
 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(user + ":" + password)));

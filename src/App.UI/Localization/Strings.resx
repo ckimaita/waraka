@@ -237,4 +237,5 @@
   <data name="ComposeSignatureSaved" xml:space="preserve"><value>Signature saved for this account.</value></data>
   <data name="ComposeRecipientSuggestions" xml:space="preserve"><value>Matching contacts and previously seen addresses</value></data>
   <data name="ComposeApplyRecipient" xml:space="preserve"><value>Use selected recipient</value></data>
+  <data name="ReplyMetadataUnavailable" xml:space="preserve"><value>Original recipient details are not cached. Only the sender was added; check the recipients before sending.</value></data>
 </root>

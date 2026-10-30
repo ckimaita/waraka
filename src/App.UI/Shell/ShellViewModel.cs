@@ -109,6 +109,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
             if (action == "replyall" && context is not null) vm.Cc = string.Join(", ", context.To.Concat(context.Cc).Where(a => !string.Equals(a, ownAddress, StringComparison.OrdinalIgnoreCase) && !recipients.Contains(a, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase));
             vm.Subject = localization.GetString(action == "forward" ? "MailForwardPrefix" : "MailReplyPrefix") + (message.Subject ?? "");
             vm.Body = "\n\n" + localization.GetString("MailQuotedMessage") + "\n" + (ReadMail.SelectedMessageBody?.PlainText ?? "");
+            if (action == "replyall" && context is null) vm.WarnMissingReplyMetadata();
         }
         ComposeRequested?.Invoke(view);
     }

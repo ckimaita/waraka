@@ -23,3 +23,5 @@ The owner selected controlled Radicale and Nextcloud servers for the first inter
 ## Execution evidence (2026-10-30)
 
 A standalone WebDAVClient 3.3.0 spike passes candidate PROPFIND and CalDAV/CardDAV CRUD/ETag/update/deletion sync-token requests against Radicale 3.9.0 locally. Nextcloud 33.0.10 CI is authored but not yet executed. Manual fixture homes do not prove production discovery; App.Dav remains unimplemented. See ADR 0014.
+
+Nextcloud 33.0.10 passed both DAV protocol profiles in validation-branch run 41129610399. The local Windows Radicale run also passes, while the Linux runner requires a connection-close fix/diagnostics. These results meet the two-implementation CRUD/precondition/delta subgate; discovery and production provider acceptance remain open.
