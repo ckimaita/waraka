@@ -20,6 +20,26 @@ public partial class ComposeView : UserControl
         Commands.Register(new("help.show", "CommandHelp", "main"));
         Commands.Bind("commands.show", () => { if (TopLevel.GetTopLevel(this) is Window owner) CommandPalette.Show(owner, Commands, Keymap); return Task.CompletedTask; });
         Commands.Bind("help.show", () => Commands.ExecuteAsync("commands.show"));
+        AttachedToVisualTree += async (_, _) => { if (DataContext is ComposeViewModel vm) await vm.LoadSignatureAsync(); };
+        Commands.Register(new("compose.signature.save", "ComposeSaveSignature", "compose"));
+        Commands.Register(new("compose.signature.insert", "ComposeInsertSignature", "compose"));
+        Commands.Bind("compose.signature.save", () => DataContext is ComposeViewModel vm ? vm.SaveSignatureAsync() : Task.CompletedTask);
+        Commands.Bind("compose.signature.insert", () => DataContext is ComposeViewModel vm ? vm.InsertSignatureAsync() : Task.CompletedTask);
+        Commands.Register(new("compose.recipient.apply", "ComposeApplyRecipient", "compose"));
+        Commands.Bind("compose.recipient.apply", () => DataContext is ComposeViewModel vm ? vm.ApplyRecipientAsync() : Task.CompletedTask);
+        Commands.Register(new("compose.attach", "ComposeAttach", "compose"));
+        Commands.Register(new("compose.attachment.remove", "ComposeRemoveAttachment", "compose"));
+        Commands.Bind("compose.attachment.remove", () => DataContext is ComposeViewModel vm ? vm.RemoveAttachmentAsync() : Task.CompletedTask);
+        Commands.Bind("compose.attach", async () =>
+        {
+            if (DataContext is not ComposeViewModel vm || !vm.IsEditingEnabled || TopLevel.GetTopLevel(this) is not { } top) return;
+            var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions { Title = Localization.ResourceLocalizationService.Shared.GetString("ComposeAttach"), AllowMultiple = true });
+            foreach (var file in files)
+            {
+                using (file)
+                await using (var stream = await file.OpenReadAsync()) await vm.AddAttachmentAsync(file.Name, stream);
+            }
+        });
         Commands.Register(new("compose.send", "ComposeSend", "compose"));
         Commands.Register(new("compose.undo", "ComposeUndo", "compose"));
         Commands.Register(new("compose.draft.save", "SaveDraft", "compose"));
@@ -53,6 +73,10 @@ public partial class ComposeView : UserControl
         confirm.Click += (_, _) => dialog.Close(true); cancel.Click += (_, _) => dialog.Close(false);
         return await dialog.ShowDialog<bool>(owner);
     }
+    private async void OnRecipientClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.recipient.apply");
+    private async void OnSignatureClicked(object? sender, RoutedEventArgs e) { if ((sender as Button)?.Tag is string id) await Commands.ExecuteAsync(id); }
+    private async void OnAttachClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.attach");
+    private async void OnRemoveAttachmentClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.attachment.remove");
     private async void OnDraftClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.draft.save");
     private async void OnDiscardClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.discard");
     private async void OnUndoClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.undo");

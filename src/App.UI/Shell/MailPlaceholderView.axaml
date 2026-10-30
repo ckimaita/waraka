@@ -31,7 +31,7 @@
 		  </DataTemplate>
 		</ListBox.ItemTemplate>
 	  </ListBox>
-		<Button DockPanel.Dock="Bottom" Content="{loc:Loc LoadMore}" Click="OnLoadMoreClicked" Margin="0,8,0,0" />
+
 	</DockPanel>
 
 	<!-- Column 1: Messages Index -->
@@ -43,12 +43,25 @@
 				   PlaceholderText="{loc:Loc SearchMessages}"
 				   AutomationProperties.Name="{loc:Loc SearchMessages}"
 				   Margin="0,16,0,8" />
+          <Expander Header="{loc:Loc MailFilters}" AutomationProperties.Name="{loc:Loc MailFilters}">
+            <StackPanel Spacing="4">
+              <ComboBox ItemsSource="{Binding SortLabels}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailSort}" />
+              <CheckBox Content="{loc:Loc MailUnreadFirst}" IsChecked="{Binding UnreadFirst, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailUnreadFirst}" />
+              <CheckBox Content="{loc:Loc MailHasAttachment}" IsChecked="{Binding HasAttachmentFilter, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailHasAttachment}" />
+              <TextBox Text="{Binding SenderFilter, Mode=TwoWay}" PlaceholderText="{loc:Loc MailSenderFilter}" AutomationProperties.Name="{loc:Loc MailSenderFilter}" />
+              <TextBox Text="{Binding FromDateFilter, Mode=TwoWay}" PlaceholderText="{loc:Loc MailFromDate}" AutomationProperties.Name="{loc:Loc MailFromDate}" />
+              <TextBox Text="{Binding ThroughDateFilter, Mode=TwoWay}" PlaceholderText="{loc:Loc MailThroughDate}" AutomationProperties.Name="{loc:Loc MailThroughDate}" />
+              <Button Content="{loc:Loc MailApplyFilters}" Tag="mail.filters.apply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailApplyFilters}" />
+              <TextBlock Text="{Binding FilterStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Expander>
 		</StackPanel>
 		<TextBlock DockPanel.Dock="Top"
 				   Text="{loc:Loc NoMessagesIndexed}"
 				   IsVisible="{Binding !Messages.Count}"
 				   Foreground="{DynamicResource TextMutedBrush}"
 				   Margin="0,16,0,0" />
+        <Button DockPanel.Dock="Bottom" Content="{loc:Loc LoadMore}" Click="OnLoadMoreClicked" AutomationProperties.Name="{loc:Loc LoadMore}" Margin="0,8,0,0" />
 		<ListBox ItemsSource="{Binding Messages}" SelectionMode="Multiple" SelectionChanged="OnMessagesSelected"
 				 SelectedItem="{Binding SelectedMessage}"
 				 AutomationProperties.Name="{loc:Loc MessageList}"

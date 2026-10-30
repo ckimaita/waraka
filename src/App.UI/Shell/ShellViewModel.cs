@@ -19,10 +19,10 @@ public sealed class ShellViewModel : INotifyPropertyChanged
     public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, AttachmentsPlaceholderView attachmentsView, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Storage.StorageView storageView, Accounts.AccountSetupViewModel? setup = null)
     {
         this.localization = localization;
+        ReadMail = readMailViewModel;
         this.storageView = storageView;
         if (setup is not null) setup.AccountChanged += () => readMailViewModel.ReloadAccountAsync();
-        localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); };
-        ReadMail = readMailViewModel;
+        localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); ReadMail.RefreshCulture(); };
         ReadMail.PropertyChanged += OnReadMailPropertyChanged;
         mailView.DataContext = readMailViewModel;
         ActiveView = mailView;
@@ -45,6 +45,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         commands.Bind("mail.next", () => { ReadMail.MoveSelection(1); return Task.CompletedTask; });
         commands.Bind("mail.previous", () => { ReadMail.MoveSelection(-1); return Task.CompletedTask; });
         commands.Bind("mail.back", () => { ReadMail.SelectedMessage = null; return Task.CompletedTask; });
+        commands.Bind("mail.filters.apply", () => ReadMail.ApplyFiltersAsync());
         commands.Bind("mail.refresh", () => ReadMail.LoadFoldersAsync());
         commands.Bind("mail.more", () => ReadMail.LoadMoreAsync());
         commands.Bind("mail.view.text", () => { ReadMail.ShowPlainText = !ReadMail.ShowPlainText; return Task.CompletedTask; });

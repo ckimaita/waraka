@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<SqliteDatabase>();
         services.AddSingleton<SqliteWriteQueue>();
         services.AddSingleton<AccountRepository>();
+        services.AddSingleton<App.Core.Mail.IRecipientSuggestions, RecipientSuggestions>();
         services.AddSingleton<MessageRepository>();
         services.AddSingleton<MailFolderRepository>();
         services.AddSingleton<MailReadRepository>();

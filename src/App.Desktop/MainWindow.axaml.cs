@@ -45,10 +45,10 @@ public partial class MainWindow : Window
                     if (!update.JobKey.StartsWith("account:", StringComparison.Ordinal)) continue;
                     if (update.AccountId != activeAccount.AccountId) continue;
                     viewModel.UpdateSyncStatus(update.Stage);
-                    if (update.Stage == "completed")
+                    if (update.Stage is "completed" or "folders")
                     {
                         await viewModel.ReadMail.LoadFoldersAsync(lifetime.Token);
-                        if (viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token);
+                        if (update.Stage == "completed" && viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token);
                     }
                 }
             }

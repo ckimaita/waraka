@@ -100,10 +100,14 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
         var account = await accounts.GetByIdAsync(job.AccountId, token) ?? throw new ProviderException(ProviderErrorKind.Local, "Account unavailable.");
         var policy = AccountConfigSerializer.DeserializeSyncPolicy(account.SyncPolicyJson) ?? new AccountSyncPolicy();
         var folderPolicies = await folders.GetPoliciesAsync(job.AccountId, token);
-        foreach (var remote in await provider.ListFoldersAsync(token))
+        var available = (await provider.ListFoldersAsync(token)).Where(f => f.IsSelectable && (job.CollectionKey is null || job.CollectionKey == f.Id)).ToArray();
+        var localIds = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var remote in available)
+            localIds[remote.Id] = await folders.UpsertAsync(job.AccountId, remote.Id, remote.Role, null, null, null, null, token);
+        await PublishAsync(job, "folders", token);
+        foreach (var remote in available)
         {
-            if (!remote.IsSelectable || job.CollectionKey is not null && job.CollectionKey != remote.Id) continue;
-            var local = await folders.UpsertAsync(job.AccountId, remote.Id, remote.Role, null, null, null, null, token);
+            var local = localIds[remote.Id];
             var folderPolicy = folderPolicies.FirstOrDefault(f => f.Id == local);
             var mode = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.MirrorMode : folderPolicy.Mode;
             var days = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.WindowDays : folderPolicy.WindowDays;

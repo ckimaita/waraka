@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/App.DavSpike/App.DavSpike.csproj" />
+    <Project Path="spikes/App.PerformanceSpike/App.PerformanceSpike.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/App.Calendar/App.Calendar.csproj" />
     <Project Path="src/App.Core/App.Core.csproj" />

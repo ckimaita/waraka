@@ -37,6 +37,42 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     private T Get<T>() where T : notnull => services.GetRequiredService<T>();
 
     [Fact]
+    public async Task FolderHeadersOverrideIndexesOverFiveHundredOldMessagesWithoutFetchingBodies()
+    {
+        var provider = new Provider(); var path = "Projects/Nested";
+        var folderId = await Get<MailFolderRepository>().UpsertAsync(accountId, path, "sent", null, null, null, null);
+        var all = Enumerable.Range(1, 501).Select(i => new MessageHeader(ImapMessageIdentity.Create(path, 42, (uint)(502 - i)), null, "old sent", "sender@example.test", clock.Now.Minus(Duration.FromDays(200)), 100, new HashSet<string>())).ToArray();
+        await Get<SyncStateRepository>().UpsertAsync(accountId, path, cursor: all[99].Id);
+        await Get<MailFolderRepository>().SavePolicyAsync(accountId, new(folderId, path, "headers", 90));
+        provider.Pages = new();
+        for (var offset = 0; offset < all.Length; offset += 100) provider.Pages[offset == 0 ? "start" : all[offset - 1].Id] = all.Skip(offset).Take(100).ToArray();
+        await Handler(new Factory(provider), new()).ExecuteAsync(new("account:headers", accountId, SyncJobKind.Account), CancellationToken.None);
+        Assert.Equal(500, (await Get<MessageRepository>().GetByFolderAsync(folderId, 500)).Count);
+        Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folderId, 50, offset: 500));
+        Assert.Equal(0, provider.BodyFetches);
+    }
+
+    [Fact]
+    public async Task ComposeAttachmentBytesSurviveDraftReopenAndOutboxMime()
+    {
+        var composer = new ComposeService(Get<OutboxRepository>(), Get<AccountRepository>(), clock, Get<DraftRepository>());
+        var draft = new ComposeDraft(accountId, "to@example.test", "", "", "attachment fixture", "body",
+            [new("report.txt", "text/plain", [1, 2, 3])]);
+        await composer.SaveDraftAsync("attachment-draft", draft);
+        var restored = Assert.Single(await composer.ListDraftsAsync(accountId));
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(restored.Draft.Attachments!).Content);
+        await composer.SaveToOutboxAsync(restored.Draft);
+        var queued = Assert.Single(await Get<OutboxRepository>().GetPendingAsync(long.MaxValue));
+        using var message = MimeMessage.Load(new MemoryStream(queued.RawMime!));
+        var attachment = Assert.IsAssignableFrom<MimePart>(Assert.Single(message.Attachments));
+        Assert.Equal("report.txt", attachment.FileName);
+        using var decoded = new MemoryStream(); await attachment.Content!.DecodeToAsync(decoded);
+        Assert.Equal(new byte[] { 1, 2, 3 }, decoded.ToArray());
+        await Assert.ThrowsAsync<ArgumentException>(() => composer.SaveToOutboxAsync(draft with { Attachments = [new("../unsafe", "text/plain", [])] }));
+        await Assert.ThrowsAsync<ArgumentException>(() => composer.SaveToOutboxAsync(draft with { Attachments = Enumerable.Range(0, 21).Select(i => new ComposeAttachment("file.txt", "text/plain", [])).ToArray() }));
+    }
+
+    [Fact]
     public async Task SyncPersistsNestedFolderIdentityAndIsIdempotentAndBodyFetchUsesStoredServerIdentity()
     {
         var provider = new Provider(); var factory = new Factory(provider); var progress = new SyncProgressStream();

@@ -28,15 +28,22 @@ public partial class MessageHtmlView : UserControl
 
     private NativeWebView? webView;
     public event Action<bool>? RenderingCompleted;
-    private bool navigatingDocument;
+    public event Action<string>? ProbeDiagnostic;
+    private bool loadingDocument;
+    private readonly Avalonia.Threading.DispatcherTimer timeout = new() { Interval = TimeSpan.FromSeconds(12) };
 
     public MessageHtmlView()
     {
         InitializeComponent();
-        AttachedToVisualTree += (_, _) => InitializeWebView();
-        DetachedFromVisualTree += (_, _) => { if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
+        timeout.Tick += (_, _) => { timeout.Stop(); SetCurrentValue(ForcePlainTextProperty, true); RenderingCompleted?.Invoke(false); };
+        AttachedToVisualTree += (_, _) => Navigate(Html);
+        DetachedFromVisualTree += (_, _) => { timeout.Stop(); if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
         PropertyChanged += (_, args) =>
         {
+            if (args.Property == PlainTextProperty && !string.IsNullOrWhiteSpace(Html))
+            {
+                ContentText.Text = PlainText ?? StripMarkup(Html); return;
+            }
             if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property == ForcePlainTextProperty)
             {
                 Navigate(Html);
@@ -64,14 +71,28 @@ public partial class MessageHtmlView : UserControl
             };
             webView.NavigationStarted += async (_, args) =>
             {
-                if (navigatingDocument && args.Request?.Scheme == "about") return;
+                var hosted = global::App.Core.Mail.MessageNavigationPolicy.IsHostedDocument(args.Request, loadingDocument);
+                ProbeDiagnostic?.Invoke("Navigation scheme: " + (args.Request?.Scheme ?? "none") + "; pending=" + loadingDocument + "; hosted=" + hosted);
+                if (hosted) { args.Cancel = false; return; }
                 args.Cancel = true;
                 await ConfirmLinkAsync(args.Request);
             };
             webView.NewWindowRequested += async (_, args) => { args.Handled = true; await ConfirmLinkAsync(args.Request); };
-            webView.AdapterCreated += (_, _) => Navigate(Html);
-            webView.NavigationCompleted += (_, args) => { navigatingDocument = false; PlainHost.IsVisible = ForcePlainText || !args.IsSuccess; RenderingCompleted?.Invoke(args.IsSuccess); };
+            // NativeWebView replays its cached NavigateToString when the adapter is created.
+            // Navigating again here cancels that load and reports a misleading failure.
+            webView.NavigationCompleted += (_, args) =>
+            {
+                ProbeDiagnostic?.Invoke(args.IsSuccess ? "Navigation succeeded" : "Navigation failed");
+                // A replaced navigation also completes unsuccessfully. Let the bounded watchdog
+                // handle a persistent failure instead of aborting a newer in-flight document.
+                if (!args.IsSuccess) return;
+                timeout.Stop();
+                loadingDocument = false;
+                PlainHost.IsVisible = ForcePlainText;
+                RenderingCompleted?.Invoke(true);
+            };
             RenderHost.Children.Add(webView);
+            timeout.Start();
             Navigate(Html);
         }
         catch { if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; }
@@ -80,15 +101,25 @@ public partial class MessageHtmlView : UserControl
     private void Navigate(string? html)
     {
         ContentText.Text = PlainText ?? (string.IsNullOrWhiteSpace(html) ? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent") : StripMarkup(html));
-        if (webView is null) return;
-        webView.IsVisible = !ForcePlainText;
-        if (ForcePlainText) { PlainHost.IsVisible = true; return; }
+        if (ForcePlainText || string.IsNullOrWhiteSpace(html))
+        {
+            timeout.Stop();
+            if (webView is not null) RenderHost.Children.Remove(webView);
+            webView = null; PlainHost.IsVisible = true; return;
+        }
+        if (webView is null)
+        {
+            if (TopLevel.GetTopLevel(this) is not null) InitializeWebView();
+            return;
+        }
+        webView.IsVisible = true;
         try
         {
             // The host adds an independent policy before any provided document markup.
             var policy = "default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; style-src 'none'; img-src " + (AllowRemoteContent ? "data: https: http:" : "data:") + ";";
             var document = "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"" + policy + "\"><meta name=\"referrer\" content=\"no-referrer\">" + (html ?? System.Net.WebUtility.HtmlEncode(ContentText.Text));
-            navigatingDocument = true;
+            loadingDocument = true;
+            timeout.Stop(); timeout.Start();
             webView.NavigateToString(document, new Uri("about:blank"));
             PlainHost.IsVisible = false;
         }
@@ -97,7 +128,7 @@ public partial class MessageHtmlView : UserControl
 
     private async Task ConfirmLinkAsync(Uri? target)
     {
-        if (target is null || target.Scheme is not ("http" or "https" or "mailto") || TopLevel.GetTopLevel(this) is not Window owner) return;
+        if (target is null || !target.IsAbsoluteUri || target.Scheme is not ("http" or "https" or "mailto") || TopLevel.GetTopLevel(this) is not Window owner) return;
         var strings = Localization.ResourceLocalizationService.Shared;
         var dialog = new Window { Title = strings.GetString("OpenExternalLink"), FlowDirection = owner.FlowDirection, Width = 560, Height = 220 };
         var open = new Button { Content = strings.GetString("OpenExternalLink") };

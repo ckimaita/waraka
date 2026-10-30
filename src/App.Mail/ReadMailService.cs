@@ -40,7 +40,7 @@ public sealed class ReadMailService(
         if (account is null || !(await folders.GetForAccountAsync(account.Value, cancellationToken)).Any(f => f.Id == id)) return [];
         var offset = 0;
         if (request.Cursor is not null && (!int.TryParse(request.Cursor, out offset) || offset < 0)) throw new ArgumentException();
-        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken, offset)).Select(Project).ToArray();
+        return (await messages.QueryFolderAsync(id, request.Query ?? new(), request.Limit, offset, cancellationToken)).Select(Project).ToArray();
     }, cancellationToken);
 
     public Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default) => Task.Run(async () =>

@@ -52,7 +52,17 @@ public sealed class ComposeService(OutboxRepository outbox, AccountRepository ac
         catch (ParseException) { throw new ArgumentException("ComposeInvalidRecipient"); }
         if (sending && !message.To.Mailboxes.Any() && !message.Cc.Mailboxes.Any() && !message.Bcc.Mailboxes.Any()) throw new ArgumentException("ComposeRecipientRequired");
         message.Subject = draft.Subject;
-        message.Body = new TextPart("plain") { Text = draft.Body };
+        var builder = new BodyBuilder { TextBody = draft.Body };
+        long attachmentBytes = 0;
+        foreach (var attachment in draft.Attachments ?? [])
+        {
+            attachmentBytes += attachment.Content.LongLength;
+            if (attachmentBytes > 25 * 1024 * 1024 || (draft.Attachments?.Count ?? 0) > 20) throw new ArgumentException("ComposeAttachmentsTooLarge");
+            if (string.IsNullOrWhiteSpace(attachment.FileName) || attachment.FileName.Any(c => char.IsControl(c) || c is '/' or '\\')) throw new ArgumentException("ComposeAttachmentInvalid");
+            if (!ContentType.TryParse(attachment.ContentType, out var type)) type = new ContentType("application", "octet-stream");
+            builder.Attachments.Add(attachment.FileName, attachment.Content, type);
+        }
+        message.Body = builder.ToMessageBody();
         message.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId();
         message.Date = clock.GetCurrentInstant().ToDateTimeOffset();
         var options = FormatOptions.Default.Clone();

@@ -24,6 +24,34 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     private int loadVersion, bodyVersion, foldersVersion;
     private readonly HashSet<string> remoteImageSenders = new(StringComparer.OrdinalIgnoreCase);
 
+    public int SortIndex { get; set; }
+    public bool UnreadFirst { get; set; }
+    public bool HasAttachmentFilter { get; set; }
+    public string SenderFilter { get; set; } = "";
+    public string FromDateFilter { get; set; } = "";
+    public string ThroughDateFilter { get; set; } = "";
+    public string FilterStatus { get; private set; } = "";
+    private MailQuery appliedQuery = new();
+    public IReadOnlyList<string> SortLabels => new[] { "MailSortDate", "MailSortSender", "MailSortSubject", "MailSortSize" }.Select(Localization.ResourceLocalizationService.Shared.GetString).ToArray();
+    public void RefreshCulture() => OnPropertyChanged(nameof(SortLabels));
+    public async Task ApplyFiltersAsync()
+    {
+        var start = ParseFilterDate(FromDateFilter); var end = ParseFilterDate(ThroughDateFilter);
+        if (start.Invalid || end.Invalid || start.Value is { } from && end.Value is { } through && from > through)
+        {
+            FilterStatus = Localization.ResourceLocalizationService.Shared.GetString("MailInvalidDates"); OnPropertyChanged(nameof(FilterStatus)); return;
+        }
+        appliedQuery = new(SearchQuery, SenderFilter, start.Value, end.Value?.Plus(Duration.FromDays(1)), HasAttachmentFilter, Enum.IsDefined(typeof(MailSort), SortIndex) ? (MailSort)SortIndex : MailSort.Date, UnreadFirst);
+        FilterStatus = ""; OnPropertyChanged(nameof(FilterStatus));
+        if (SelectedFolder is { } folder) await LoadAsync(folder.Id);
+    }
+    private static (Instant? Value, bool Invalid) ParseFilterDate(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return (null, false);
+        var parsed = NodaTime.Text.LocalDatePattern.Iso.Parse(value);
+        return parsed.Success && parsed.Value.Year < 9999 ? (parsed.Value.AtMidnight().InUtc().ToInstant(), false) : (null, true);
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public ReadMailState State { get; private set; } = new(ReadMailStatus.Idle);
@@ -66,13 +94,13 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 
     public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
     {
-        if (loadingMore || SelectedFolder is null || Messages.Count == 0 || !string.IsNullOrWhiteSpace(SearchQuery)) return;
+        if (loadingMore || SelectedFolder is null || Messages.Count == 0) return;
         var folderId = SelectedFolder.Id; var version = loadVersion;
         loadingMore = true;
         try
         {
             var additional = await mailService.LoadWindowAsync(
-                new MailWindowRequest(folderId, 50, loadedFolderRows.ToString(System.Globalization.CultureInfo.InvariantCulture)), cancellationToken);
+                new MailWindowRequest(folderId, 50, loadedFolderRows.ToString(System.Globalization.CultureInfo.InvariantCulture), appliedQuery), cancellationToken);
             if (version != loadVersion) return;
             loadedFolderRows += additional.Count;
             if (additional.Count > 0)
@@ -151,6 +179,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public Instant LastUpdated { get; private set; }
     public async Task ReloadAccountAsync()
     {
+        appliedQuery = appliedQuery with { Text = null };
         loadVersion++; bodyVersion++; foldersVersion++; SelectedIds = []; searchQuery = ""; OnPropertyChanged(nameof(SearchQuery));
         SelectedFolder = null; SelectedMessage = null; SelectedMessageBody = null; Messages = []; Folders = [];
         await LoadFoldersAsync();
@@ -184,7 +213,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 
         try
         {
-            var loaded = await mailService.LoadWindowAsync(new MailWindowRequest(folderId), cancellationToken);
+            var loaded = await mailService.LoadWindowAsync(new MailWindowRequest(folderId, Query: appliedQuery), cancellationToken);
             if (version != loadVersion) return;
             Messages = loaded; loadedFolderRows = loaded.Count; SelectedIds = [];
             selectedIndex = Messages.Count > 0 ? 0 : -1;
@@ -227,6 +256,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     {
         if (string.IsNullOrWhiteSpace(query))
         {
+            appliedQuery = appliedQuery with { Text = null };
             if (SelectedFolder is not null)
             {
                 await LoadAsync(SelectedFolder.Id, cancellationToken);
@@ -240,7 +270,11 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 
         try
         {
-            var loaded = await mailService.SearchAsync(query, 100, cancellationToken);
+            appliedQuery = appliedQuery with { Text = query };
+            var loaded = SelectedFolder is { } folder
+                ? await mailService.LoadWindowAsync(new(folder.Id, 100, Query: appliedQuery), cancellationToken)
+                : await mailService.SearchAsync(query, 100, cancellationToken);
+            loadedFolderRows = loaded.Count;
             if (version != loadVersion) return;
             Messages = loaded; SelectedIds = [];
             selectedIndex = Messages.Count > 0 ? 0 : -1;

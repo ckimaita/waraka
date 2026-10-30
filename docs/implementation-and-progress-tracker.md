@@ -16,7 +16,7 @@ SQLite owns durable intent; BusyBee executes jobs. Providers use opaque server i
 
 | Step | Delivered | Still required |
 |---|---|---|
-| 1. Run three-OS validation | `[~]` Release matrix expanded with native secret checks, isolated Linux Secret Service/no-service cases, TRX artifacts and production-schema benchmark output | Publish/run this checkout's workflow and inspect Windows/macOS/Linux results. It has not run from this workspace. |
+| 1. Run three-OS validation | `[~]` Release matrix expanded with native secret checks, isolated Linux Secret Service/no-service cases, TRX artifacts and production-schema benchmark output | Baseline commit b6c6535 passed Windows/macOS/Linux and secret-scanning CI; new changes require a new run. Native HTML acceptance is separate. |
 | 2. Close native rendering/secrets spikes | `[~]` Windows native secret round trips, update/delete/migration evidence; existing native adapters; explicit account-free local rendering probe; first-run/Attachments Windows UI inspection | Native WebView/newsletter/security corpus and macOS/Linux native execution. The user stopped desktop inspection before the renderer probe was assessed. S1/S3 remain open. |
 | 3. Build account setup/selection | `[~]` Email-first provider autoconfig/ISPDB/MX discovery, editable review, manual fallback, IMAP/SMTP tests, native-secret persistence, remembered active account and account/folder mirror policies. Gmail browser PKCE/state, renewable grant storage/refresh and reconnect implemented | Registered Google client/verification and real-provider acceptance; other consumer OAuth registrations/providers; M365 Graph flow. No invented client credentials are shipped. |
 | 4. Validate a mail vertical slice | `[~]` Actual MailKit clients tested over isolated TLS IMAP/SMTP sockets: hierarchy, empty folders, UIDVALIDITY conflict, authentication rejection, bounded MIME-part decode, SMTP Bcc envelope, rejection and uncertain delivery. Durable read/flag/move/Trash/Junk/archive commands and bulk validation implemented | Production-server/Drafts interoperability and IDLE/QRESYNC optimization. The owner chose controlled local tests for now; no live mailbox was contacted. |
@@ -40,7 +40,7 @@ These steps have concrete implementations and local evidence; the table delibera
 
 ## Validation evidence and limits
 
-The audit baseline was 39 tests; remediation reached 70. The clean Windows Release build reports **zero warnings/errors**. The final suite passes **132 tests**, with **zero failures and one intentional Linux-only skip** (Core 1, Data 8, Sync 4, Integration 81 passed/1 skipped, UI 38). The unavailable-Linux-service test runs in its dedicated CI environment; it is not a Windows capability claim.
+The audit baseline was 39 tests; remediation reached 70. Before analyzer onboarding, the Windows Release build reported **zero warnings/errors** and the suite passed **132 tests**, with **zero failures and one intentional Linux-only skip** (Core 1, Data 8, Sync 4, Integration 81 passed/1 skipped, UI 38). The unavailable-Linux-service test runs in its dedicated CI environment; it is not a Windows capability claim. Analyzer onboarding later reached 133 passing tests and intentionally exposes existing non-security warnings. Current execution evidence is in [remaining-work execution](remaining-work-execution-2026-10-30.md).
 
 Evidence includes `AccountDiscoveryTests`, `AccountSetupTests`, `GoogleMailAuthorizationTests`, `LoopbackMailServerTests`, `MailFeaturePersistenceTests`, `MailFeatureMigrationTests`, `ImageThumbnailTests`, `KeymapAndAttachmentTests`, `MessageNavigationTests`, `RenderedShellTests` and the retained audit regressions. A preceding 130-test run wrote local TRX output to ignored `TestResults/`; final verification of queue isolation and out-of-page navigation used a separate temporary artifacts directory without interacting with the open desktop probe.
 
@@ -52,14 +52,14 @@ Evidence includes `AccountDiscoveryTests`, `AccountSetupTests`, `GoogleMailAutho
 
 ## Ordered remaining work
 
-1. Run the authored three-OS workflow; complete native S1/S3 checks, including Linux without Secret Service. Assess the explicit renderer probe and the representative newsletter/security corpus.
+1. Baseline three-OS and secret-scanning CI passed for b6c6535. Run each new change through CI; complete native Windows S1/S3 acceptance and the representative newsletter/security corpus. macOS/Linux HTML and S/MIME acceptance gate their later releases.
 2. Supply/verify the Google Desktop client for controlled Gmail interoperability. Validate refresh/reconnect, other consumer OAuth providers and account-error UX. M365 remains reserved for Graph.
 3. Validate Drafts and real-server corner cases when a disposable mailbox/server is available; add IDLE/QRESYNC without weakening durable polling fallback.
-4. Complete Mail list sorting/advanced filters, recipient metadata for older cached replies, remaining state templates, focus/keymap/screen-reader coverage and launch-language sign-off.
-5. Complete M2 compose attachments, contact autocomplete, signatures and S/MIME only after certificate/key-storage spike evidence.
+4. Sorting/advanced filters are implemented with paging tests; finish recipient metadata for older cached replies, remaining state templates, focus/keymap/screen-reader coverage and launch-language sign-off.
+5. Compose attachments, account-owned local recipient suggestions and explicit per-account signatures are implemented. Windows native certificate key use is demonstrated; finish production S/MIME import/management, compose/read/trust integration and broader recipient UX.
 6. Finish M3 preview/native/large-data acceptance, then proceed to Calendar/Invites and DAV/Contacts; Graph follows the approved roadmap.
    PDF backend selection is OPEN under T-25/S7. PdfLibCore is a candidate for a bounded rendering spike only; no PDF library or viewer is installed. The [library evaluation](library-evaluation-2026-10-30.md) excludes OutSystems/WebView and AvaloniaCalendarView from the active plan and retains the existing native WebView and iCal.NET/NodaTime choices.
-7. Measure whole-app cold start, virtualized scrolling and memory with concurrent sync and realistic attachment-heavy 100k stores.
+7. Native synthetic-store startup/memory measurements now exist; startup misses the two-second target. Profile startup, then measure virtualized scrolling, concurrent sync and realistic cached attachment-byte workloads.
 
 ## Decisions and maintenance
 
@@ -74,3 +74,7 @@ A feature is complete only when requirement IDs, meaningful tests/actual Headles
 Quality/security tooling (ADR 0013): shared SDK/Sonar analyzer and NuGet Audit policy, whitespace verification, Gitleaks CLI history/worktree scans, a local PowerShell entry point and weekly/push/PR CI are authored. Existing quality warnings remain visible; security/nullable findings and high/critical advisories gate checks. See [policy and limitations](code-quality-and-security.md). Remote CI execution remains unverified.
 
 Windows 11 x64 ships first, using the development PC as the initial performance reference; macOS and Linux follow with their own native validation. Launch languages are English, Spanish, French and Swahili; S/MIME starts with imported software certificates. S2 first tests controlled Radicale and Nextcloud servers. Embedded PDF preview/S7 is post-launch; safe explicit external opening covers PDFs initially. These choices narrow release gates but do not close unexecuted spike tests or complete translations.
+
+## Active execution of items 1–7
+
+See [execution evidence](remaining-work-execution-2026-10-30.md), [ADR 0014](adr/0014-mail-completion-and-validation.md) and the [translation guide](translation-guide.md). These are partial completions, not a claim that the seven-item list or M2–M6 is finished. Google registration is unavailable and the owner reconfirmed controlled tests only. Translation reviewer assignment remains outstanding.

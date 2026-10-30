@@ -6,7 +6,10 @@ public sealed record ComposeDraft(
     string Cc,
     string Bcc,
     string Subject,
-    string Body);
+    string Body,
+    IReadOnlyList<ComposeAttachment>? Attachments = null);
+
+public sealed record ComposeAttachment(string FileName, string ContentType, byte[] Content);
 
 public sealed record LocalComposeDraft(string Id, ComposeDraft Draft);
 
