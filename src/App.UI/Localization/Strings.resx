@@ -214,4 +214,28 @@
   <data name="RendererProbeWaiting" xml:space="preserve"><value>Waiting for the native HTML engine. This fixture has no permitted external resources.</value></data>
   <data name="RendererProbeReady" xml:space="preserve"><value>The native engine reported successful navigation. This smoke check does not certify newsletter layout or security on other platforms.</value></data>
   <data name="RendererProbeFallback" xml:space="preserve"><value>The native engine is unavailable or did not finish. Plain text remains readable.</value></data>
+  <data name="MailFilters" xml:space="preserve"><value>Sort and filters</value></data>
+  <data name="MailSort" xml:space="preserve"><value>Sort messages</value></data>
+  <data name="MailSortDate" xml:space="preserve"><value>Newest first</value></data>
+  <data name="MailSortSender" xml:space="preserve"><value>Sender</value></data>
+  <data name="MailSortSubject" xml:space="preserve"><value>Subject</value></data>
+  <data name="MailSortSize" xml:space="preserve"><value>Largest first</value></data>
+  <data name="MailUnreadFirst" xml:space="preserve"><value>Unread first</value></data>
+  <data name="MailHasAttachment" xml:space="preserve"><value>Has attachments</value></data>
+  <data name="MailSenderFilter" xml:space="preserve"><value>Sender name or address</value></data>
+  <data name="MailFromDate" xml:space="preserve"><value>From date (UTC, YYYY-MM-DD)</value></data>
+  <data name="MailThroughDate" xml:space="preserve"><value>Through date (UTC, YYYY-MM-DD)</value></data>
+  <data name="MailApplyFilters" xml:space="preserve"><value>Apply sort and filters</value></data>
+  <data name="MailInvalidDates" xml:space="preserve"><value>Enter valid UTC dates in YYYY-MM-DD order, with the end on or after the start.</value></data>
+  <data name="ComposeAttach" xml:space="preserve"><value>Attach files</value></data>
+  <data name="ComposeRemoveAttachment" xml:space="preserve"><value>Remove selected attachment</value></data>
+  <data name="ComposeAttachmentsTooLarge" xml:space="preserve"><value>Choose up to 20 attachments with a combined size of 25 MiB or less.</value></data>
+  <data name="ComposeAttachmentInvalid" xml:space="preserve"><value>Choose an attachment with a valid filename.</value></data>
+  <data name="ComposeSignature" xml:space="preserve"><value>Signature for this account</value></data>
+  <data name="ComposeSaveSignature" xml:space="preserve"><value>Save signature</value></data>
+  <data name="ComposeInsertSignature" xml:space="preserve"><value>Insert signature</value></data>
+  <data name="ComposeSignatureSaved" xml:space="preserve"><value>Signature saved for this account.</value></data>
+  <data name="ComposeRecipientSuggestions" xml:space="preserve"><value>Matching contacts and previously seen addresses</value></data>
+  <data name="ComposeApplyRecipient" xml:space="preserve"><value>Use selected recipient</value></data>
+  <data name="ReplyMetadataUnavailable" xml:space="preserve"><value>Original recipient details are not cached. Only the sender was added; check the recipients before sending.</value></data>
 </root>

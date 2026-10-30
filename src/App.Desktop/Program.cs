@@ -29,12 +29,19 @@ namespace App.Desktop;
 
 public static class Program
 {
+    internal static readonly System.Diagnostics.Stopwatch StartupClock;
+    internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, double> StartupStages = new();
+    static Program() => StartupClock = System.Diagnostics.Stopwatch.StartNew();
+    internal static void RecordStartup(string stage) => StartupStages[stage] = StartupClock.Elapsed.TotalMilliseconds;
     [STAThread]
     public static void Main(string[] args)
     {
         var dataIndex = Array.IndexOf(args, "--data-directory");
         var directory = dataIndex >= 0 && dataIndex + 1 < args.Length ? Path.GetFullPath(args[dataIndex + 1]) : null;
+        if (args.Contains("--performance-report") && (directory is null || !File.Exists(Path.Combine(directory, "performance-fixture.txt"))))
+            throw new ArgumentException("Performance measurement requires an explicitly generated synthetic fixture directory.");
         using var host = CreateHost(new AppPaths(directory), args);
+        RecordStartup("HostCreated");
         BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
     }
 
@@ -72,6 +79,8 @@ public static class Program
         builder.Services.AddTransient<ComposeViewModel>();
         builder.Services.AddTransient<ComposeView>(sp => new ComposeView { DataContext = sp.GetRequiredService<ComposeViewModel>(), Keymap = sp.GetRequiredService<KeymapRuntime>() });
         builder.Services.AddSingleton<Func<ComposeView>>(sp => () => sp.GetRequiredService<ComposeView>());
+        builder.Services.AddSingleton<Func<AttachmentsPlaceholderView>>(sp => () => sp.GetRequiredService<AttachmentsPlaceholderView>());
+        builder.Services.AddSingleton<Func<global::App.UI.Storage.StorageView>>(sp => () => sp.GetRequiredService<global::App.UI.Storage.StorageView>());
         builder.Services.AddSingleton<ShellViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddSingleton<MailPlaceholderView>();
@@ -97,6 +106,7 @@ public static class Program
             registry.Register(new("account.policy", "AccountPolicySave", "account")); registry.Register(new("account.folderpolicy", "AccountFolderPolicySave", "account"));
             registry.Register(new("account.signin", "AccountSignIn", "account")); registry.Register(new("account.reconnect", "AccountReconnect", "account"));
             registry.Register(new("att.preview", "AttachmentPreview", "attachments"));
+            registry.Register(new("mail.filters.apply", "MailApplyFilters", "index"));
             registry.Register(new("mail.view.text", "MailTogglePlain", "index"));
             foreach (var action in new[] { "reply", "replyall", "forward" }) registry.Register(new("mail." + action, "Mail" + action, "index"));
             foreach (var action in new[] { ("refresh", "AttachmentApply"), ("view.list", "AttachmentList"), ("view.grid", "AttachmentGrid"), ("view.sender", "AttachmentBySender"), ("next", "AttachmentNextPage"), ("previous", "AttachmentPreviousPage"), ("save", "AttachmentSave"), ("open", "AttachmentOpen"), ("email", "AttachmentGoToEmail") }) registry.Register(new("att." + action.Item1, action.Item2, "attachments"));

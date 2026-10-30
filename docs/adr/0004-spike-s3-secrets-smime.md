@@ -23,3 +23,7 @@ Windows Credential Manager and verified legacy DPAPI migration now have local in
 ## Owner scope decision (2026-10-30)
 
 V1 certificate scope is imported personal `.p12`/`.pfx` software certificates. Smartcards and hardware tokens are deferred beyond v1 (owner decision, ADR 0012). This does not select the private-key storage implementation or close native signing/decryption validation.
+
+## Execution evidence (2026-10-30)
+
+A Windows generated-certificate test now passes native current-user PKCS#12 import, MimeKit signing, cryptographic verification with separate untrusted-chain rejection, encryption and decryption. Only the generated key/certificate is removed; no trusted root is installed. Production certificate management/trust UX remains unimplemented; other-OS key integration remains open. See ADR 0014.

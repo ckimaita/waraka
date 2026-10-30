@@ -26,6 +26,23 @@ namespace App.UI.HeadlessTests;
 public sealed class RenderedShellTests
 {
     [Fact]
+    public async Task RendererProbePlainTextFallbackIsVisibleAndMeasured()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
+        await session.Dispatch(() =>
+        {
+            var window = global::App.Desktop.NativeRenderingProbe.Create(new global::App.Mail.Rendering.SafeMessageRenderer());
+            var view = ((DockPanel)window.Content!).Children.OfType<MessageHtmlView>().Single();
+            view.ForcePlainText = true;
+            window.Show(); Dispatcher.UIThread.RunJobs();
+            var text = view.FindControl<TextBlock>("ContentText")!;
+            Assert.False(string.IsNullOrEmpty(text.Text)); Assert.True(text.IsEffectivelyVisible);
+            Assert.True(text.Bounds.Height > 0, $"Text bounds: {text.Bounds}; view bounds: {view.Bounds}");
+            window.Close(); return Task.FromResult(true);
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task DesktopGraphStartsWithoutAccountsAndRenderedShellNavigatesAndRelocalizes()
     {
         var directory = Path.Combine(Path.GetTempPath(), "waraka-headless-" + Guid.NewGuid().ToString("N"));
@@ -50,8 +67,13 @@ public sealed class RenderedShellTests
                     window.Show(); Dispatcher.UIThread.RunJobs();
                     var view = window.GetVisualDescendants().OfType<ShellView>().Single();
                     var content = view.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content is MailPlaceholderView);
+                    Assert.True(shell.Commands.CanExecute("att.view.grid"));
+                    await shell.Commands.ExecuteAsync("att.view.grid"); Dispatcher.UIThread.RunJobs();
+                    Assert.IsType<AttachmentsPlaceholderView>(content.Content);
                     await shell.Commands.ExecuteAsync("nav.attachments"); Dispatcher.UIThread.RunJobs();
                     Assert.IsType<AttachmentsPlaceholderView>(content.Content);
+                    await shell.Commands.ExecuteAsync("storage.integrity"); Dispatcher.UIThread.RunJobs();
+                    Assert.IsType<global::App.UI.Storage.StorageView>(content.Content);
                     await shell.Commands.ExecuteAsync("nav.mail"); Dispatcher.UIThread.RunJobs();
                     Assert.IsType<MailPlaceholderView>(content.Content);
                     ComposeView? compose = null; shell.ComposeRequested += c => compose = c;
@@ -65,7 +87,10 @@ public sealed class RenderedShellTests
                     Assert.Equal(Avalonia.Media.FlowDirection.RightToLeft, view.FlowDirection);
                     localization.SetCulture(CultureInfo.GetCultureInfo("qps-ploc")); Dispatcher.UIThread.RunJobs();
                     Assert.Contains("[!!", newMessage.Content?.ToString());
-                    window.Width = 640; Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(1024, window.MinWidth); Assert.Equal(768, window.MinHeight);
+                    window.Width = 1024; window.Height = 768; Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(3, ((MailPlaceholderView)content.Content!).FindControl<Grid>("MailPanes")!.ColumnDefinitions.Count);
+                    window.MinWidth = 0; window.Width = 640; Dispatcher.UIThread.RunJobs();
                     var mail = (MailPlaceholderView)content.Content!;
                     Assert.Equal(0, mail.FindControl<Grid>("MailPanes")!.ColumnDefinitions[0].Width.Value);
                     var plain = new MessageHtmlView { PlainText = "plain-only body" };

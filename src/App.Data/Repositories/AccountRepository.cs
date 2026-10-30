@@ -70,6 +70,10 @@ public sealed class AccountRepository(SqliteWriteQueue writeQueue, SqliteConnect
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
+            await using var signature = connection.CreateCommand(); signature.Transaction = transaction;
+            signature.CommandText = "DELETE FROM settings WHERE key=$key";
+            signature.Parameters.AddWithValue("$key", "compose.signature." + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await signature.ExecuteNonQueryAsync(token);
             command.CommandText = "DELETE FROM accounts WHERE id = $id;";
             command.Parameters.AddWithValue("$id", id);
             var affected = await command.ExecuteNonQueryAsync(token);
@@ -81,5 +85,7 @@ public sealed class AccountRepository(SqliteWriteQueue writeQueue, SqliteConnect
         command.CommandText = "UPDATE accounts SET sync_policy_json=$json WHERE id=$id";
         command.Parameters.AddWithValue("$json", App.Core.Accounts.AccountConfigSerializer.SerializeSyncPolicy(policy)); command.Parameters.AddWithValue("$id", id);
         if (await command.ExecuteNonQueryAsync(ct) != 1) throw new ArgumentException();
+        command.Parameters.Clear(); command.CommandText = "UPDATE sync_state SET cursor=NULL,updated_utc=0 WHERE account_id=$account";
+        command.Parameters.AddWithValue("$account", id); await command.ExecuteNonQueryAsync(ct);
     }, token);
 }

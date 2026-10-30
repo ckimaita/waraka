@@ -25,3 +25,7 @@ Retain SQLite FTS5 as the search direction. The result supports proceeding with 
 ## Owner validation scope (2026-10-30)
 
 The owner selected Windows 11 x64 and the development PC as the initial performance reference (ADR 0012). Record CPU, RAM, storage, OS build and test conditions with results. Retain the existing budgets; production-schema evidence does not substitute for cold-start, whole-app memory, scrolling and concurrent-sync measurements.
+
+## Execution evidence (2026-10-30)
+
+Native Windows startup against 100k cached messages/25k remote attachment metadata has now been measured. Repeated fresh-process results are 3.46–3.70 seconds and approximately 169 MB working set; startup misses the two-second target. Scrolling, live concurrent sync and cached attachment-byte workloads remain unmeasured. See remaining-work execution evidence; retain existing budgets.

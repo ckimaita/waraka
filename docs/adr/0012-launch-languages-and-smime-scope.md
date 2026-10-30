@@ -14,6 +14,8 @@ V1 S/MIME supports imported personal software certificates in `.p12`/`.pfx` form
 
 S2 will use controlled Radicale and Nextcloud servers first. Hosted-provider priorities remain open. This selects the interoperability test matrix, not the DAV transport implementation or a completed test result.
 
+For the first Windows release, embedded attachment previews are limited to PNG and JPEG. PDF and all other formats use explicit Save/Open. Additional image codecs require a later decision supported by codec and resource-limit tests. Existing PNG/JPEG decoding still requires bounded-resource and native acceptance checks.
+
 Embedded PDF preview is deferred beyond the first Windows release. PDFs initially use the explicit safe external-open workflow. S7 remains open for later preview adoption; no PDF library is selected.
 
 The supported minimum main-window size for the first Windows release is 1024×768 logical pixels. Smaller responsive layouts are best effort. Validate scaling, keyboard access and core workflows at the supported minimum; existing implementation breakpoints and the 640×480 shell setting do not establish compliance.

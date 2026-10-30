@@ -5,6 +5,25 @@ namespace App.Data;
 
 public sealed class AppPreferences(SqliteConnectionFactory connections, SqliteWriteQueue writes) : IAppPreferences
 {
+    public Task<string?> GetSignatureAsync(long accountId, CancellationToken token = default) => Task.Run(async () =>
+    {
+        await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM settings WHERE key=$key";
+        command.Parameters.AddWithValue("$key", "compose.signature." + accountId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return await command.ExecuteScalarAsync(token) as string;
+    }, token);
+    public Task SetSignatureAsync(long accountId, string signature, CancellationToken token = default)
+    {
+        if (signature.Length > 16384) throw new ArgumentOutOfRangeException(nameof(signature));
+        return writes.ExecuteAsync(async (connection, transaction, ct) =>
+        {
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "INSERT INTO settings(key,value) SELECT $key,$value WHERE EXISTS(SELECT 1 FROM accounts WHERE id=$account) ON CONFLICT(key) DO UPDATE SET value=$value";
+            command.Parameters.AddWithValue("$key", "compose.signature." + accountId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$value", signature); command.Parameters.AddWithValue("$account", accountId);
+            await command.ExecuteNonQueryAsync(ct);
+        }, token);
+    }
     public Task<long?> GetActiveAccountAsync(CancellationToken token = default) => Task.Run<long?>(async () =>
     {
         await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand(); command.CommandText = "SELECT value FROM settings WHERE key='account.active'";

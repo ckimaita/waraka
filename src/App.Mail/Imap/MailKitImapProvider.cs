@@ -29,9 +29,14 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
     {
         await EnsureConnectedAsync(cancellationToken);
         var folders = new List<FolderInfo>();
-        foreach (var folder in await client.GetFoldersAsync(client.PersonalNamespaces[0], cancellationToken: cancellationToken))
+        // LIST below a namespace such as INBOX. can omit the namespace's INBOX root.
+        // IMAP guarantees INBOX independently of namespace enumeration.
+        var discovered = new List<IMailFolder> { client.Inbox };
+        foreach (var personal in client.PersonalNamespaces)
+            discovered.AddRange(await client.GetFoldersAsync(personal, cancellationToken: cancellationToken));
+        foreach (var folder in discovered.DistinctBy(f => f.FullName, StringComparer.Ordinal))
         {
-            folders.Add(new FolderInfo(folder.FullName, folder.Name, folder.Attributes.HasFlag(FolderAttributes.Inbox) ? "inbox" : folder.Attributes.HasFlag(FolderAttributes.Drafts) ? "drafts" : folder.Attributes.HasFlag(FolderAttributes.Sent) ? "sent" : folder.Attributes.HasFlag(FolderAttributes.Trash) ? "trash" : folder.Attributes.HasFlag(FolderAttributes.Archive) ? "archive" : folder.Attributes.HasFlag(FolderAttributes.Junk) ? "junk" : null, !folder.Attributes.HasFlag(FolderAttributes.NoSelect)));
+            folders.Add(new FolderInfo(folder.FullName, folder.Name, folder.FullName.Equals(client.Inbox.FullName, StringComparison.OrdinalIgnoreCase) ? "inbox" : folder.Attributes.HasFlag(FolderAttributes.Drafts) ? "drafts" : folder.Attributes.HasFlag(FolderAttributes.Sent) ? "sent" : folder.Attributes.HasFlag(FolderAttributes.Trash) ? "trash" : folder.Attributes.HasFlag(FolderAttributes.Archive) ? "archive" : folder.Attributes.HasFlag(FolderAttributes.Junk) ? "junk" : null, !folder.Attributes.HasFlag(FolderAttributes.NoSelect)));
         }
         return folders;
     }

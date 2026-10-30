@@ -22,6 +22,7 @@ public sealed class App : Application
     {
         base.OnFrameworkInitializationCompleted();
         if (host is null || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        Program.RecordStartup("FrameworkInitialized");
         var localization = host.Services.GetRequiredService<ILocalizationService>();
         var loading = new Window
         {
@@ -34,11 +35,6 @@ public sealed class App : Application
         desktop.ShutdownRequested += async (_, args) =>
         {
             if (stopped) return;
-            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-smoke"] == "true")
-            {
-                var probe = NativeRenderingProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>());
-                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
-            }
             args.Cancel = true;
             foreach (var compose in desktop.Windows.Select(w => w.Content).OfType<global::App.UI.Compose.ComposeView>())
                 if (compose.DataContext is global::App.UI.Compose.ComposeViewModel vm && !await vm.PrepareCloseAsync()) return;
@@ -51,6 +47,7 @@ public sealed class App : Application
             await Task.Run(async () =>
             {
                 await host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync();
+                Program.RecordStartup("StorageReady");
                 await host.Services.GetRequiredService<global::App.Data.Repositories.OutboxRepository>().RecoverInterruptedAsync();
                 try { await global::App.Platform.Security.LegacySecretMigration.MigrateAsync(host.Services.GetRequiredService<global::App.Platform.Paths.IAppPaths>(), host.Services.GetRequiredService<global::App.Core.Security.ISecretStore>()); }
                 catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or UnauthorizedAccessException or IOException or PlatformNotSupportedException) { /* Cached mail remains usable; authentication is surfaced by sync. */ }
@@ -66,11 +63,21 @@ public sealed class App : Application
                 if (first is not null) host.Services.GetRequiredService<global::App.Core.Accounts.IActiveAccountScope>().Select(first.Id);
                 await host.Services.GetRequiredService<global::App.UI.Commands.KeymapRuntime>().LoadAsync();
                 await host.StartAsync();
+                Program.RecordStartup("HostStarted");
             });
             if (stopped) return;
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-smoke"] == "true")
+            {
+                var probe = NativeRenderingProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"]);
+                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
+            }
             var window = host.Services.GetRequiredService<MainWindow>();
+            Program.RecordStartup("WindowConstructed");
             desktop.MainWindow = window;
             window.Show();
+            Program.RecordStartup("WindowShown");
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["performance-report"] is { } report)
+                DesktopPerformanceProbe.Start(window, host.Services.GetRequiredService<ShellViewModel>(), report, Program.StartupClock);
             if (host.Services.GetRequiredService<global::App.Core.Accounts.IActiveAccountScope>().AccountId is null)
                 host.Services.GetRequiredService<ShellViewModel>().Navigate(ShellDestination.Settings);
             loading.Close();

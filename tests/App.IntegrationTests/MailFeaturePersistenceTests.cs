@@ -28,6 +28,44 @@ public sealed class MailFeaturePersistenceTests : IAsyncLifetime
     }
     public async Task DisposeAsync() { await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
     [Fact]
+    public async Task SuggestionsAndSignaturesStayWithinTheirOwningAccount()
+    {
+        await Get<SqliteWriteQueue>().ExecuteAsync(async (connection, transaction, token) =>
+        {
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "INSERT INTO contacts(id,account_id,display_name) VALUES(1,$account,'Contact'),(2,$other,'Other'),(3,NULL,'Unowned'); INSERT INTO contact_emails(contact_id,addr) VALUES(1,'contact@example.test'),(2,'other@example.test'),(3,'orphan@example.test')";
+            command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$other", other); await command.ExecuteNonQueryAsync(token);
+        });
+        var suggestions = Get<IRecipientSuggestions>();
+        var result = await suggestions.FindAsync(account, "example");
+        Assert.Contains(result, x => x.Address == "contact@example.test");
+        Assert.Contains(result, x => x.Address == "sender@example.test");
+        Assert.DoesNotContain(result, x => x.Address is "other@example.test" or "orphan@example.test");
+        Assert.Empty(await suggestions.FindAsync(account, "' OR 1=1 --"));
+        var preferences = Get<App.Core.Storage.IAppPreferences>();
+        await preferences.SetSignatureAsync(account, "Primary signature"); await preferences.SetSignatureAsync(other, "Other signature");
+        Assert.Equal("Primary signature", await preferences.GetSignatureAsync(account));
+        await Get<AccountRepository>().DeleteAsync(account);
+        Assert.Null(await preferences.GetSignatureAsync(account)); Assert.Equal("Other signature", await preferences.GetSignatureAsync(other));
+    }
+
+    [Fact]
+    public async Task MailQueriesSortBeforePagingAndCombineFtsSenderDateAndAttachmentFilters()
+    {
+        var repository = Get<MessageRepository>();
+        var second = await repository.AddAsync(folder, "Alpha", "z@example.test", null, 2000, 900, 1, true, "none", null);
+        var third = await repository.AddAsync(folder, "Beta", "a@example.test", null, 3000, 800, 0, true, "none", null);
+        var sorted = await repository.QueryFolderAsync(folder, new(Sort: MailSort.Size), 1, 0);
+        Assert.Equal(second, Assert.Single(sorted).Id);
+        Assert.Equal(third, Assert.Single(await repository.QueryFolderAsync(folder, new(Sort: MailSort.Size), 1, 1)).Id);
+        Assert.Equal(third, (await repository.QueryFolderAsync(folder, new(Sort: MailSort.Size, UnreadFirst: true), 10, 0))[0].Id);
+        var result = await repository.QueryFolderAsync(folder, new(Text: "Alpha", Sender: "Z@EXAMPLE", From: Instant.FromUnixTimeMilliseconds(2000), Before: Instant.FromUnixTimeMilliseconds(3000), HasAttachment: true), 10, 0);
+        Assert.Equal(second, Assert.Single(result).Id);
+        Assert.Empty(await repository.QueryFolderAsync(folder, new(Sender: "' OR 1=1 --"), 10, 0));
+        Assert.Empty(await repository.QueryFolderAsync(folder, new(Before: Instant.FromUnixTimeMilliseconds(1000)), 10, 0));
+    }
+
+    [Fact]
     public async Task AttachmentOccurrencesAreIdempotentAndFilenameFiltersAreAccountScoped()
     {
         var repository = Get<AttachmentRepository>();

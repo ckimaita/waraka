@@ -19,3 +19,7 @@ T-20's rendering boundary and `Avalonia.Controls.WebView` candidate are owner-ap
 ## Implementation follow-up (2026-10-29)
 
 The remediation adds a NativeWebView host, independent CSP at renderer/host boundaries, URL confirmation, bounded raster CID images, persisted remote-content controls, and text fallback (ADR 0009). Parser/headless tests do not complete the required three-OS native newsletter corpus/security prototype.
+
+## Execution evidence (2026-10-30)
+
+Native Windows probing exposed and corrected the misplaced probe flag, missing compatibility manifest and hidden text fallback. Readable fallback is natively observed. HTML/newsletter/security acceptance remains open; see ADR 0014.

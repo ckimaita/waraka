@@ -40,7 +40,7 @@ public sealed class ReadMailService(
         if (account is null || !(await folders.GetForAccountAsync(account.Value, cancellationToken)).Any(f => f.Id == id)) return [];
         var offset = 0;
         if (request.Cursor is not null && (!int.TryParse(request.Cursor, out offset) || offset < 0)) throw new ArgumentException();
-        return (await messages.GetByFolderAsync(id, request.Limit, cancellationToken, offset)).Select(Project).ToArray();
+        return (await messages.QueryFolderAsync(id, request.Query ?? new(), request.Limit, offset, cancellationToken)).Select(Project).ToArray();
     }, cancellationToken);
 
     public Task<MailMessageBody> LoadBodyAsync(string messageId, bool allowRemoteContent = false, CancellationToken cancellationToken = default) => Task.Run(async () =>
@@ -74,7 +74,27 @@ public sealed class ReadMailService(
         (m.Flags & 1) != 0 ? new HashSet<string> { "Seen" } : new HashSet<string>(), m.HasAttachments, m.Snippet);
     private static MailReplyContext? ReplyContext(string? value)
     {
-        if (value is null) return null;
-        try { return System.Text.Json.JsonSerializer.Deserialize<MailReplyContext>(value); } catch (System.Text.Json.JsonException) { return null; }
+        if (value is null || value.Length > 65536) return null;
+        try
+        {
+            var context = System.Text.Json.JsonSerializer.Deserialize<MailReplyContext>(value);
+            return context?.ReplyTo is not null && context.To is not null && context.Cc is not null ? context : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Older caches stored RFC headers rather than the current JSON metadata.
+            // Recover only what is actually present, without a network fetch or guessed recipients.
+            try
+            {
+                using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(value));
+                var headers = MimeKit.HeaderList.Load(input);
+                static string[] Addresses(string? text) => text is not null && MimeKit.InternetAddressList.TryParse(text, out var list)
+                    ? list.Mailboxes.Select(a => a.Address).Take(1000).ToArray() : [];
+                var replyTo = Addresses(headers[MimeKit.HeaderId.ReplyTo]); var to = Addresses(headers[MimeKit.HeaderId.To]); var cc = Addresses(headers[MimeKit.HeaderId.Cc]);
+                var id = headers[MimeKit.HeaderId.MessageId] is { } raw ? MimeKit.Utils.MimeUtils.ParseMessageId(raw) : null;
+                return replyTo.Length + to.Length + cc.Length == 0 && id is null ? null : new(replyTo, to, cc, id);
+            }
+            catch (FormatException) { return null; }
+        }
     }
 }

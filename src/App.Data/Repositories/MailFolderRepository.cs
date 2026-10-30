@@ -30,7 +30,7 @@ public sealed class MailFolderRepository(SqliteWriteQueue writeQueue, SqliteConn
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, account_id, server_path, role, uidvalidity, uidnext, highestmodseq, delta_token, (SELECT count(*) FROM messages m WHERE m.folder_id=folders.id AND (m.flags & 1)=0) FROM folders WHERE account_id = $accountId ORDER BY server_path;";
+        command.CommandText = "SELECT id, account_id, server_path, role, uidvalidity, uidnext, highestmodseq, delta_token, (SELECT count(*) FROM messages m WHERE m.folder_id=folders.id AND (m.flags & 1)=0) FROM folders WHERE account_id = $accountId ORDER BY CASE WHEN role='inbox' THEN 0 ELSE 1 END,server_path;";
         command.Parameters.AddWithValue("$accountId", accountId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var folders = new List<MailFolderRecord>();
@@ -51,5 +51,9 @@ public sealed class MailFolderRepository(SqliteWriteQueue writeQueue, SqliteConn
         command.CommandText = "UPDATE folders SET sync_mode=$mode,window_days=$days WHERE id=$id AND account_id=$account";
         command.Parameters.AddWithValue("$mode", policy.Mode); command.Parameters.AddWithValue("$days", policy.WindowDays); command.Parameters.AddWithValue("$id", policy.Id); command.Parameters.AddWithValue("$account", accountId);
         if (await command.ExecuteNonQueryAsync(ct) != 1) throw new ArgumentException();
+        command.Parameters.Clear();
+        command.CommandText = "UPDATE sync_state SET cursor=NULL WHERE account_id=$account AND collection_key=(SELECT server_path FROM folders WHERE id=$id AND account_id=$account); UPDATE sync_state SET updated_utc=0 WHERE account_id=$account AND collection_key='account';";
+        command.Parameters.AddWithValue("$account", accountId); command.Parameters.AddWithValue("$id", policy.Id);
+        await command.ExecuteNonQueryAsync(ct);
     }, token);
 }

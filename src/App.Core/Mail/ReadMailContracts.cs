@@ -48,7 +48,11 @@ public sealed record MailMessageBody(
 
 public sealed record MailAttachment(string Id, string? FileName, string? ContentType, long? Size);
 
-public sealed record MailWindowRequest(string FolderId, int Limit = 50, string? Cursor = null)
+public enum MailSort { Date, Sender, Subject, Size }
+public sealed record MailQuery(string? Text = null, string? Sender = null, Instant? From = null,
+    Instant? Before = null, bool HasAttachment = false, MailSort Sort = MailSort.Date, bool UnreadFirst = false);
+
+public sealed record MailWindowRequest(string FolderId, int Limit = 50, string? Cursor = null, MailQuery? Query = null)
 {
     public int Limit { get; init; } = Limit is < 1 or > 500 ? throw new ArgumentOutOfRangeException(nameof(Limit)) : Limit;
 }

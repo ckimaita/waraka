@@ -69,6 +69,40 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
 
         return messages;
     }
+    public async Task<IReadOnlyList<MessageListItem>> QueryFolderAsync(long folderId, App.Core.Mail.MailQuery query, int limit, int offset, CancellationToken token = default)
+    {
+        if (limit is < 1 or > 500 || offset < 0) throw new ArgumentOutOfRangeException(nameof(limit));
+        var order = query.Sort switch
+        {
+            App.Core.Mail.MailSort.Sender => "from_addr COLLATE NOCASE ASC",
+            App.Core.Mail.MailSort.Subject => "subject COLLATE NOCASE ASC",
+            App.Core.Mail.MailSort.Size => "size DESC",
+            _ => "date_utc DESC"
+        };
+        await using var connection = await connectionFactory.OpenAsync(token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id,folder_id,subject,from_addr,from_name,date_utc,size,flags,has_attachments,body_state,snippet
+            FROM messages WHERE folder_id=$folder
+            AND ($text IS NULL OR id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH $text))
+            AND ($sender IS NULL OR instr(lower(COALESCE(from_addr,'') || ' ' || COALESCE(from_name,'')),lower($sender))>0)
+            AND ($from IS NULL OR date_utc >= $from) AND ($before IS NULL OR date_utc < $before)
+            AND ($attachments=0 OR has_attachments=1)
+            ORDER BY
+            """ + " " + (query.UnreadFirst ? "(flags & 1) ASC," : "") + order + ",id DESC LIMIT $limit OFFSET $offset";
+        command.Parameters.AddWithValue("$folder", folderId);
+        command.Parameters.AddWithValue("$text", string.IsNullOrWhiteSpace(query.Text) ? DBNull.Value : query.Text);
+        command.Parameters.AddWithValue("$sender", string.IsNullOrWhiteSpace(query.Sender) ? DBNull.Value : query.Sender);
+        command.Parameters.AddWithValue("$from", (object?)query.From?.ToUnixTimeMilliseconds() ?? DBNull.Value);
+        command.Parameters.AddWithValue("$before", (object?)query.Before?.ToUnixTimeMilliseconds() ?? DBNull.Value);
+        command.Parameters.AddWithValue("$attachments", query.HasAttachment ? 1 : 0);
+        command.Parameters.AddWithValue("$limit", limit); command.Parameters.AddWithValue("$offset", offset);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        var result = new List<MessageListItem>();
+        while (await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3), GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7), reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+        return result;
+    }
+
     public async Task<MessageListItem?> FindForAccountAsync(long accountId, long id, CancellationToken token = default)
     {
         await using var connection = await connectionFactory.OpenAsync(token); await using var command = connection.CreateCommand();

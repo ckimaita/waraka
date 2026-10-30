@@ -16,26 +16,46 @@ public sealed class ShellViewModel : INotifyPropertyChanged
     private string? syncStatus;
     public void UpdateSyncStatus(string stage) { syncStatus = stage == "error" ? "StatusError" : stage == "started" ? "StatusLoading" : null; PropertyChanged?.Invoke(this, new(nameof(StatusText))); }
 
-    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, AttachmentsPlaceholderView attachmentsView, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Storage.StorageView storageView, Accounts.AccountSetupViewModel? setup = null)
+    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null)
     {
         this.localization = localization;
-        this.storageView = storageView;
-        if (setup is not null) setup.AccountChanged += () => readMailViewModel.ReloadAccountAsync();
-        localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); };
         ReadMail = readMailViewModel;
+        this.storageView = new(createStorage);
+        if (setup is not null) setup.AccountChanged += () => readMailViewModel.ReloadAccountAsync();
+        localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); ReadMail.RefreshCulture(); };
         ReadMail.PropertyChanged += OnReadMailPropertyChanged;
         mailView.DataContext = readMailViewModel;
         ActiveView = mailView;
         this.mailView = mailView;
-        this.attachmentsView = attachmentsView;
-        if (attachmentsView.DataContext is Attachments.AttachmentsViewModel files) files.GoToMessage += async item =>
+        this.attachmentsView = new(() =>
         {
-            Navigate(ShellDestination.Mail);
-            await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId);
-        };
+            var view = createAttachments();
+            if (view.DataContext is Attachments.AttachmentsViewModel files) files.GoToMessage += async item =>
+            {
+                Navigate(ShellDestination.Mail);
+                await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId);
+            };
+            return view;
+        });
         this.createCompose = createCompose;
         Commands = commands;
         commands.ExecutionFailed += _ => UpdateSyncStatus("error");
+        DeferCommands(this.attachmentsView, "attachments", ShellDestination.Attachments);
+        DeferCommands(this.storageView, "settings", ShellDestination.Settings);
+        DeferCommands(this.storageView, "account", ShellDestination.Settings);
+        void DeferCommands<T>(Lazy<T> page, string context, ShellDestination destination) where T : Control
+        {
+            foreach (var definition in commands.Commands.Where(c => c.Context == context))
+            {
+                var id = definition.Id;
+                commands.Bind(id, async () =>
+                {
+                    if (page.IsValueCreated) throw new InvalidOperationException("Page did not bind its command.");
+                    Navigate(destination);
+                    await commands.ExecuteAsync(id);
+                });
+            }
+        }
         foreach (var item in Navigation.Destinations.Where(i => i.IsEnabled))
         {
             var destination = item.Destination;
@@ -45,6 +65,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         commands.Bind("mail.next", () => { ReadMail.MoveSelection(1); return Task.CompletedTask; });
         commands.Bind("mail.previous", () => { ReadMail.MoveSelection(-1); return Task.CompletedTask; });
         commands.Bind("mail.back", () => { ReadMail.SelectedMessage = null; return Task.CompletedTask; });
+        commands.Bind("mail.filters.apply", () => ReadMail.ApplyFiltersAsync());
         commands.Bind("mail.refresh", () => ReadMail.LoadFoldersAsync());
         commands.Bind("mail.more", () => ReadMail.LoadMoreAsync());
         commands.Bind("mail.view.text", () => { ReadMail.ShowPlainText = !ReadMail.ShowPlainText; return Task.CompletedTask; });
@@ -81,9 +102,9 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         }
     }
 
-    private readonly Storage.StorageView storageView;
+    private readonly Lazy<Storage.StorageView> storageView;
     private readonly MailPlaceholderView mailView;
-    private readonly AttachmentsPlaceholderView attachmentsView;
+    private readonly Lazy<AttachmentsPlaceholderView> attachmentsView;
     private readonly Func<ComposeView> createCompose;
     public Commands.CommandRegistry Commands { get; }
     public event Action<ComposeView>? ComposeRequested;
@@ -108,6 +129,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
             if (action == "replyall" && context is not null) vm.Cc = string.Join(", ", context.To.Concat(context.Cc).Where(a => !string.Equals(a, ownAddress, StringComparison.OrdinalIgnoreCase) && !recipients.Contains(a, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase));
             vm.Subject = localization.GetString(action == "forward" ? "MailForwardPrefix" : "MailReplyPrefix") + (message.Subject ?? "");
             vm.Body = "\n\n" + localization.GetString("MailQuotedMessage") + "\n" + (ReadMail.SelectedMessageBody?.PlainText ?? "");
+            if (action == "replyall" && context is null) vm.WarnMissingReplyMetadata();
         }
         ComposeRequested?.Invoke(view);
     }
@@ -119,8 +141,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         ActiveView = destination switch
         {
             ShellDestination.Mail => mailView,
-            ShellDestination.Attachments => attachmentsView,
-            ShellDestination.Settings => storageView,
+            ShellDestination.Attachments => attachmentsView.Value,
+            ShellDestination.Settings => storageView.Value,
 
             _ => deferredView,
         };

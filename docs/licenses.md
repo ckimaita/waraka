@@ -70,6 +70,14 @@ Evidence and exact source/package links: [library evaluation](library-evaluation
 
 ## Verification checklist
 
+### Controlled interoperability tooling (2026-10-30)
+
+- WebDAVClient 3.3.0: MIT, installed package README/XML/notice inspected; referenced only by `spikes/App.DavSpike`, not the application provider. Uses its v3 `DavClient` PROPFIND API. Existing central pin remains unchanged.
+- Radicale 3.9.0: GNU GPL v3, current PyPI metadata and installed configuration/source inspected; isolated development/CI server, never linked into or bundled with Waraka. Its Python dependencies remain in the test-only environment.
+- Nextcloud server 33.0.10 Apache test image: AGPL-3.0 server; development/CI service only, not an application dependency. Fixed image digest `sha256:5ded1127972ea84c29792215f0621c71929ed315cc47be946b489c7a1c1ad305` checked against Docker Hub metadata. Third-party container components remain separate from client distribution.
+
+These server pins identify reproducible interoperability fixtures, not production server deployment recommendations.
+
 ### Development-only quality/security tools (2026-10-30)
 
 | Tool | Pin | License | Use / verification |

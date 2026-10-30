@@ -9,7 +9,7 @@
 		FlowDirection="{Binding FlowDirection}"
         Width="1280"
 		Height="800"
-		MinWidth="640"
-		MinHeight="480">
+		MinWidth="1024"
+		MinHeight="768">
   <shell:ShellView DataContext="{Binding}" />
 </Window>

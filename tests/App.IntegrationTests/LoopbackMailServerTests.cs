@@ -14,6 +14,28 @@ namespace App.IntegrationTests;
 public sealed class LoopbackMailServerTests
 {
     [Fact]
+    public async Task InboxRootIsIncludedWhenPersonalNamespaceListsOnlyItsChildren()
+    {
+        await using var server = new Server(true, "inbox-namespace"); await using var provider = server.Provider();
+        var folders = await provider.ListFoldersAsync();
+        var inbox = Assert.Single(folders.Where(f => f.Role == "inbox"));
+        Assert.Equal("INBOX", inbox.Id); Assert.True(inbox.IsSelectable);
+        Assert.Contains(folders, f => f.Id == "INBOX.Sent" && f.Role == "sent");
+    }
+
+    [Fact]
+    public async Task DraftAppendRetryReusesRevisionAndDoesNotExpungeUnrelatedMail()
+    {
+        await using var server = new Server(true, "drafts"); await using var provider = server.Provider();
+        var first = await provider.SaveDraftAsync(null, Message());
+        Assert.Equal(ImapMessageIdentity.Create("Drafts", 123, 8), first);
+        Assert.Equal(first, await provider.SaveDraftAsync(first, Message()));
+        Assert.Single(server.Commands.Where(c => c.Contains(" APPEND ", StringComparison.Ordinal)));
+        Assert.DoesNotContain(server.Commands, c => c.Contains("EXPUNGE", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("controlled body", server.Data);
+    }
+
+    [Fact]
     public async Task SmtpUsesEnvelopeBccAndNeverTransmitsBccHeader()
     {
         await using var server = new Server(false);
@@ -58,7 +80,7 @@ public sealed class LoopbackMailServerTests
     private static byte[] Message()
     {
         using var message = new MimeMessage(); message.From.Add(MailboxAddress.Parse("sender@example.test")); message.To.Add(MailboxAddress.Parse("visible@example.test")); message.Bcc.Add(MailboxAddress.Parse("hidden@example.test"));
-        message.Subject = "controlled fixture"; message.Body = new TextPart("plain") { Text = "controlled body" };
+        message.MessageId = "controlled-draft@example.test"; message.Subject = "controlled fixture"; message.Body = new TextPart("plain") { Text = "controlled body" };
         var options = FormatOptions.Default.Clone(); options.HiddenHeaders.Remove(HeaderId.Bcc); using var stream = new MemoryStream(); message.WriteTo(options, stream); return stream.ToArray();
     }
     [Fact]
@@ -119,7 +141,8 @@ public sealed class LoopbackMailServerTests
         }
         private async Task ImapAsync(StreamReader reader, StreamWriter writer)
         {
-            const string caps = "IMAP4rev1 NAMESPACE UIDPLUS AUTH=PLAIN";
+            const string caps = "IMAP4rev1 NAMESPACE UIDPLUS SPECIAL-USE AUTH=PLAIN";
+            var draftAppended = false;
             await writer.WriteLineAsync("* OK [CAPABILITY " + caps + "] Controlled IMAP");
             while (await reader.ReadLineAsync(lifetime.Token) is { } line)
             {
@@ -130,14 +153,24 @@ public sealed class LoopbackMailServerTests
                     if (command.StartsWith("AUTHENTICATE") && command.Split(' ').Length < 3) { await writer.WriteLineAsync("+ "); _ = await reader.ReadLineAsync(lifetime.Token); }
                     await writer.WriteLineAsync(tag + (mode == "reject" ? " NO [AUTHENTICATIONFAILED] Controlled failure" : " OK [CAPABILITY " + caps + "] Authenticated")); continue;
                 }
-                else if (command.StartsWith("NAMESPACE")) await writer.WriteLineAsync("* NAMESPACE ((\"\" \"/\")) NIL NIL");
-                else if (command.StartsWith("LIST")) await writer.WriteLineAsync("* LIST (\\HasNoChildren) \"/\" \"INBOX\"\r\n* LIST (\\HasNoChildren) \"/\" \"Projects/Nested\"");
+                else if (command.StartsWith("NAMESPACE")) await writer.WriteLineAsync(mode == "inbox-namespace" ? "* NAMESPACE ((\"INBOX.\" \".\")) NIL NIL" : "* NAMESPACE ((\"\" \"/\")) NIL NIL");
+                else if (command.StartsWith("LIST")) await writer.WriteLineAsync(mode == "inbox-namespace" ? "* LIST (\\HasNoChildren \\Sent) \".\" \"INBOX.Sent\"" : "* LIST (\\HasNoChildren) \"/\" \"INBOX\"\r\n* LIST (\\HasNoChildren) \"/\" \"Projects/Nested\"" + (mode == "drafts" ? "\r\n* LIST (\\HasNoChildren \\Drafts) \"/\" \"Drafts\"" : ""));
+                else if (command.StartsWith("APPEND", StringComparison.Ordinal) && mode == "drafts")
+                {
+                    var literal = int.Parse(command[(command.LastIndexOf('{') + 1)..].TrimEnd('}'), System.Globalization.CultureInfo.InvariantCulture);
+                    Assert.InRange(literal, 1, 65536);
+                    await writer.WriteLineAsync("+ Continue");
+                    var buffer = new char[literal]; var offset = 0;
+                    while (offset < literal) { var read = await reader.ReadAsync(buffer.AsMemory(offset), lifetime.Token); if (read == 0) throw new EndOfStreamException(); offset += read; }
+                    Data = new string(buffer); _ = await reader.ReadLineAsync(lifetime.Token); draftAppended = true;
+                    await writer.WriteLineAsync(tag + " OK [APPENDUID 123 8] Saved"); continue;
+                }
                 else if (command.StartsWith("SELECT") || command.StartsWith("EXAMINE"))
                 {
                     await writer.WriteLineAsync((mode == "attachment" ? "* 1 EXISTS" : "* 0 EXISTS") + "\r\n* 0 RECENT\r\n* FLAGS (\\Seen \\Deleted \\Draft \\Flagged)\r\n* OK [UIDVALIDITY 123] Stable\r\n* OK [UIDNEXT 8] Next");
                     await writer.WriteLineAsync(tag + (command.StartsWith("EXAMINE") ? " OK [READ-ONLY] Open" : " OK [READ-WRITE] Open")); continue;
                 }
-                else if (command.StartsWith("UID SEARCH") || command.StartsWith("SEARCH")) await writer.WriteLineAsync("* SEARCH");
+                else if (command.StartsWith("UID SEARCH") || command.StartsWith("SEARCH")) await writer.WriteLineAsync(mode == "drafts" && draftAppended ? "* SEARCH 8" : "* SEARCH");
                 else if (command.StartsWith("UID FETCH") && mode == "attachment")
                 {
                     var section = command.Contains("2.MIME", StringComparison.Ordinal) ? "2.MIME" : "2";
