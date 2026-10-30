@@ -88,8 +88,10 @@ The validation branch is being integrated into master with its startup optimizat
 1. Diagnose and fix the Linux Radicale premature-response failure; preserve Nextcloud and three-platform checks. Do not count the DAV spike as production sync.
 2. Complete Windows native HTML security/newsletter and lifecycle acceptance, then imported-certificate management and offline trust-state integration. The Windows key-use spike alone does not finish S/MIME.
 3. Finish mail reply threading/outbox recovery edge cases, controlled Drafts interoperability and IDLE/QRESYNC while retaining durable polling.
-4. Validate the 1024×768 layout, focus/screen-reader paths and bounded PNG/JPEG decoding; complete Spanish/French/Swahili translations with assigned human reviewers.
+4. Validate the 1024Ã—768 layout, focus/screen-reader paths and bounded PNG/JPEG decoding; complete Spanish/French/Swahili translations with assigned human reviewers.
 5. Continue startup profiling (measured median 2.19 seconds; target below two), then scrolling, concurrent sync and realistic cached attachment workloads.
 6. Build production DAV discovery/persistence and Calendar/Invites/Contacts in roadmap order; Graph follows. Google interoperability awaits owner registration and remains controlled-test-only meanwhile.
 
 Fluent is already the installed base theme (T-03), so a light-theme styling pass is current scope. Dark theme, PDF previews and additional image codecs remain deferred. See the [execution record](remaining-work-execution-2026-10-30.md) for detailed evidence and limitations.
+
+Merge commit `00d1ada` was pushed to master. A subsequent Fluent presentation pass explicitly selects light mode, shares styling with Headless tests, aligns control corners/spacing and accent actions with the UX tokens, and leaves dark theme deferred. All 42 UI tests pass; native visual/scaling acceptance remains open.

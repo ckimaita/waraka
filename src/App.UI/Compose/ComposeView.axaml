@@ -30,7 +30,7 @@
       </ListBox>
       <Button Content="{loc:Loc ComposeRemoveAttachment}" Click="OnRemoveAttachmentClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeRemoveAttachment}" />
 	  <StackPanel Orientation="Horizontal" Spacing="12">
-		<Button Content="{loc:Loc ComposeSend}" Click="OnSaveClicked" IsEnabled="{Binding CanSend}" />
+		<Button Classes="accent" Content="{loc:Loc ComposeSend}" Click="OnSaveClicked" IsEnabled="{Binding CanSend}" />
 		<Button Content="{loc:Loc SaveDraft}" IsEnabled="{Binding IsEditingEnabled}" Click="OnDraftClicked" AutomationProperties.Name="{loc:Loc SaveDraft}" />
         <Button Content="{loc:Loc DiscardDraft}" IsEnabled="{Binding IsEditingEnabled}" Click="OnDiscardClicked" AutomationProperties.Name="{loc:Loc DiscardDraft}" />
         <Button Content="{loc:Loc ComposeUndo}" Click="OnUndoClicked" AutomationProperties.Name="{loc:Loc ComposeUndo}" />

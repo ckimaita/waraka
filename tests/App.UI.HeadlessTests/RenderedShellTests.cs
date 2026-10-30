@@ -112,7 +112,8 @@ public static class HeadlessAppBuilder
     {
         public override void Initialize()
         {
-            Styles.Add(new FluentTheme());
+            RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            Styles.Add(new App.UI.Styles.WarakaTheme());
             Resources.MergedDictionaries.Add(new App.UI.Styles.ThemeTokens());
         }
     }

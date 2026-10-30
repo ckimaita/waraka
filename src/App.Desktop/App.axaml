@@ -1,9 +1,9 @@
 <Application xmlns="https://github.com/avaloniaui"
 			 xmlns:styles="using:App.UI.Styles"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			 x:Class="App.Desktop.App">
+			 x:Class="App.Desktop.App" RequestedThemeVariant="Light">
   <Application.Styles>
-	<FluentTheme />
+	<styles:WarakaTheme />
   </Application.Styles>
   <Application.Resources>
 	<ResourceDictionary>
