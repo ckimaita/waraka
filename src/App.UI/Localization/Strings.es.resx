@@ -268,4 +268,10 @@
   <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Enviar en {0:N0} segundos</value></data>
   <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Elige un plazo de entre 1 y 60 segundos para deshacer el envío.</value></data>
   <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Borrador guardado localmente. Elige un certificado personal válido para cifrarlo antes de sincronizarlo con el servidor.</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Apariencia</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Seguir el sistema</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Claro</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Oscuro</value></data>
+  <data name="ThemeCycle" xml:space="preserve"><value>Cambiar apariencia</value></data>
+  <data name="MailMoreActions" xml:space="preserve"><value>Más acciones</value></data>
 </root>

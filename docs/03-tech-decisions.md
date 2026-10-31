@@ -54,3 +54,7 @@ The same evaluation leaves OutSystems/WebView out of the active dependency plan:
 
 ## 5. Verify-before-use checklist (for every dependency)
 Current stable version and release date; maintenance activity; license; supported .NET and OS targets; native assets per RID; known security advisories; one-paragraph note in an ADR if it is core.
+
+## Mock-guided appearance update (2026-10-30)
+
+The owner requested the whole implemented UI follow `mocks/New-UI.html` as a guide, retaining existing features, with light and dark themes. [ADR 0016](adr/0016-mock-guided-desktop-redesign-and-appearance.md) records the top-navigation/default styling and persisted System/Light/Dark implementation. Avalonia Fluent remains selected; no new UI dependency is added. Attachment handoff, database tuning and remaining security recommendations are queued in [the backlog](backlog.md).

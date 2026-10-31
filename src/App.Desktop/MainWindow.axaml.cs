@@ -10,9 +10,19 @@ public partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
 
-    public MainWindow(ShellViewModel viewModel, KeymapRuntime keys, global::App.Sync.ISyncProgressStream progress, global::App.Sync.IJobQueue jobs, global::App.Sync.DurableJobState failures, global::App.Core.Accounts.IActiveAccountScope activeAccount, global::App.Core.Mail.IComposeService composer) : this()
+    public MainWindow(ShellViewModel viewModel, KeymapRuntime keys, global::App.Sync.ISyncProgressStream progress, global::App.Sync.IJobQueue jobs, global::App.Sync.DurableJobState failures, global::App.Core.Accounts.IActiveAccountScope activeAccount, global::App.Core.Mail.IComposeService composer, global::App.Core.Storage.IAppPreferences preferences) : this()
     {
         DataContext = viewModel;
+        foreach (var theme in new[] { "system", "light", "dark" })
+        {
+            var choice = theme;
+            viewModel.Commands.Bind("theme." + choice, async () => { await preferences.SetThemeAsync(choice); global::App.UI.Styles.ThemePreference.Apply(choice); });
+        }
+        viewModel.Commands.Bind("theme.cycle", async () =>
+        {
+            var next = global::App.UI.Styles.ThemePreference.Current switch { "system" => "light", "light" => "dark", _ => "system" };
+            await preferences.SetThemeAsync(next); global::App.UI.Styles.ThemePreference.Apply(next);
+        });
         viewModel.Commands.Bind("mail.search", () => { viewModel.Navigate(global::App.UI.Shell.ShellDestination.Mail); var search = this.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(c => c.Name == "MailSearch"); search?.Focus(); search?.SelectAll(); return Task.CompletedTask; });
         viewModel.Commands.Bind("compose.drafts", async () =>
         {

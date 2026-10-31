@@ -1,5 +1,7 @@
 # 06. Roadmap, spikes, risks and open questions
 
+Current requirement/backlog status and the only ordered work queue live in [the product register](01-product-spec.md#7-current-implementation-and-acceptance-register). This roadmap describes milestone dependencies, spikes, risks and decisions; milestone descriptions are targets, not completion claims.
+
 ## 1. Milestones (DEFAULT order; each ends with a runnable build on all three OSes)
 **M0: Foundations and spikes.** Solution skeleton, central package management, CI matrix, Fluent theme + tokens, DI/host, localization layer with pseudo-locale, command registry + data-driven keymap, SQLite file + migrations + FTS5, logging with redaction, BusyBee wiring with a persisted outbox skeleton. Run spikes S1-S4 and write ADRs.
 **M1: Read mail (IMAP).** Email-address-first account setup using Thunderbird-compatible provider autoconfig and ISPDB (ACC-6, ADR 0010), editable/manual fallback, password + OAuth2, folder sync with windowing, message index, reader with sanitized HTML webview, search, keyboard navigation for index/reader/folders.
@@ -8,7 +10,7 @@
 **M4: Calendar and invites.** Local calendar, iCal.NET + NodaTime pipeline, day/week/month, recurrence, reminders, invite card, iTIP replies, conflict detection, availability panel.
 **M5: DAV sync.** CalDAV + CardDAV clients, discovery, delta sync, contacts UI with social handles, channel fields and contact-scoped attachments/messages.
 **M6: Microsoft Graph.** Mail, calendar, contacts, free/busy for attendees via Graph.
-**M7: Polish.** Languages, RTL pass, performance against 100k-message store, and accessibility audit. Distribution, signing, and auto-update remain deferred; packaging policy requires that later decision. Dark theme remains deferred beyond v1.
+**M7: Polish.** Languages, RTL pass, performance against 100k-message store, and accessibility audit. Distribution, signing, and auto-update remain deferred; packaging policy requires that later decision. Mock-guided light/dark appearance is implemented under ADR 0016; full visual, scaling and accessibility acceptance remains open.
 
 ## 2. Spikes (each produces an ADR with evidence)
 | ID | Question | Done when |
@@ -48,10 +50,19 @@
 | Q10 | Google accounts: accept mail-only in v1 or fund Google APIs? | DECIDED: Google calendar/contacts APIs remain deferred; revisit after S2. |
 
 ## 5. Explicitly deferred (do not build in v1)
-Mobile heads; Telegram/WhatsApp/Signal/SMS messaging and channel detection; PGP; Google Calendar/People APIs; SQLite encryption; attachment content search; protocol-level counter-proposals; dark theme (tokens ready); contact merge/dedupe; telemetry.
+Mobile heads; Telegram/WhatsApp/Signal/SMS messaging and channel detection; PGP; Google Calendar/People APIs; SQLite encryption; attachment content search; protocol-level counter-proposals; contact merge/dedupe; telemetry.
 
 ## Release sequencing update (2026-10-30)
 
 Owner decision (ADR 0012): Windows x64 ships first; macOS and Linux follow later. S1/S3/S6 and applicable S7 evidence gate each platform release. Cross-platform spike goals remain, but unexecuted macOS/Linux checks do not block the first Windows release. The first release targets Windows 11 x64; the owner’s development PC is the initial S6 reference, with specifications recorded alongside measurements. Radicale and Nextcloud are the selected controlled S2 test servers; hosted-provider priorities remain open. Embedded PDF preview/S7 is deferred beyond the first Windows release; explicit safe external opening covers PDFs initially. No spike is closed by these scope decisions.
 
 Owner follow-up: Linux Radicale transport investigation is deferred. Its optional workflow input preserves reproducibility; Nextcloud remains the active controlled DAV CI server. This does not certify production DAV sync or close S2.
+
+
+## Current milestone and spike interpretation
+
+M0 foundations are implemented, with native/release evidence still open. M1–M3 have substantial implementations and explicit gaps; none is blanket release-accepted. M4 has a codec foundation only. M5/M6 production functionality is not built; the DAV harness is a spike. M7 has theme/localization/performance/keyboard foundations, not a complete polish/accessibility pass. See the per-ID register for exact status.
+
+S1: 40 synthetic Windows native cases pass, but real newsletters and normal-window lifecycle remain open. S2: controlled Nextcloud/Radicale protocol evidence exists; production DAV is absent and Linux Radicale investigation deferred. S3: secret adapters and Windows software certificates exist; lifecycle/real chains/current trust and later-OS keys remain open. S4: plain-text compose/MIME/drafts exist; full native RTL/a11y/provider acceptance remains. S5: formatter/resources/workflow exist; human launch-language sign-off pending. S6: query/virtualization probes exist; startup target and full workload acceptance remain open. S7 is post-launch and unadopted.
+
+Do not add a second ordered queue here. Next deliveries and all security/query backlog acceptance criteria are in [product spec section 8](01-product-spec.md#8-concrete-next-deliveries).

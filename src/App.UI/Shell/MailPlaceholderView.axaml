@@ -5,7 +5,7 @@
 			 xmlns:loc="using:App.UI.Localization"
 			 x:Class="App.UI.Shell.MailPlaceholderView"
 			 x:CompileBindings="False">
-  <Grid x:Name="MailPanes" Background="{DynamicResource BgSurfaceBrush}">
+  <Grid x:Name="MailPanes" Background="{DynamicResource BgAppBrush}">
 	<Grid.ColumnDefinitions>
 	  <ColumnDefinition Width="220" />
       <ColumnDefinition Width="6" />
@@ -15,10 +15,10 @@
 	</Grid.ColumnDefinitions>
 
 	<!-- Column 0: Folders -->
-	<DockPanel Grid.Column="0" Margin="16">
+	<Border Grid.Column="0" Background="{DynamicResource BgRailBrush}" Padding="12,16"><DockPanel>
 		<StackPanel DockPanel.Dock="Top">
 			<TextBlock Text="{loc:Loc Folders}" FontSize="18" FontWeight="SemiBold" />
-			<Button Classes="accent" Content="{loc:Loc NewMessage}" AutomationProperties.Name="{loc:Loc NewMessage}" Margin="0,16,0,8" Click="OnNewMessageClicked" />
+			<Button Classes="accent" Content="{loc:Loc NewMessage}" AutomationProperties.Name="{loc:Loc NewMessage}" Margin="0,12,0,8" Click="OnNewMessageClicked" />
 	  </StackPanel>
 	  <ListBox ItemsSource="{Binding Folders}"
 			   SelectedItem="{Binding SelectedFolder}"
@@ -34,17 +34,17 @@
 		</ListBox.ItemTemplate>
 	  </ListBox>
 
-	</DockPanel>
+	</DockPanel></Border>
 
 	<!-- Column 1: Messages Index -->
-	<Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,1,0">
-	  <DockPanel Margin="16">
+	<Border Grid.Column="2" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,1,0">
+	  <DockPanel Margin="12,16">
 		<StackPanel DockPanel.Dock="Top">
 		  <TextBlock Text="{loc:Loc Mail}" FontSize="24" FontWeight="SemiBold" />
 		  <TextBox x:Name="MailSearch" Text="{Binding SearchQuery, Mode=TwoWay}"
 				   PlaceholderText="{loc:Loc SearchMessages}"
 				   AutomationProperties.Name="{loc:Loc SearchMessages}"
-				   Margin="0,16,0,8" />
+				   Margin="0,12,0,8" />
           <Expander Header="{loc:Loc MailFilters}" AutomationProperties.Name="{loc:Loc MailFilters}">
             <StackPanel Spacing="4">
               <ComboBox ItemsSource="{Binding SortLabels}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailSort}" />
@@ -60,7 +60,7 @@
 		</StackPanel>
 		<TextBlock DockPanel.Dock="Top"
 				   Text="{loc:Loc NoMessagesIndexed}"
-				   IsVisible="{Binding !Messages.Count}"
+				   IsVisible="{Binding IsMessageListEmpty}"
 				   Foreground="{DynamicResource TextMutedBrush}"
 				   Margin="0,16,0,0" />
         <Button DockPanel.Dock="Bottom" Content="{loc:Loc LoadMore}" Click="OnLoadMoreClicked" AutomationProperties.Name="{loc:Loc LoadMore}" Margin="0,8,0,0" />
@@ -72,7 +72,7 @@
 				 Margin="0,8,0,0">
 		  <ListBox.ItemTemplate>
 			<DataTemplate DataType="mail:MailMessage">
-			  <StackPanel Margin="4,4">
+			  <StackPanel Margin="0,2" Spacing="4">
 				<TextBlock Text="{Binding Subject}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
 				<TextBlock Text="{Binding From}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
 				<TextBlock Text="{Binding Snippet}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
@@ -84,7 +84,7 @@
 	</Border>
 
 	<!-- Column 2: Reading Pane -->
-	<Grid Grid.Column="4" Margin="24">
+	<Border Grid.Column="4" Background="{DynamicResource BgSurfaceBrush}" Padding="20"><Grid>
 	  <!-- Empty Selection State -->
 	  <StackPanel IsVisible="{Binding SelectedMessage, Converter={x:Static ObjectConverters.IsNull}}">
 		<TextBlock Text="{loc:Loc SelectMessage}" FontSize="24" FontWeight="SemiBold" />
@@ -98,6 +98,8 @@
             <Button Content="{loc:Loc Mailreply}" Tag="mail.reply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreply}" />
             <Button Content="{loc:Loc Mailforward}" Tag="mail.forward" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailforward}" />
             <Button Content="{loc:Loc Mailreplyall}" Tag="mail.replyall" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreplyall}" />
+          </WrapPanel>
+          <Expander Header="{loc:Loc MailMoreActions}" AutomationProperties.Name="{loc:Loc MailMoreActions}" Margin="0,4"><StackPanel Spacing="6"><WrapPanel>
             <Button Content="{loc:Loc MailTogglePlain}" Tag="mail.view.text" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailTogglePlain}" />
             <Button Content="{loc:Loc MailActionMarkRead}" Tag="mail.action.markread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkRead}" />
             <Button Content="{loc:Loc MailActionMarkUnread}" Tag="mail.action.markunread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkUnread}" />
@@ -105,9 +107,10 @@
             <Button Content="{loc:Loc MailActionArchive}" Tag="mail.action.archive" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionArchive}" />
             <Button Content="{loc:Loc MailActionDelete}" Tag="mail.action.delete" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionDelete}" />
             <Button Content="{loc:Loc MailActionJunk}" Tag="mail.action.junk" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionJunk}" />
-          </WrapPanel>
-          <ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding DestinationFolder, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailMoveDestination}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+
+          </WrapPanel><ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding DestinationFolder, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailMoveDestination}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
           <Button Content="{loc:Loc MailActionMove}" Tag="mail.action.move" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMove}" />
+          </StackPanel></Expander>
           <TextBlock Text="{Binding ActionStatus}" TextWrapping="Wrap" />
 		  <TextBlock Text="{Binding SelectedMessage.Subject}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
 		  <TextBlock Text="{Binding SelectedMessage.From}" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,12" />
@@ -117,22 +120,13 @@
 				  CornerRadius="4"
 				  Padding="12,8"
 				  IsVisible="{Binding BlockRemoteImages}">
-			<DockPanel>
-				  <Button Content="{loc:Loc ShowImages}"
-						  AutomationProperties.Name="{loc:Loc ShowImages}"
-					  DockPanel.Dock="Right"
-					  Padding="8,4"
-					  Click="OnShowImagesClicked" />
-				  <Button Content="{loc:Loc AlwaysForSender}"
-						  AutomationProperties.Name="{loc:Loc AlwaysForSender}"
-					  DockPanel.Dock="Right"
-					  Padding="8,4"
-					  Margin="0,0,8,0"
-					  Click="OnAlwaysShowImagesClicked" />
-				  <TextBlock Text="{loc:Loc RemoteContentBlocked}"
-						 VerticalAlignment="Center"
-						 FontSize="12" />
-			</DockPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Text="{loc:Loc RemoteContentBlocked}" TextWrapping="Wrap" FontSize="12" />
+              <WrapPanel>
+                <Button Content="{loc:Loc ShowImages}" AutomationProperties.Name="{loc:Loc ShowImages}" Padding="8,4" Click="OnShowImagesClicked" />
+                <Button Content="{loc:Loc AlwaysForSender}" AutomationProperties.Name="{loc:Loc AlwaysForSender}" Padding="8,4" Click="OnAlwaysShowImagesClicked" />
+              </WrapPanel>
+            </StackPanel>
 		  </Border>
 		</StackPanel>
 
@@ -143,7 +137,7 @@
 						 AllowRemoteContent="{Binding AllowRemoteContent}" />
 		</ScrollViewer>
 	  </DockPanel>
-	</Grid>
+	</Grid></Border>
     <GridSplitter x:Name="MailboxSplitter" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="True" KeyboardIncrement="16"
                   Background="{DynamicResource BorderBrush}" DragCompleted="OnSplitterChanged" KeyUp="OnSplitterKeyUp"

@@ -70,6 +70,7 @@ public sealed class App : Application
                 Program.RecordStartup("HostStarted");
             });
             if (stopped) return;
+            global::App.UI.Styles.ThemePreference.Apply(await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetThemeAsync());
             if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-security"] == "true")
             {
                 var securityReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Security probe report path required.");

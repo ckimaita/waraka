@@ -14,7 +14,7 @@ Mocks: https://claude.ai/artifact/CUZtCWHru8NnksHseFKEQ9 (light theme, 1280x800 
 | `text` / `text.muted` | `#1B2430` / `#5B6674` | body / secondary |
 | `border` | `#DDE2E8` (rows `#EEF1F4`) | dividers |
 | `warn.bg` / `warn.text` | `#FCE3CF` / `#7A3A0A` | conflicts, second calendar color |
-Type: system UI font (mocks used IBM Plex Sans as a stand-in); 14 px body, 18-24 px headings. Radius 6-8 px. Avatar circles 36 px with initials. All colors via tokens so a dark theme can be added later (DEFERRED).
+Type: system UI font (mocks used IBM Plex Sans as a stand-in); 14 px body, 18-24 px headings. Radius 6-8 px. Avatar circles 36 px with initials. All colors use semantic tokens. The owner now requests light and dark themes (implementation pending), superseding the earlier dark-theme deferral.
 
 ## 2. Global layout
 
@@ -120,7 +120,7 @@ Compose command-bar actions include `compose.attach`, `compose.attachment.remove
 
 ## Applied Fluent presentation
 
-The desktop now explicitly selects the light variant and loads shared `WarakaTheme` styles over Avalonia Fluent. Fluent's accent palette follows `AccentColor`; primary New message, Send and Save account actions use its accent class. Shared control styles use 14px window text, six-pixel corners, 32px minimum input/button heights and consistent button padding. Native Fluent templates retain focus, hover, disabled and keyboard behavior. Headless shell tests load the same shared theme. Dark theme remains deferred; native visual, scaling and screen-reader acceptance is still required.
+The desktop now explicitly selects the light variant and loads shared `WarakaTheme` styles over Avalonia Fluent. Fluent's accent palette follows `AccentColor`; primary New message, Send and Save account actions use its accent class. Shared control styles use 14px window text, six-pixel corners, 32px minimum input/button heights and consistent button padding. Native Fluent templates retain focus, hover, disabled and keyboard behavior. Headless shell tests load the same shared theme. This describes the current light-only implementation. Light/dark themes are now requested; native visual, scaling and screen-reader acceptance is still required.
 
 ## Adjustable mail panes
 
@@ -133,3 +133,17 @@ Compose now offers a per-draft undo-send window (5/10/15/30/60 seconds; default 
 Native HTML loading now requires the application-provided HTML document policy. Sanitization runs on a worker at the view boundary; absent policy, guard failure or oversized HTML keeps readable plain text. The synthetic native security probe is isolated and opt-in; its constant DOM diagnostics are not part of ordinary mail rendering.
 
 Encrypted drafts autosave locally until a usable personal certificate is selected, with a localized local-only notice. Server drafts encrypt bodies and attachments to that certificate; headers remain visible. Replies and forwards of decrypted messages inherit encryption. Earlier server copies cannot be withdrawn by enabling protection. See ADR 0015 for the owner-approved policy.
+
+
+## Updated visual direction (owner request, 2026-10-30)
+
+Use `mocks/New-UI.html` as a guide to hierarchy and appearance while preserving current features. Implement both light and dark themes. The existing left rail is the current implementation; the proposed top navigation and theme/token work are detailed in the [UI/index/security assessment](ui-index-and-attachment-security-review-2026-10-30.md). Desktop scope and keyboard/accessibility requirements remain unchanged.
+
+
+## Implemented appearance and navigation (ADR 0016)
+
+The top application bar replaces the side rail for implemented views. Appearance offers Follow system, Light and Dark, persisted as `ui.theme`. Settings exposes the same options. Keyboard users can Tab to the menu and use normal menu keys, or invoke theme.system/theme.light/theme.dark/theme.cycle through the command bar. No existing key bindings are reassigned. Main-window minimum remains 1024×768; mail splitters remain keyboard adjustable.
+
+Current tokens: light app #F1F5F9 / surface #FFFFFF / text #172033 / muted #526078 / border #DCE3EE / accent #4F46E5; dark app #0B1120 / surface #111B2E / text #E8EDF7 / muted #A6B3C8 / border #334155 / accent text #A5B4FC (Fluent action accent #818CF8). Controls use eight-pixel corners, cards twelve. Use semantic resources throughout supporting workflows. Authored HTML mail retains its colors; plain text and surrounding chrome follow the theme. Native title bars remain platform-owned.
+
+Mail keeps Reply/Forward/Reply all visible; More actions contains the remaining reader commands and move destination. Privacy notices and S/MIME status remain visible. Attachments retains list/grid/by-sender, filters, metadata, preview and all Save/Open/Go-to-email actions. Calendar/Contacts navigation stays disabled until implemented. Supporting compose/settings/account/command/dialog surfaces share the same application theme.

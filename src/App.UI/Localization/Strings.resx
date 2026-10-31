@@ -267,4 +267,10 @@
   <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Send after {0:N0} seconds</value></data>
   <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Choose an undo-send delay between 1 and 60 seconds.</value></data>
   <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Draft saved locally. Choose a usable personal certificate to encrypt it before server sync.</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Follow system</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="ThemeCycle" xml:space="preserve"><value>Change appearance</value></data>
+  <data name="MailMoreActions" xml:space="preserve"><value>More actions</value></data>
 </root>

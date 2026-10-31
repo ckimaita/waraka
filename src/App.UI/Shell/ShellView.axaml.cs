@@ -17,6 +17,10 @@ public partial class ShellView : UserControl
         };
     }
 
+    private async void OnShellCommand(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ShellViewModel model && sender is Avalonia.Controls.Primitives.TemplatedControl { Tag: string id }) await model.Commands.ExecuteAsync(id);
+    }
     private async void OnNavigationClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not ShellViewModel viewModel || sender is not Button { DataContext: ShellNavigationItem item }) return;

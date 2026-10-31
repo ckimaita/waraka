@@ -268,4 +268,10 @@
   <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Tuma baada ya sekunde {0:N0}</value></data>
   <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Chagua muda wa kughairi utumaji kati ya sekunde 1 na 60.</value></data>
   <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Rasimu imehifadhiwa ndani ya kifaa. Chagua cheti binafsi kinachofaa ili kuisimba kabla ya ulandanishaji na seva.</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Mwonekano</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Fuata mfumo</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Angavu</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Giza</value></data>
+  <data name="ThemeCycle" xml:space="preserve"><value>Badilisha mwonekano</value></data>
+  <data name="MailMoreActions" xml:space="preserve"><value>Vitendo zaidi</value></data>
 </root>

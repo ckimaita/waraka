@@ -4,8 +4,9 @@
 			 xmlns:security="using:App.Core.Security" xmlns:compose="using:App.UI.Compose" xmlns:mail="using:App.Core.Mail"
 			 x:Class="App.UI.Compose.ComposeView"
 			 x:DataType="compose:ComposeViewModel" FlowDirection="{Binding FlowDirection}">
-  <ScrollViewer>
-	<StackPanel Margin="24" Spacing="12" MaxWidth="720">
+  <Grid Background="{DynamicResource BgAppBrush}" RowDefinitions="*,Auto" Margin="20">
+  <ScrollViewer><Border Classes="card" MaxWidth="900" HorizontalAlignment="Stretch">
+	<StackPanel Spacing="12">
 	  <TextBlock Text="{loc:Loc Compose}" FontSize="24" FontWeight="SemiBold" />
       <TextBlock Text="{Binding ReplyNotice}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ReplyNotice}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding To, Mode=TwoWay}" PlaceholderText="{loc:Loc To}" AutomationProperties.Name="{loc:Loc To}" />
@@ -44,6 +45,10 @@
       <Button Content="{loc:Loc ComposeRemoveAttachment}" Click="OnRemoveAttachmentClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeRemoveAttachment}" />
       <TextBlock Text="{loc:Loc ComposeUndoDelay}" />
       <ComboBox ItemsSource="{Binding UndoChoices}" SelectedItem="{Binding UndoSeconds, Mode=TwoWay}" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeUndoDelay}" />
+
+	</StackPanel>
+  </Border></ScrollViewer>
+  <Border Grid.Row="1" Classes="card" Padding="16,12" Margin="0,12,0,0" MaxWidth="900">
 	  <WrapPanel Classes="compose-actions">
 		<Button Classes="accent" Content="{Binding SendLabel}" AutomationProperties.Name="{Binding SendLabel}" Click="OnSaveClicked" IsEnabled="{Binding CanSend}" />
 		<Button Content="{loc:Loc SaveDraft}" IsEnabled="{Binding IsEditingEnabled}" Click="OnDraftClicked" AutomationProperties.Name="{loc:Loc SaveDraft}" />
@@ -51,6 +56,6 @@
         <Button Content="{loc:Loc ComposeUndo}" Click="OnUndoClicked" AutomationProperties.Name="{loc:Loc ComposeUndo}" />
         <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
 	  </WrapPanel>
-	</StackPanel>
-  </ScrollViewer>
+  </Border>
+  </Grid>
 </UserControl>

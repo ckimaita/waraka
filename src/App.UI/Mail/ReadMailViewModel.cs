@@ -127,10 +127,11 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
         }
     }
 
+    public bool IsMessageListEmpty => Messages.Count == 0;
     public IReadOnlyList<MailMessage> Messages
     {
         get => messages;
-        private set => SetField(ref messages, value);
+        private set { if (SetField(ref messages, value)) OnPropertyChanged(nameof(IsMessageListEmpty)); }
     }
 
     public MailMessage? SelectedMessage

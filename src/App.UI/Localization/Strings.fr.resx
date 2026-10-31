@@ -268,4 +268,10 @@
   <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Envoyer dans {0:N0} secondes</value></data>
   <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Choisissez un délai d’annulation de l’envoi entre 1 et 60 secondes.</value></data>
   <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Brouillon enregistré localement. Choisissez un certificat personnel utilisable pour le chiffrer avant la synchronisation avec le serveur.</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Apparence</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Selon le système</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Clair</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Sombre</value></data>
+  <data name="ThemeCycle" xml:space="preserve"><value>Changer l’apparence</value></data>
+  <data name="MailMoreActions" xml:space="preserve"><value>Autres actions</value></data>
 </root>

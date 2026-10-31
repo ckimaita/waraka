@@ -26,6 +26,11 @@ public partial class StorageView : UserControl
         }));
         commands.Bind("storage.integrity", () => RunAsync(async () => await storage.CheckIntegrityAsync() ? "StorageHealthy" : "StorageCorrupt"));
         commands.Bind("storage.vacuum", () => RunAsync(async () => { await storage.VacuumAsync(); return "StorageCompacted"; }));
+        commands.Bind("settings.theme", async () =>
+        {
+            var value = ThemePicker.SelectedIndex switch { 1 => "light", 2 => "dark", _ => "system" };
+            await preferences.SetThemeAsync(value); global::App.UI.Styles.ThemePreference.Apply(value);
+        });
         commands.Bind("settings.language", async () =>
         {
             if (LanguagePicker.SelectedItem is System.Globalization.CultureInfo culture)
@@ -35,6 +40,7 @@ public partial class StorageView : UserControl
         });
         AttachedToVisualTree += async (_, _) =>
         {
+            ThemePicker.SelectedIndex = global::App.UI.Styles.ThemePreference.Current switch { "light" => 1, "dark" => 2, _ => 0 };
             var cultures = await ResourceLocalizationService.Shared.FindCulturesAsync(); LanguagePicker.ItemsSource = cultures;
             LanguagePicker.SelectedItem = cultures.FirstOrDefault(c => c.Name == ResourceLocalizationService.Shared.CurrentCulture.Name);
             await RefreshAsync();
@@ -62,6 +68,7 @@ public partial class StorageView : UserControl
     {
         if (sender is Button { DataContext: ReviewRow row }) { selectedOutgoing = row.Id; await commands.ExecuteAsync("outbox.recover"); }
     }
+    private async void OnThemeChanged(object? sender, SelectionChangedEventArgs e) { if (commands is not null) await commands.ExecuteAsync("settings.theme"); }
     private async void OnLanguageChanged(object? sender, SelectionChangedEventArgs e) => await commands.ExecuteAsync("settings.language");
     private async void OnRefresh(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("storage.refresh");
     private async void OnIntegrity(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("storage.integrity");

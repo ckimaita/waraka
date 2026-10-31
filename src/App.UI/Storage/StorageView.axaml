@@ -1,23 +1,33 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Storage.StorageView" x:CompileBindings="False">
-  <ScrollViewer><StackPanel Margin="24" Spacing="16">
-    <ContentControl x:Name="AccountsContent" />
-    <TextBlock Text="{loc:Loc StorageTitle}" FontSize="24" />
+  <ScrollViewer Background="{DynamicResource BgAppBrush}"><StackPanel Margin="24" Spacing="20" MaxWidth="1100" HorizontalAlignment="Stretch">
+    <TextBlock Text="{loc:Loc NavSettings}" Classes="section-title" />
+    <Border Classes="card"><StackPanel Spacing="12">
+    <TextBlock Text="{loc:Loc Appearance}" FontSize="18" FontWeight="SemiBold" />
+    <ComboBox x:Name="ThemePicker" SelectionChanged="OnThemeChanged" AutomationProperties.Name="{loc:Loc Appearance}">
+      <ComboBoxItem Content="{loc:Loc ThemeSystem}" /><ComboBoxItem Content="{loc:Loc ThemeLight}" /><ComboBoxItem Content="{loc:Loc ThemeDark}" />
+    </ComboBox>
     <TextBlock Text="{loc:Loc InterfaceLanguage}" />
     <ComboBox x:Name="LanguagePicker" SelectionChanged="OnLanguageChanged" AutomationProperties.Name="{loc:Loc InterfaceLanguage}">
       <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding NativeName}" /></DataTemplate></ComboBox.ItemTemplate>
     </ComboBox>
-    <StackPanel Orientation="Horizontal" Spacing="12">
+    </StackPanel></Border>
+    <ContentControl x:Name="AccountsContent" />
+    <Border Classes="card"><StackPanel Spacing="12">
+    <TextBlock Text="{loc:Loc StorageTitle}" FontSize="24" />
+    <WrapPanel>
       <Button Content="{loc:Loc StorageRefresh}" Click="OnRefresh" AutomationProperties.Name="{loc:Loc StorageRefresh}" />
       <Button Content="{loc:Loc StorageIntegrity}" Click="OnIntegrity" AutomationProperties.Name="{loc:Loc StorageIntegrity}" />
       <Button Content="{loc:Loc StorageVacuum}" Click="OnVacuum" AutomationProperties.Name="{loc:Loc StorageVacuum}" />
-    </StackPanel>
+    </WrapPanel>
     <TextBlock x:Name="Result" TextWrapping="Wrap" />
     <ItemsControl x:Name="Usage">
       <ItemsControl.ItemTemplate>
         <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    </StackPanel></Border>
+    <Border Classes="card"><StackPanel Spacing="12">
     <TextBlock Text="{loc:Loc OutboxReviewTitle}" FontSize="20" />
     <TextBlock Text="{loc:Loc OutboxReviewExplanation}" TextWrapping="Wrap" />
     <ItemsControl x:Name="OutgoingReview">
@@ -28,5 +38,6 @@
         </Grid>
       </DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
+    </StackPanel></Border>
   </StackPanel></ScrollViewer>
 </UserControl>

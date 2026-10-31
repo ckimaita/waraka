@@ -1,22 +1,48 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui"
-					xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="App.UI.Styles.ThemeTokens">
-  <Color x:Key="BgAppColor">#F5F6F8</Color>
-  <Color x:Key="BgSurfaceColor">#FFFFFF</Color>
-  <Color x:Key="BgRailColor">#17202B</Color>
-  <Color x:Key="AccentColor">#1D5FD1</Color>
-  <Color x:Key="AccentSoftColor">#E6EEFB</Color>
-  <Color x:Key="TextColor">#1B2430</Color>
-  <Color x:Key="TextRailColor">#F5F6F8</Color>
-  <Color x:Key="TextMutedColor">#5B6674</Color>
-  <Color x:Key="BorderColor">#DDE2E8</Color>
-  <SolidColorBrush x:Key="BgSubtleBrush" Color="#F5F6F8" />
-  <SolidColorBrush x:Key="AccentSoftBrush" Color="#E6EEFB" />
-  <SolidColorBrush x:Key="BgAppBrush" Color="{DynamicResource BgAppColor}" />
-  <SolidColorBrush x:Key="BgSurfaceBrush" Color="{DynamicResource BgSurfaceColor}" />
-  <SolidColorBrush x:Key="BgRailBrush" Color="{DynamicResource BgRailColor}" />
-  <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource AccentColor}" />
-  <SolidColorBrush x:Key="TextBrush" Color="{DynamicResource TextColor}" />
-  <SolidColorBrush x:Key="TextRailBrush" Color="{DynamicResource TextRailColor}" />
-  <SolidColorBrush x:Key="TextMutedBrush" Color="{DynamicResource TextMutedColor}" />
-  <SolidColorBrush x:Key="BorderBrush" Color="{DynamicResource BorderColor}" />
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="App.UI.Styles.ThemeTokens">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="BgAppColor">#F1F5F9</Color>
+      <SolidColorBrush x:Key="BgAppBrush" Color="#F1F5F9" />
+      <Color x:Key="BgSurfaceColor">#FFFFFF</Color>
+      <SolidColorBrush x:Key="BgSurfaceBrush" Color="#FFFFFF" />
+      <Color x:Key="BgRailColor">#F8FAFC</Color>
+      <SolidColorBrush x:Key="BgRailBrush" Color="#F8FAFC" />
+      <Color x:Key="AccentColor">#4F46E5</Color>
+      <SolidColorBrush x:Key="AccentBrush" Color="#4F46E5" />
+      <Color x:Key="AccentSoftColor">#E0E7FF</Color>
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#E0E7FF" />
+      <Color x:Key="TextColor">#172033</Color>
+      <SolidColorBrush x:Key="TextBrush" Color="#172033" />
+      <Color x:Key="TextRailColor">#172033</Color>
+      <SolidColorBrush x:Key="TextRailBrush" Color="#172033" />
+      <Color x:Key="TextMutedColor">#526078</Color>
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#526078" />
+      <Color x:Key="BorderColor">#DCE3EE</Color>
+      <SolidColorBrush x:Key="BorderBrush" Color="#DCE3EE" />
+      <Color x:Key="BgSubtleColor">#F8FAFC</Color>
+      <SolidColorBrush x:Key="BgSubtleBrush" Color="#F8FAFC" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="BgAppColor">#0B1120</Color>
+      <SolidColorBrush x:Key="BgAppBrush" Color="#0B1120" />
+      <Color x:Key="BgSurfaceColor">#111B2E</Color>
+      <SolidColorBrush x:Key="BgSurfaceBrush" Color="#111B2E" />
+      <Color x:Key="BgRailColor">#0F172A</Color>
+      <SolidColorBrush x:Key="BgRailBrush" Color="#0F172A" />
+      <Color x:Key="AccentColor">#A5B4FC</Color>
+      <SolidColorBrush x:Key="AccentBrush" Color="#A5B4FC" />
+      <Color x:Key="AccentSoftColor">#29355B</Color>
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#29355B" />
+      <Color x:Key="TextColor">#E8EDF7</Color>
+      <SolidColorBrush x:Key="TextBrush" Color="#E8EDF7" />
+      <Color x:Key="TextRailColor">#E8EDF7</Color>
+      <SolidColorBrush x:Key="TextRailBrush" Color="#E8EDF7" />
+      <Color x:Key="TextMutedColor">#A6B3C8</Color>
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#A6B3C8" />
+      <Color x:Key="BorderColor">#334155</Color>
+      <SolidColorBrush x:Key="BorderBrush" Color="#334155" />
+      <Color x:Key="BgSubtleColor">#18243A</Color>
+      <SolidColorBrush x:Key="BgSubtleBrush" Color="#18243A" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

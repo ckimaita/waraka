@@ -5,6 +5,21 @@ namespace App.Data;
 
 public sealed class AppPreferences(SqliteConnectionFactory connections, SqliteWriteQueue writes) : IAppPreferences
 {
+    public Task<string?> GetThemeAsync(CancellationToken token = default) => Task.Run(async () =>
+    {
+        await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM settings WHERE key='ui.theme'"; return await command.ExecuteScalarAsync(token) as string;
+    }, token);
+    public Task SetThemeAsync(string theme, CancellationToken token = default)
+    {
+        if (theme is not ("system" or "light" or "dark")) throw new ArgumentOutOfRangeException(nameof(theme));
+        return writes.ExecuteAsync(async (connection, transaction, ct) =>
+        {
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "INSERT INTO settings(key,value) VALUES('ui.theme',$theme) ON CONFLICT(key) DO UPDATE SET value=$theme";
+            command.Parameters.AddWithValue("$theme", theme); await command.ExecuteNonQueryAsync(ct);
+        }, token);
+    }
     public Task<string?> GetSignatureAsync(long accountId, CancellationToken token = default) => Task.Run(async () =>
     {
         await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();

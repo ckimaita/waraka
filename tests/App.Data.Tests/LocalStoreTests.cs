@@ -9,6 +9,22 @@ namespace App.Data.Tests;
 public sealed class LocalStoreTests
 {
     [Fact]
+    public async Task AppearancePreferenceSurvivesReopeningAndRejectsUnknownValues()
+    {
+        await using var database = new TemporaryDatabase();
+        var factory = new SqliteConnectionFactory(database.Path);
+        await new SqliteDatabase(factory, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration()])).InitializeAsync();
+        var preferences = new App.Data.AppPreferences(factory, new SqliteWriteQueue(factory));
+        Assert.Null(await preferences.GetThemeAsync());
+        await preferences.SetThemeAsync("dark");
+        var reopened = new App.Data.AppPreferences(factory, new SqliteWriteQueue(factory));
+        Assert.Equal("dark", await reopened.GetThemeAsync());
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => reopened.SetThemeAsync("unknown"));
+        Assert.Equal("dark", await reopened.GetThemeAsync());
+        await reopened.SetThemeAsync("system"); Assert.Equal("system", await reopened.GetThemeAsync());
+    }
+
+    [Fact]
     public async Task InitialMigrationCreatesSchemaAndSupportsAccountRoundTrip()
     {
         await using var database = new TemporaryDatabase();

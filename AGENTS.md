@@ -2,7 +2,7 @@
 
 Project: Waraka (formerly Mailtree), by Byte 10 / Byte10.com. Bundle identifier: `com.byte10.waraka` (ADR 0008). A cross-platform **desktop** email client with calendar, contacts and a first-class attachments view. C# / .NET / Avalonia. Keyboard-first, in the spirit of Alpine.
 
-Spec written: 2026-10-28. Owner/organization: Byte 10. Visual mocks: mocks/ folder (8 screens, see `docs/05-ux-and-keyboard.md`). Implementation status: `docs/implementation-and-progress-tracker.md`.
+Spec written: 2026-10-28. Owner/organization: Byte 10. Visual mocks: mocks/ folder (8 screens, see `docs/05-ux-and-keyboard.md`). Canonical requirements, backlog and status: `docs/01-product-spec.md` (sections 4–8). Derived overview: `docs/implementation-and-progress-tracker.md`.
 
 ## Reading order
 

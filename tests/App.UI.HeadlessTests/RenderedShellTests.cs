@@ -26,6 +26,23 @@ namespace App.UI.HeadlessTests;
 public sealed class RenderedShellTests
 {
     [Fact]
+    public async Task ComposeActionsRemainInViewWhenTheEditorNeedsScrolling()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
+        await session.Dispatch(() =>
+        {
+            var compose = new ComposeView();
+            var window = new Window { Content = compose, Width = 800, Height = 600 }; window.Show(); Dispatcher.UIThread.RunJobs();
+            var footer = compose.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Classes.Contains("compose-actions"));
+            var position = footer.TranslatePoint(default, window);
+            Assert.NotNull(position); Assert.True(position.Value.Y > 0);
+            Assert.True(position.Value.Y + footer.Bounds.Height <= window.Bounds.Height);
+            Assert.DoesNotContain(footer.GetVisualAncestors(), ancestor => ancestor is ScrollViewer);
+            window.Close(); return Task.FromResult(true);
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task MissingHtmlPolicyKeepsPlainTextAndNeverCreatesANativeHost()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
@@ -124,6 +141,25 @@ public sealed class RenderedShellTests
                     var window = host.Services.GetRequiredService<global::App.Desktop.MainWindow>();
                     window.Show(); Dispatcher.UIThread.RunJobs();
                     var view = window.GetVisualDescendants().OfType<ShellView>().Single();
+                    var preferences = host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>();
+                    window.Width = 1024; window.Height = 768; Dispatcher.UIThread.RunJobs();
+                    var activeView = shell.ActiveView;
+                    await shell.Commands.ExecuteAsync("theme.dark"); Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
+                    Assert.Equal("dark", await preferences.GetThemeAsync());
+                    Assert.Same(activeView, shell.ActiveView);
+                    var darkBackground = window.Background;
+                    await shell.Commands.ExecuteAsync("theme.light"); Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current.RequestedThemeVariant);
+                    Assert.NotEqual(darkBackground, window.Background);
+                    Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("current"));
+                    Assert.All(view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("nav")), b =>
+                    {
+                        var origin = b.TranslatePoint(default, window);
+                        Assert.NotNull(origin); Assert.True(origin.Value.X >= 0 && origin.Value.X + b.Bounds.Width <= window.Bounds.Width + 1);
+                    });
+                    await shell.Commands.ExecuteAsync("theme.system"); Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(Avalonia.Styling.ThemeVariant.Default, Application.Current.RequestedThemeVariant);
                     var content = view.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content is MailPlaceholderView);
                     Assert.True(shell.Commands.CanExecute("att.view.grid"));
                     await shell.Commands.ExecuteAsync("att.view.grid"); Dispatcher.UIThread.RunJobs();

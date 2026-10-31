@@ -4,7 +4,8 @@
         x:Class="App.UI.Styles.WarakaTheme">
   <FluentTheme>
     <FluentTheme.Palettes>
-      <ColorPaletteResources x:Key="Light" Accent="{DynamicResource AccentColor}" />
+      <ColorPaletteResources x:Key="Light" Accent="#4F46E5" />
+      <ColorPaletteResources x:Key="Dark" Accent="#818CF8" />
     </FluentTheme.Palettes>
   </FluentTheme>
   <Style Selector="mail|MessageHtmlView">
@@ -16,22 +17,81 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="34" />
     <Setter Property="Padding" Value="12,6" />
   </Style>
   <Style Selector="TextBox">
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="34" />
   </Style>
   <Style Selector="ComboBox">
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="34" />
   </Style>
   <Style Selector="WrapPanel.compose-actions > Button">
     <Setter Property="Margin" Value="0,0,12,8" />
   </Style>
   <Style Selector="ListBoxItem">
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="Button:not(.accent):not(.nav)">
+    <Setter Property="Background" Value="{DynamicResource BgSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Button:not(.accent):pointerover">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Button.nav:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+  <Style Selector="Button.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+  <Style Selector="Button.nav.current">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.nav:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.section-title">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Margin" Value="0,2" />
+  </Style>
+  <Style Selector="ListBoxItem:selected">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="WrapPanel > Button">
+    <Setter Property="Margin" Value="0,0,6,6" />
+  </Style>
+  <Style Selector="Expander">
+    <Setter Property="Background" Value="{DynamicResource BgSubtleBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
 </Styles>

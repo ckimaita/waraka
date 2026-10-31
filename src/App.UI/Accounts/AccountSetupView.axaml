@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="using:App.UI.Localization" xmlns:vm="using:App.UI.Accounts" xmlns:core="using:App.Core.Accounts" x:Class="App.UI.Accounts.AccountSetupView" x:DataType="vm:AccountSetupViewModel">
-  <StackPanel Spacing="10" MaxWidth="700" HorizontalAlignment="Left">
+  <Border Classes="card"><StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Stretch">
     <TextBlock Text="{loc:Loc AccountTitle}" FontSize="24" />
     <TextBlock Text="{loc:Loc AccountWelcome}" TextWrapping="Wrap" />
     <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountExisting}" MinWidth="300">
@@ -55,5 +55,5 @@
     </StackPanel>
     <Button Content="{loc:Loc AccountCancel}" Click="OnCancel" AutomationProperties.Name="{loc:Loc AccountCancel}" />
     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc AccountStatus}" />
-  </StackPanel>
+  </StackPanel></Border>
 </UserControl>

@@ -16,6 +16,8 @@ public sealed record ShellNavigationItem(
     string CommandId,
     bool IsEnabled) : System.ComponentModel.INotifyPropertyChanged
 {
+    public bool IsSelected { get; private set; }
+    public void Select(bool value) { IsSelected = value; PropertyChanged?.Invoke(this, new(nameof(IsSelected))); }
     public string Label => Localization.ResourceLocalizationService.Shared.GetString(LabelKey);
     public string Glyph => Localization.ResourceLocalizationService.Shared.GetString(LabelKey + "Glyph");
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
@@ -30,7 +32,7 @@ public enum ShellLayoutMode
 
 public sealed class ShellNavigationModel
 {
-    private static readonly IReadOnlyList<ShellNavigationItem> Items =
+    private readonly IReadOnlyList<ShellNavigationItem> Items =
     [
         new(ShellDestination.Mail, "NavMail", "nav.mail", true),
         new(ShellDestination.Calendar, "NavCalendar", "nav.calendar", false),
@@ -39,6 +41,7 @@ public sealed class ShellNavigationModel
         new(ShellDestination.Settings, "NavSettings", "nav.settings", true),
     ];
 
+    public ShellNavigationModel() { Items[0].Select(true); }
     public ShellDestination SelectedDestination { get; private set; } = ShellDestination.Mail;
     public ShellLayoutMode LayoutMode { get; private set; } = ShellLayoutMode.Wide;
     public IReadOnlyList<ShellNavigationItem> Destinations => Items;
@@ -53,6 +56,7 @@ public sealed class ShellNavigationModel
         var item = Items.First(candidate => candidate.Destination == destination);
         if (!item.IsEnabled) return false;
         SelectedDestination = destination;
+        foreach (var candidate in Items) candidate.Select(candidate.Destination == destination);
         return true;
     }
 

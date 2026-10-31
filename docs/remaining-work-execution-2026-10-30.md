@@ -1,5 +1,7 @@
 # Ordered remaining work: execution evidence
 
+Historical/revision-specific evidence. Current requirements, backlog, status and ordering are maintained only in [the product register](01-product-spec.md#7-current-implementation-and-acceptance-register); later entries supersede earlier observations in this record.
+
 The seven-item list remains active, adjusted by ADR 0012: Windows 11 x64 first, macOS/Linux later, embedded PDF preview post-launch. This is an execution record, not completion of all seven items.
 
 | Item | Evidence added | Remaining gate |
