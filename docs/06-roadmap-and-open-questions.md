@@ -53,3 +53,5 @@ Mobile heads; Telegram/WhatsApp/Signal/SMS messaging and channel detection; PGP;
 ## Release sequencing update (2026-10-30)
 
 Owner decision (ADR 0012): Windows x64 ships first; macOS and Linux follow later. S1/S3/S6 and applicable S7 evidence gate each platform release. Cross-platform spike goals remain, but unexecuted macOS/Linux checks do not block the first Windows release. The first release targets Windows 11 x64; the owner’s development PC is the initial S6 reference, with specifications recorded alongside measurements. Radicale and Nextcloud are the selected controlled S2 test servers; hosted-provider priorities remain open. Embedded PDF preview/S7 is deferred beyond the first Windows release; explicit safe external opening covers PDFs initially. No spike is closed by these scope decisions.
+
+Owner follow-up: Linux Radicale transport investigation is deferred. Its optional workflow input preserves reproducibility; Nextcloud remains the active controlled DAV CI server. This does not certify production DAV sync or close S2.

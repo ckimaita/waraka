@@ -39,7 +39,7 @@
   <data name="ComposeInvalidHeader" xml:space="preserve"><value>Recipients and subject must not contain line breaks.</value></data>
   <data name="ComposeInvalidRecipient" xml:space="preserve"><value>Enter valid recipient addresses.</value></data>
   <data name="ComposeQueued" xml:space="preserve"><value>Saved to outbox</value></data>
-  <data name="ComposeSend" xml:space="preserve"><value>Send after 5 seconds</value></data>
+  <data name="ComposeSend" xml:space="preserve"><value>Send</value></data>
   <data name="ComposeUndo" xml:space="preserve"><value>Undo send</value></data>
   <data name="ComposeUndone" xml:space="preserve"><value>Send cancelled</value></data>
   <data name="ComposeUndoUnavailable" xml:space="preserve"><value>This message can no longer be recalled.</value></data>
@@ -238,4 +238,33 @@
   <data name="ComposeRecipientSuggestions" xml:space="preserve"><value>Matching contacts and previously seen addresses</value></data>
   <data name="ComposeApplyRecipient" xml:space="preserve"><value>Use selected recipient</value></data>
   <data name="ReplyMetadataUnavailable" xml:space="preserve"><value>Original recipient details are not cached. Only the sender was added; check the recipients before sending.</value></data>
+  <data name="MailResizeMailboxes" xml:space="preserve"><value>Resize mailboxes and message headers (Left/Right arrows)</value></data>
+  <data name="MailResizeHeaders" xml:space="preserve"><value>Resize message headers and reading pane (Left/Right arrows)</value></data>
+  <data name="MailResetPanes" xml:space="preserve"><value>Reset mail pane widths</value></data>
+  <data name="SmimeTitle" xml:space="preserve"><value>S/MIME certificates and protection</value></data>
+  <data name="SmimeExplanation" xml:space="preserve"><value>Windows personal certificates stay in your Windows certificate store. Choose a certificate explicitly for signing and draft encryption. Encrypted-message draft bodies are encrypted to your own certificate before server sync; without a usable selected certificate they stay local. Headers remain visible, and earlier server copies are not removed. Replies and forwards inherit encryption from encrypted originals. Sending requires a suitable certificate for every recipient, including yourself. Manage certificate removal in Windows. Trust checks use cached information only.</value></data>
+  <data name="SmimeSign" xml:space="preserve"><value>Sign this message</value></data>
+  <data name="SmimeEncrypt" xml:space="preserve"><value>Encrypt this message</value></data>
+  <data name="SmimeCertificate" xml:space="preserve"><value>Personal certificate</value></data>
+  <data name="SmimeRefresh" xml:space="preserve"><value>Refresh personal certificates</value></data>
+  <data name="SmimePassword" xml:space="preserve"><value>Certificate import password</value></data>
+  <data name="SmimeImport" xml:space="preserve"><value>Import personal .p12 or .pfx certificate</value></data>
+  <data name="SmimeImported" xml:space="preserve"><value>Certificate imported into your Windows personal certificate store.</value></data>
+  <data name="SmimeImportFailed" xml:space="preserve"><value>Certificate import failed. Check the file, password and size (maximum 4 MiB).</value></data>
+  <data name="SmimeCertificateMismatch" xml:space="preserve"><value>The certificate must contain a private key and match this account’s email address.</value></data>
+  <data name="SmimeUnavailable" xml:space="preserve"><value>S/MIME is currently available on Windows only.</value></data>
+  <data name="SmimeCertificateRequired" xml:space="preserve"><value>Select a valid personal signing certificate for this account.</value></data>
+  <data name="SmimeRecipientCertificateRequired" xml:space="preserve"><value>Encryption requires a suitable trusted certificate for every recipient and a personal certificate for yourself.</value></data>
+  <data name="SmimeStateValid" xml:space="preserve"><value>S/MIME: signature and identity verified using cached trust information at download.</value></data>
+  <data name="SmimeStateRevocationUnknown" xml:space="preserve"><value>S/MIME: signature valid; revocation status unavailable offline at download.</value></data>
+  <data name="SmimeStateUntrusted" xml:space="preserve"><value>S/MIME: signature valid; certificate trust not established at download.</value></data>
+  <data name="SmimeStateInvalid" xml:space="preserve"><value>S/MIME: signature could not be verified. Treat this message as unverified.</value></data>
+  <data name="SmimeStateIdentityMismatch" xml:space="preserve"><value>S/MIME: signer identity does not match the message sender.</value></data>
+  <data name="SmimeStateUnavailable" xml:space="preserve"><value>S/MIME: verification or decryption unavailable on this platform.</value></data>
+  <data name="SmimeStateCannotDecrypt" xml:space="preserve"><value>S/MIME: cannot decrypt with the available personal certificates.</value></data>
+  <data name="SmimeStateDecryptedUnsigned" xml:space="preserve"><value>S/MIME: decrypted with a personal certificate; no verified signature.</value></data>
+  <data name="ComposeUndoDelay" xml:space="preserve"><value>Undo-send window (seconds)</value></data>
+  <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Send after {0:N0} seconds</value></data>
+  <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Choose an undo-send delay between 1 and 60 seconds.</value></data>
+  <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Draft saved locally. Choose a usable personal certificate to encrypt it before server sync.</value></data>
 </root>

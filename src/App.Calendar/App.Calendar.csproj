@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Ical.Net" />
     <ProjectReference Include="..\App.Core\App.Core.csproj" />
   </ItemGroup>
 

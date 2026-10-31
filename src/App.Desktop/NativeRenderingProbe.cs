@@ -43,6 +43,8 @@ public static class NativeRenderingProbe
                     var path = System.IO.Path.GetFullPath(reportPath); System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
                     await System.IO.File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(report));
                 });
+                panel.Children.Remove(view);
+                await System.Threading.Tasks.Task.Delay(200);
                 window.Close();
             }
         }

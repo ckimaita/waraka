@@ -6,6 +6,20 @@ namespace App.UI.HeadlessTests;
 
 public sealed class ComposeEnhancementsTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EncryptedReplyAndForwardKeepQuotedContentProtected(bool reply)
+    {
+        var service = new Composer(); var scope = new ActiveAccountScope(); scope.Select(1);
+        var model = new ComposeViewModel(service, scope);
+        model.SetReplyContext(new([], [], [], "parent@example.test", [], WasEncrypted: true), includeThreading: reply);
+        model.Body = "quoted confidential content";
+        await model.SaveDraftAsync();
+        Assert.True(service.Saved!.Smime!.Encrypt);
+        Assert.Equal(reply ? "parent@example.test" : null, service.Saved.InReplyTo);
+    }
+
     [Fact]
     public async Task AttachmentCommandsPersistBytesWithoutDependingOnSourceFileAndKeepOriginatingAccount()
     {
@@ -18,7 +32,13 @@ public sealed class ComposeEnhancementsTests
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(service.Saved!.Attachments!).Content);
         model.SelectedAttachment = Assert.Single(model.Attachments); await model.RemoveAttachmentAsync();
         Assert.Empty(service.Saved.Attachments!);
+        model.SetReplyContext(new([], [], [], "parent@example.test", ["root@example.test"]));
         model.WarnMissingReplyMetadata(); await model.SaveDraftAsync();
+        Assert.Equal("parent@example.test", service.Saved.InReplyTo);
+        Assert.Equal(new[] { "root@example.test", "parent@example.test" }, service.Saved.References);
+        var restored = new ComposeViewModel(service, scope);
+        restored.Restore(new("saved", service.Saved)); await restored.SaveDraftAsync();
+        Assert.Equal("parent@example.test", service.Saved.InReplyTo);
         Assert.NotEmpty(model.ReplyNotice);
     }
 

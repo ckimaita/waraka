@@ -1,6 +1,11 @@
 name: Validate desktop foundations
 on:
   workflow_dispatch:
+    inputs:
+      run_radicale:
+        description: 'Run the deferred Linux Radicale investigation'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 12 * * 1'
   push:
@@ -9,6 +14,8 @@ permissions:
   contents: read
 jobs:
   dav-radicale:
+    # Owner deferred this Linux-only investigation; retain an explicit diagnostic run.
+    if: github.event_name == 'workflow_dispatch' && inputs.run_radicale
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

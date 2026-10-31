@@ -16,7 +16,7 @@ SQLite owns durable intent; BusyBee executes jobs. Providers use opaque server i
 
 | Step | Delivered | Still required |
 |---|---|---|
-| 1. Run three-OS validation | `[~]` Release matrix expanded with native secret checks, isolated Linux Secret Service/no-service cases, TRX artifacts and production-schema benchmark output | Commits d2b255a and 20e082a passed Windows/macOS/Linux, secret scanning and Nextcloud CI. Linux Radicale failed; new changes require a fresh run. Native HTML acceptance is separate. |
+| 1. Run three-OS validation | `[~]` Release matrix expanded with native secret checks, isolated Linux Secret Service/no-service cases, TRX artifacts and production-schema benchmark output | Commits d2b255a and 20e082a passed Windows/macOS/Linux, secret scanning and Nextcloud CI. Linux Radicale is owner-deferred; new changes require a fresh run of the active checks. Native HTML acceptance is separate. |
 | 2. Close native rendering/secrets spikes | `[~]` Windows native secret round trips, update/delete/migration evidence; existing native adapters; explicit account-free local rendering probe; first-run/Attachments Windows UI inspection | Native WebView/newsletter/security corpus and macOS/Linux native execution. The later synthetic Windows renderer probe succeeded; real-corpus acceptance remains open. S1/S3 remain open. |
 | 3. Build account setup/selection | `[~]` Email-first provider autoconfig/ISPDB/MX discovery, editable review, manual fallback, IMAP/SMTP tests, native-secret persistence, remembered active account and account/folder mirror policies. Gmail browser PKCE/state, renewable grant storage/refresh and reconnect implemented | Registered Google client/verification and real-provider acceptance; other consumer OAuth registrations/providers; M365 Graph flow. No invented client credentials are shipped. |
 | 4. Validate a mail vertical slice | `[~]` Actual MailKit clients tested over isolated TLS IMAP/SMTP sockets: hierarchy, empty folders, UIDVALIDITY conflict, authentication rejection, bounded MIME-part decode, SMTP Bcc envelope, rejection and uncertain delivery. Durable read/flag/move/Trash/Junk/archive commands and bulk validation implemented | Production-server/Drafts interoperability and IDLE/QRESYNC optimization. Controlled tests remain the default; limited owner-account Inbox/Sent remediation is recorded separately. |
@@ -34,9 +34,9 @@ These steps have concrete implementations and local evidence; the table delibera
 - `[~]` Parser-based HTML allow-list, bounded CID raster handling, independent renderer/host CSP, remote blocking/load-once/sender permission, link confirmation, NativeWebView host, plain-text toggle and fallback exist. Native-engine S1 acceptance remains open.
 - `[~]` Windows Credential Manager, macOS Keychain and Linux Secret Service adapters exist; no portable file fallback. Windows execution is evidenced. macOS/Linux secret checks pass CI; native HTML and certificate acceptance remain separate.
 - `[x]` Privacy sink strips arbitrary messages/properties/scopes/exceptions before file output. No mail/address/token/filename logging was introduced by setup or transfer. Discovery sends domain-only requests; OAuth is a separate explicit action against fixed endpoints.
-- `[~]` Compose retains its originating account, builds MIME, validates recipients/headers, saves/reopens/discards/autosaves drafts and queues server revisions. Persistent outbox has five-second undo, known failure retry and uncertain-delivery review/recover-as-draft. Compose attachments, account-owned recipient suggestions and explicit signatures are implemented. Configurable delay, production S/MIME and broader recipient UX remain M2 work.
+- `[~]` Compose retains its originating account, builds MIME, validates recipients/headers, saves/reopens/discards/autosaves drafts and queues server revisions. Persistent outbox has five-second undo, known failure retry and uncertain-delivery review/recover-as-draft. Compose attachments, account-owned recipient suggestions, explicit signatures, per-draft undo delay and Windows S/MIME import/sign/encrypt/read states are implemented. Native certificate lifecycle/error UX, cached trust revalidation and broader recipient UX remain acceptance work.
 - `[~]` Attachment bytes remain in SQLite with hashes, reference cleanup and bounded streaming. Metadata/transfer/thumbnail/query/view implementations are now functional; the legacy view class name `AttachmentsPlaceholderView` no longer describes its behavior.
-- `[ ]` Calendar/invites, DAV, Contacts UI/sync and Graph implementations remain planned. Imaging now has raster thumbnail implementation; the other empty feature projects remain contracts/foundations.
+- `[ ]` Calendar has a tested iCal.NET/NodaTime document and recurrence boundary. Calendar persistence/views/invites, DAV, Contacts UI/sync and Graph remain planned. Imaging has bounded PNG/JPEG previews.
 
 ## Validation evidence and limits
 
@@ -71,7 +71,7 @@ A feature is complete only when requirement IDs, meaningful tests/actual Headles
 
 ## Owner scope update (2026-10-30, ADR 0012)
 
-Quality/security tooling (ADR 0013): shared SDK/Sonar analyzer and NuGet Audit policy, whitespace verification, Gitleaks CLI history/worktree scans, a local PowerShell entry point and weekly/push/PR CI are authored. Existing quality warnings remain visible; security/nullable findings and high/critical advisories gate checks. See [policy and limitations](code-quality-and-security.md). Three-platform and secret-scanning CI passed for d2b255a and 20e082a; Linux Radicale remains failing.
+Quality/security tooling (ADR 0013): shared SDK/Sonar analyzer and NuGet Audit policy, whitespace verification, Gitleaks CLI history/worktree scans, a local PowerShell entry point and weekly/push/PR CI are authored. Existing quality warnings remain visible; security/nullable findings and high/critical advisories gate checks. See [policy and limitations](code-quality-and-security.md). Three-platform and secret-scanning CI passed for d2b255a and 20e082a; Linux Radicale is owner-deferred; the known failure is retained for manual investigation.
 
 Windows 11 x64 ships first, using the development PC as the initial performance reference; macOS and Linux follow with their own native validation. Launch languages are English, Spanish, French and Swahili; S/MIME starts with imported software certificates. S2 first tests controlled Radicale and Nextcloud servers. Embedded PDF preview/S7 is post-launch; safe explicit external opening covers PDFs initially. These choices narrow release gates but do not close unexecuted spike tests or complete translations.
 
@@ -79,19 +79,35 @@ Windows 11 x64 ships first, using the development PC as the initial performance 
 
 See [execution evidence](remaining-work-execution-2026-10-30.md), [ADR 0014](adr/0014-mail-completion-and-validation.md) and the [translation guide](translation-guide.md). These are partial completions, not a claim that the seven-item list or M2–M6 is finished. Google registration is unavailable and the owner reconfirmed controlled tests only. Translation reviewer assignment remains outstanding.
 
-Validation branch d2b255a passed the three-OS tests, secret scanning and Nextcloud protocol spike in run 41129610399. Linux Radicale failed with an unexpected connection close; follow-up diagnostics are active. Legacy cached RFC reply metadata is now recovered offline where present, with a persistent Reply All warning otherwise. See the execution record for commit-specific limits.
+Validation branch d2b255a passed the three-OS tests, secret scanning and Nextcloud protocol spike in run 41129610399. Linux Radicale failed with an unexpected connection close; the owner has deferred that investigation. Legacy cached RFC reply metadata is now recovered offline where present, with a persistent Reply All warning otherwise. See the execution record for commit-specific limits.
 
 ## Merge review and concrete next steps (2026-10-30)
 
 The validation branch is being integrated into master with its startup optimization and accepted PNG/JPEG preview scope. The latest local suite passes 154 tests with one platform-specific skip; formatting and redacted worktree secret scanning pass. Fresh CI is required for the merged revision. Existing non-security analyzer warnings remain visible.
 
-1. Diagnose and fix the Linux Radicale premature-response failure; preserve Nextcloud and three-platform checks. Do not count the DAV spike as production sync.
-2. Complete Windows native HTML security/newsletter and lifecycle acceptance, then imported-certificate management and offline trust-state integration. The Windows key-use spike alone does not finish S/MIME.
-3. Finish mail reply threading/outbox recovery edge cases, controlled Drafts interoperability and IDLE/QRESYNC while retaining durable polling.
-4. Validate the 1024×768 layout, focus/screen-reader paths and bounded PNG/JPEG decoding; complete Spanish/French/Swahili translations with assigned human reviewers.
+1. DEFERRED by owner: Linux Radicale premature-response investigation. The workflow keeps it available through an explicit manual input; Nextcloud, three-platform tests and secret scanning remain active. Production DAV still requires implementation and acceptance.
+2. Complete native Windows lifecycle and real-certificate acceptance. Required view-boundary sanitization plus CSP passes 40 synthetic native cases; the owner keeps the real-newsletter corpus pending. Windows certificate import/sign/encrypt/read states are implemented; finish cached trust revalidation and lifecycle/error UX.
+3. Reply threading/recovery and controlled Drafts/IDLE paths are implemented. Finish QRESYNC state/delta handling and broader server corner cases while retaining durable polling.
+4. Validate the 1024×768 layout, focus/screen-reader paths and bounded PNG/JPEG decoding; review the complete Spanish/French/Swahili drafts with assigned human reviewers.
 5. Continue startup profiling (measured median 2.19 seconds; target below two), then scrolling, concurrent sync and realistic cached attachment workloads.
 6. Build production DAV discovery/persistence and Calendar/Invites/Contacts in roadmap order; Graph follows. Google interoperability awaits owner registration and remains controlled-test-only meanwhile.
 
 Fluent is already the installed base theme (T-03), so a light-theme styling pass is current scope. Dark theme, PDF previews and additional image codecs remain deferred. See the [execution record](remaining-work-execution-2026-10-30.md) for detailed evidence and limitations.
 
 Merge commit `00d1ada` was pushed to master. A subsequent Fluent presentation pass explicitly selects light mode, shares styling with Headless tests, aligns control corners/spacing and accent actions with the UX tokens, and leaves dark theme deferred. All 42 UI tests pass; native visual/scaling acceptance remains open.
+
+## Active follow-up (owner requested items 2–6)
+
+Linux Radicale is deferred rather than fixed or accepted. Two draggable, keyboard-focusable mail dividers are implemented; widths survive compact-layout transitions during the view lifetime and can be reset through `mail.layout.reset`. `mail.layout.mailboxes` and `mail.layout.headers` focus the corresponding divider. Native GridSplitter arrow behavior remains in use.
+
+Reply drafts preserve In-Reply-To and bounded References through draft reopening and outbox recovery. Recovery retains bounded attachment bytes and Bcc; protected outgoing recovery fails closed when content cannot be recovered. Cached message bodies retain attachment metadata and their S/MIME verification snapshot.
+
+Windows software-certificate import, explicit certificate selection, signing, strict recipient encryption and protected reading/trust-state plumbing are implemented with controlled validation. Imported private keys remain non-exportable in CurrentUser/My; no root trust is installed. A generated-certificate regression proves signing/decryption and rejects tampering and mismatched identities. Additional platform and native UI acceptance remain required.
+
+Inbox IDLE wakeups are implemented alongside durable polling, with per-account provider leases capped at four. QRESYNC state/delta application remains separate work. Translation review assignment is pending owner input; the newsletter corpus, full native accessibility, performance and production Calendar/DAV/Contacts/Graph work remain active.
+
+Required view-boundary sanitization now runs off the UI thread, in addition to provider sanitization and CSP. Missing/rejected policies keep readable plain text; stale render completions are discarded. Forty synthetic native checks pass with zero loopback connections/HTTP requests. Their explicit teardown now exits without the earlier Chromium cleanup diagnostic; normal-window close/cancel behavior remains a separate acceptance item. The owner explicitly keeps the real-newsletter corpus pending. See ADR 0015 and the execution record.
+
+Neutral es/fr/sw files now contain complete, unreviewed drafts for all 263 source keys, with satellite-set parity, placeholder and plural tests. Human review and full native layout/screen-reader acceptance remain required. The next implementation slice is Calendar persistence and a usable local Calendar UI, followed by invites and production DAV/Contacts in roadmap order; QRESYNC and cached certificate-trust revalidation remain parallel mail follow-ups.
+
+Owner-approved encrypted draft policy: encrypt server draft bodies/attachments to self; keep local-only until a usable personal certificate is selected. Encrypted replies/forwards inherit protection. Recovery preserves existing edits and atomically cancels the outgoing reservation. Headers and local compose JSON remain readable; earlier uploaded copies are not retracted.

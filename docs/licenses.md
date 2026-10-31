@@ -90,3 +90,11 @@ Operational policy: [code quality and security](code-quality-and-security.md).
 Before adding or upgrading a dependency, record its current stable version and release date, license, supported .NET and OS targets, native assets per RID, known security advisories, and a short ADR when it is core to the application. Do not enable trimming or NativeAOT in v1 because of native and reflection-heavy dependencies.
 
 The application license is proprietary. Distribution, signing, and auto-update remain deferred. This register is not a distribution approval.
+
+## S/MIME implementation dependency (2026-10-30)
+
+| Package | Version | License | Use |
+|---|---|---|---|
+| System.Security.Cryptography.Pkcs | 10.0.14 | MIT | Explicit central pin of the existing transitive CMS dependency. NuGet stable metadata and MimeKit native signer API inspected; restrict signing to the end certificate to avoid issuer-chain retrieval. Windows generated-certificate integration evidence is recorded with ADR 0015. |
+
+Ical.Net 5.2.3 (MIT), already centrally selected, is now referenced by App.Calendar. Stable NuGet metadata, package license and tagged v5.2.3 constructor/evaluation/serialization source were inspected before implementing the NodaTime codec. No additional calendar UI library is adopted.

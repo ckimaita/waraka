@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- UNREVIEWED DRAFT: all entries need fluent human review and native layout/accessibility acceptance before launch. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Waraka</value></data>
+  <data name="CommandHelp" xml:space="preserve"><value>Msaada</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>Tayari</value></data>
+  <data name="StatusLoading" xml:space="preserve"><value>Inapakia barua…</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>Nje ya mtandao</value></data>
+  <data name="StatusError" xml:space="preserve"><value>Hitilafu ya barua</value></data>
+  <data name="StatusPartial" xml:space="preserve"><value>Data haijakamilika</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Ujumbe unaofuata</value></data>
+  <data name="PreviousMessage" xml:space="preserve"><value>Ujumbe uliotangulia</value></data>
+  <data name="RefreshMail" xml:space="preserve"><value>Sasisha barua</value></data>
+  <data name="Folders" xml:space="preserve"><value>Folda</value></data>
+  <data name="NewMessage" xml:space="preserve"><value>Ujumbe mpya</value></data>
+  <data name="Mail" xml:space="preserve"><value>Barua</value></data>
+  <data name="SearchMessages" xml:space="preserve"><value>Tafuta ujumbe</value></data>
+  <data name="NoMessagesIndexed" xml:space="preserve"><value>Bado hakuna ujumbe uliowekwa kwenye faharasa.</value></data>
+  <data name="SelectMessage" xml:space="preserve"><value>Chagua ujumbe</value></data>
+  <data name="ChooseMessage" xml:space="preserve"><value>Chagua ujumbe kwenye orodha ili kuusoma.</value></data>
+  <data name="RemoteContentBlocked" xml:space="preserve"><value>Maudhui ya mbali ya ujumbe huu yamezuiwa ili kulinda faragha yako.</value></data>
+  <data name="ShowImages" xml:space="preserve"><value>Onyesha picha</value></data>
+  <data name="AlwaysForSender" xml:space="preserve"><value>Ruhusu kila wakati kwa mtumaji huyu</value></data>
+  <data name="LoadMore" xml:space="preserve"><value>Pakia zaidi</value></data>
+  <data name="NavMail" xml:space="preserve"><value>Barua</value></data>
+  <data name="NavCalendar" xml:space="preserve"><value>Kalenda</value></data>
+  <data name="NavContacts" xml:space="preserve"><value>Anwani</value></data>
+  <data name="NavAttachments" xml:space="preserve"><value>Viambatisho</value></data>
+  <data name="NavSettings" xml:space="preserve"><value>Mipangilio</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Waraka imeshindwa kuanza. Funga programu kisha ujaribu tena.</value></data>
+  <data name="NoMessageContent" xml:space="preserve"><value>Ujumbe huu hauna maudhui yanayoweza kuonyeshwa.</value></data>
+  <data name="MessageLoadFailed" xml:space="preserve"><value>Imeshindwa kupakia maudhui ya ujumbe.</value></data>
+  <data name="ComposeRecipientRequired" xml:space="preserve"><value>Angalau mpokeaji mmoja anahitajika.</value></data>
+  <data name="ComposeAccountRequired" xml:space="preserve"><value>Chagua akaunti kabla ya kutuma.</value></data>
+  <data name="SmtpConfigurationRequired" xml:space="preserve"><value>Sanidi seva ya SMTP ya akaunti kabla ya kutuma.</value></data>
+  <data name="ComposeInvalidHeader" xml:space="preserve"><value>Wapokeaji na mada havipaswi kuwa na mistari mipya.</value></data>
+  <data name="ComposeInvalidRecipient" xml:space="preserve"><value>Weka anwani halali za wapokeaji.</value></data>
+  <data name="ComposeQueued" xml:space="preserve"><value>Imehifadhiwa kwenye kikasha cha kutuma</value></data>
+  <data name="ComposeSend" xml:space="preserve"><value>Tuma</value></data>
+  <data name="ComposeUndo" xml:space="preserve"><value>Ghairi utumaji</value></data>
+  <data name="ComposeUndone" xml:space="preserve"><value>Utumaji umeghairiwa</value></data>
+  <data name="ComposeUndoUnavailable" xml:space="preserve"><value>Utumaji wa ujumbe huu hauwezi kughairiwa tena.</value></data>
+  <data name="Compose" xml:space="preserve"><value>Andika</value></data>
+  <data name="To" xml:space="preserve"><value>Kwa</value></data>
+  <data name="Cc" xml:space="preserve"><value>Nakala</value></data>
+  <data name="Bcc" xml:space="preserve"><value>Nakala fiche</value></data>
+  <data name="Subject" xml:space="preserve"><value>Mada</value></data>
+  <data name="Message" xml:space="preserve"><value>Ujumbe</value></data>
+  <data name="MainContent" xml:space="preserve"><value>Maudhui makuu</value></data>
+  <data name="FolderList" xml:space="preserve"><value>Orodha ya folda</value></data>
+  <data name="MessageList" xml:space="preserve"><value>Orodha ya ujumbe</value></data>
+  <data name="AttachmentsIntroduction" xml:space="preserve"><value>Tafuta, chuja, panga kwa makundi na hakiki faili kutoka kwenye ujumbe wako.</value></data>
+  <data name="NoAttachments" xml:space="preserve"><value>Bado hakuna viambatisho vilivyowekwa kwenye faharasa</value></data>
+  <data name="AttachmentsPending" xml:space="preserve"><value>Viambatisho vitaonekana hapa baada ya ulandanishaji wa barua kukamilika.</value></data>
+  <data name="AttachmentList" xml:space="preserve"><value>Orodha</value></data>
+  <data name="AttachmentGrid" xml:space="preserve"><value>Mpangilio wa gridi</value></data>
+  <data name="AttachmentBySender" xml:space="preserve"><value>Kwa mtumaji</value></data>
+  <data name="ComingLater" xml:space="preserve"><value>Inakuja baadaye</value></data>
+  <data name="DestinationPlanned" xml:space="preserve"><value>Sehemu hii imepangwa lakini bado haijawezeshwa katika hatua hii.</value></data>
+  <data name="CommandBar" xml:space="preserve"><value>Amri</value></data>
+  <data name="RunCommand" xml:space="preserve"><value>Tekeleza amri</value></data>
+  <data name="Close" xml:space="preserve"><value>Funga</value></data>
+  <data name="BackToIndex" xml:space="preserve"><value>Rudi kwenye orodha ya ujumbe</value></data>
+  <data name="MailRefresh" xml:space="preserve"><value>Sasisha barua</value></data>
+  <data name="MailLoadMore" xml:space="preserve"><value>Pakia zaidi</value></data>
+  <data name="SecretStoreUnavailable" xml:space="preserve"><value>Hifadhi salama ya mfumo haipatikani.</value></data>
+  <data name="MessageCount" xml:space="preserve"><value>{0:plural:ujumbe {}|ujumbe {}}</value></data>
+  <data name="OpenExternalLink" xml:space="preserve"><value>Fungua kiungo hiki kwenye kivinjari</value></data>
+  <data name="StorageTitle" xml:space="preserve"><value>Hifadhi ya ndani</value></data>
+  <data name="StorageRefresh" xml:space="preserve"><value>Sasisha matumizi ya hifadhi</value></data>
+  <data name="StorageIntegrity" xml:space="preserve"><value>Kagua uadilifu wa hifadhidata</value></data>
+  <data name="StorageVacuum" xml:space="preserve"><value>Punguza nafasi ya hifadhidata</value></data>
+  <data name="StorageHealthy" xml:space="preserve"><value>Ukaguzi wa uadilifu wa hifadhidata umefaulu.</value></data>
+  <data name="StorageCorrupt" xml:space="preserve"><value>Ukaguzi wa uadilifu wa hifadhidata umepata tatizo. Hifadhi hifadhidata na nakala zake za akiba ili kuirejesha.</value></data>
+  <data name="StorageCompacted" xml:space="preserve"><value>Nafasi ya hifadhidata imepunguzwa.</value></data>
+  <data name="StorageAccountUsage" xml:space="preserve"><value>{0}: ujumbe {1:N0}; baiti {2:N0} za viambatisho</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Hifadhi rasimu</value></data>
+  <data name="DiscardDraft" xml:space="preserve"><value>Tupa rasimu</value></data>
+  <data name="DraftSaved" xml:space="preserve"><value>Rasimu imehifadhiwa ndani ya kifaa</value></data>
+  <data name="OpenDrafts" xml:space="preserve"><value>Fungua rasimu zilizohifadhiwa</value></data>
+  <data name="UntitledDraft" xml:space="preserve"><value>Rasimu isiyo na kichwa</value></data>
+  <data name="OpenDraft" xml:space="preserve"><value>Fungua rasimu iliyochaguliwa</value></data>
+  <data name="CommandUnavailable" xml:space="preserve"><value>Haipatikani katika mwonekano huu</value></data>
+  <data name="InterfaceLanguage" xml:space="preserve"><value>Lugha ya kiolesura</value></data>
+  <data name="ConfirmDiscardDraft" xml:space="preserve"><value>Utupilie mbali rasimu hii na kuondoa nakala yake iliyohifadhiwa?</value></data>
+  <data name="OutboxReviewTitle" xml:space="preserve"><value>Ujumbe unaotumwa unaohitaji kukaguliwa</value></data>
+  <data name="OutboxReviewExplanation" xml:space="preserve"><value>Huenda utumaji haujakamilika au tayari umefaulu. Rejesha rasimu ya ndani na ukague folda ya Zilizotumwa kwenye seva kabla ya kutuma tena.</value></data>
+  <data name="RecoverOutgoingDraft" xml:space="preserve"><value>Rejesha kama rasimu</value></data>
+  <data name="ChooseOutgoingItem" xml:space="preserve"><value>Chagua ujumbe unaotumwa wa kurejesha.</value></data>
+  <data name="OutgoingRecovered" xml:space="preserve"><value>Imerejeshwa kama rasimu ya ndani. Tumia Fungua rasimu zilizohifadhiwa ili kuikagua.</value></data>
+  <data name="OutgoingReviewRow" xml:space="preserve"><value>Ujumbe unaotumwa {0} — {1}</value></data>
+  <data name="AccountTitle" xml:space="preserve"><value>Akaunti za barua</value></data>
+  <data name="AccountWelcome" xml:space="preserve"><value>Ongeza anwani ya barua pepe ili kuanza, au chagua akaunti iliyopo.</value></data>
+  <data name="AccountEmail" xml:space="preserve"><value>Anwani ya barua pepe</value></data>
+  <data name="AccountName" xml:space="preserve"><value>Jina la akaunti (si lazima)</value></data>
+  <data name="AccountExisting" xml:space="preserve"><value>Akaunti zilizopo</value></data>
+  <data name="AccountSelect" xml:space="preserve"><value>Tumia akaunti iliyochaguliwa</value></data>
+  <data name="AccountDiscover" xml:space="preserve"><value>Tafuta mipangilio</value></data>
+  <data name="AccountManual" xml:space="preserve"><value>Weka mipangilio mwenyewe</value></data>
+  <data name="AccountDiscoveryPrivacy" xml:space="preserve"><value>Usanidi wa kiotomatiki huuliza mtoa huduma wako na Thunderbird ISPDB kwa kutumia kikoa chako pekee. Anwani yako kamili na nenosiri havitumwi wakati wa kutafuta mipangilio. Usanidi wa mwenyewe haufanyi utafutaji huu.</value></data>
+  <data name="AccountSource" xml:space="preserve"><value>Chanzo cha mipangilio</value></data>
+  <data name="AccountAlternatives" xml:space="preserve"><value>Mipangilio iliyopendekezwa</value></data>
+  <data name="AccountImapHost" xml:space="preserve"><value>Seva ya IMAP ya kupokea</value></data>
+  <data name="AccountImapPort" xml:space="preserve"><value>Lango la kupokea</value></data>
+  <data name="AccountImplicitTls" xml:space="preserve"><value>TLS tangu mwanzo wa muunganisho</value></data>
+  <data name="AccountTlsExplanation" xml:space="preserve"><value>Isipowekwa alama, STARTTLS ni lazima. Vyeti hukaguliwa kila wakati.</value></data>
+  <data name="AccountUser" xml:space="preserve"><value>Jina la mtumiaji la kupokea</value></data>
+  <data name="AccountSmtpHost" xml:space="preserve"><value>Seva ya SMTP ya kutuma</value></data>
+  <data name="AccountSmtpPort" xml:space="preserve"><value>Lango la kutuma</value></data>
+  <data name="AccountSmtpTls" xml:space="preserve"><value>TLS ya kutuma tangu mwanzo wa muunganisho</value></data>
+  <data name="AccountSmtpUser" xml:space="preserve"><value>Jina la mtumiaji la kutuma</value></data>
+  <data name="AccountPassword" xml:space="preserve"><value>Nenosiri au nenosiri la programu la mtoa huduma</value></data>
+  <data name="AccountWindowDays" xml:space="preserve"><value>Siku za kuhifadhi ndani ya kifaa</value></data>
+  <data name="AccountTest" xml:space="preserve"><value>Jaribu muunganisho</value></data>
+  <data name="AccountSave" xml:space="preserve"><value>Jaribu na uongeze akaunti</value></data>
+  <data name="AccountCancel" xml:space="preserve"><value>Ghairi</value></data>
+  <data name="AccountStatus" xml:space="preserve"><value>Hali ya usanidi wa akaunti</value></data>
+  <data name="AccountCancelled" xml:space="preserve"><value>Usanidi umeghairiwa. Hakuna akaunti mpya iliyoongezwa.</value></data>
+  <data name="AccountReview" xml:space="preserve"><value>Kagua seva na mipangilio ya usalama kabla ya kujaribu au kuongeza akaunti.</value></data>
+  <data name="AccountNoMatch" xml:space="preserve"><value>Hakuna mipangilio inayotumika iliyopatikana. Unaweza kuweka mipangilio ya mtoa huduma wako mwenyewe.</value></data>
+  <data name="AccountGraphRequired" xml:space="preserve"><value>Kikoa hiki hutumia Microsoft 365. Kinahitaji utaratibu wa akaunti wa Microsoft Graph uliopangwa.</value></data>
+  <data name="AccountOAuthRequired" xml:space="preserve"><value>Mipangilio hii inahitaji kuingia kupitia kivinjari. Kagua mipangilio kisha uingie. Usiweke tokeni ya ufikiaji kama nenosiri.</value></data>
+  <data name="AccountTestPassed" xml:space="preserve"><value>Miunganisho ya kupokea na kutuma imefaulu. Hakuna barua iliyotumwa.</value></data>
+  <data name="AccountSaved" xml:space="preserve"><value>Akaunti imeongezwa na kuchaguliwa. Fungua Barua ili kuona ujumbe.</value></data>
+  <data name="AccountInvalidAddress" xml:space="preserve"><value>Weka anwani halali ya barua pepe.</value></data>
+  <data name="AccountInvalidSettings" xml:space="preserve"><value>Kagua majina ya seva, milango na majina ya watumiaji.</value></data>
+  <data name="AccountSecretRequired" xml:space="preserve"><value>Weka nenosiri lako ili kujaribu muunganisho.</value></data>
+  <data name="AccountSetupFailed" xml:space="preserve"><value>Usanidi wa akaunti umeshindwa. Kagua muunganisho, mipangilio ya seva, taarifa za kuingia na upatikanaji wa hifadhi salama ya mfumo.</value></data>
+  <data name="MailActionMarkRead" xml:space="preserve"><value>Weka alama kuwa imesomwa</value></data>
+  <data name="MailActionMarkUnread" xml:space="preserve"><value>Weka alama kuwa haijasomwa</value></data>
+  <data name="MailActionFlag" xml:space="preserve"><value>Weka bendera</value></data>
+  <data name="MailActionUnflag" xml:space="preserve"><value>Ondoa bendera</value></data>
+  <data name="MailActionArchive" xml:space="preserve"><value>Weka kwenye kumbukumbu</value></data>
+  <data name="MailActionDelete" xml:space="preserve"><value>Hamisha hadi kwenye taka</value></data>
+  <data name="MailActionJunk" xml:space="preserve"><value>Weka alama kuwa barua taka</value></data>
+  <data name="MailActionMove" xml:space="preserve"><value>Hamisha hadi folda</value></data>
+  <data name="MailMoveDestination" xml:space="preserve"><value>Folda lengwa</value></data>
+  <data name="MailActionQueued" xml:space="preserve"><value>Kitendo kimewekwa kwenye foleni ya ulandanishaji.</value></data>
+  <data name="MailDestinationMissing" xml:space="preserve"><value>Hakuna folda lengwa inayofaa. Chagua folda ya kuhamishia ujumbe huu.</value></data>
+  <data name="MailMessageUnavailable" xml:space="preserve"><value>Ujumbe haupatikani tena katika akaunti iliyochaguliwa.</value></data>
+  <data name="MailChooseMessages" xml:space="preserve"><value>Chagua ujumbe kwanza.</value></data>
+  <data name="Mailreply" xml:space="preserve"><value>Jibu</value></data>
+  <data name="Mailreplyall" xml:space="preserve"><value>Jibu wote</value></data>
+  <data name="Mailforward" xml:space="preserve"><value>Sambaza</value></data>
+  <data name="MailReplyPrefix" xml:space="preserve"><value>Re: </value></data>
+  <data name="MailForwardPrefix" xml:space="preserve"><value>Fwd: </value></data>
+  <data name="MailQuotedMessage" xml:space="preserve"><value>Ujumbe wa asili:</value></data>
+  <data name="AttachmentSearch" xml:space="preserve"><value>Tafuta majina ya faili</value></data>
+  <data name="AttachmentApply" xml:space="preserve"><value>Tumia vichujio / sasisha</value></data>
+  <data name="AttachmentDirection" xml:space="preserve"><value>Mwelekeo</value></data>
+  <data name="AttachmentAll" xml:space="preserve"><value>Faili zote</value></data>
+  <data name="AttachmentReceived" xml:space="preserve"><value>Zilizopokelewa</value></data>
+  <data name="AttachmentSent" xml:space="preserve"><value>Zilizotumwa</value></data>
+  <data name="AttachmentPdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="AttachmentWord" xml:space="preserve"><value>Nyaraka za Word</value></data>
+  <data name="AttachmentExcel" xml:space="preserve"><value>Lahajedwali</value></data>
+  <data name="AttachmentImages" xml:space="preserve"><value>Picha</value></data>
+  <data name="AttachmentArchives" xml:space="preserve"><value>Faili zilizobanwa</value></data>
+  <data name="AttachmentOther" xml:space="preserve"><value>Faili nyingine</value></data>
+  <data name="AttachmentSender" xml:space="preserve"><value>Anwani ya mtumaji</value></data>
+  <data name="AttachmentFromDate" xml:space="preserve"><value>Kuanzia tarehe (YYYY-MM-DD, UTC)</value></data>
+  <data name="AttachmentBeforeDate" xml:space="preserve"><value>Kabla ya tarehe (YYYY-MM-DD, UTC)</value></data>
+  <data name="AttachmentMinimumSize" xml:space="preserve"><value>Baiti za chini zaidi</value></data>
+  <data name="AttachmentMaximumSize" xml:space="preserve"><value>Baiti za juu zaidi</value></data>
+  <data name="AttachmentSort" xml:space="preserve"><value>Panga faili</value></data>
+  <data name="AttachmentNewest" xml:space="preserve"><value>Mpya kwanza</value></data>
+  <data name="AttachmentNameSort" xml:space="preserve"><value>Jina</value></data>
+  <data name="AttachmentSizeSort" xml:space="preserve"><value>Kubwa kwanza</value></data>
+  <data name="AttachmentTypeSort" xml:space="preserve"><value>Aina ya faili</value></data>
+  <data name="AttachmentSave" xml:space="preserve"><value>Hifadhi kama</value></data>
+  <data name="AttachmentOpen" xml:space="preserve"><value>Fungua nakala ya muda</value></data>
+  <data name="AttachmentGoToEmail" xml:space="preserve"><value>Nenda kwenye barua</value></data>
+  <data name="AttachmentPreviousPage" xml:space="preserve"><value>Faili zilizotangulia</value></data>
+  <data name="AttachmentNextPage" xml:space="preserve"><value>Faili zinazofuata</value></data>
+  <data name="AttachmentPreviewHint" xml:space="preserve"><value>Chagua faili ili kuona maelezo yake. Hifadhi au fungua nakala ya muda ili kuona maudhui yake.</value></data>
+  <data name="AttachmentOpenWarning" xml:space="preserve"><value>Fungua tu faili unazoamini. Programu, hati za amri na nyaraka zinaweza kuendesha msimbo hatari katika programu nyingine. Uendelee kufungua nakala hii ya muda?</value></data>
+  <data name="AttachmentSaved" xml:space="preserve"><value>Faili imenakiliwa kikamilifu.</value></data>
+  <data name="AttachmentUnavailable" xml:space="preserve"><value>Faili haikuweza kunakiliwa au kufunguliwa. Kagua muunganisho na kama ujumbe wa asili bado unapatikana.</value></data>
+  <data name="AttachmentInvalidFilters" xml:space="preserve"><value>Weka tarehe kwa mpangilio wa YYYY-MM-DD.</value></data>
+  <data name="AttachmentCount" xml:space="preserve"><value>Faili {0:N0} zinalingana na vichujio hivi</value></data>
+  <data name="KeymapInvalid" xml:space="preserve"><value>Mpangilio maalum wa vitufe si halali au hausomeki. Njia za mkato za kawaida zinatumika; faili yako imehifadhiwa.</value></data>
+  <data name="AccountMirrorSettings" xml:space="preserve"><value>Mipangilio ya nakala ya nje ya mtandao</value></data>
+  <data name="AccountMirrorMode" xml:space="preserve"><value>Hali ya nakala ya akaunti</value></data>
+  <data name="AccountFolderMirrorMode" xml:space="preserve"><value>Hali ya nakala ya folda</value></data>
+  <data name="AccountFolderWindowDays" xml:space="preserve"><value>Siku za kipindi cha folda</value></data>
+  <data name="MirrorHeaders" xml:space="preserve"><value>Vichwa pekee</value></data>
+  <data name="MirrorWindow" xml:space="preserve"><value>Kipindi cha karibuni</value></data>
+  <data name="MirrorFull" xml:space="preserve"><value>Kisanduku chote cha barua</value></data>
+  <data name="MirrorInherit" xml:space="preserve"><value>Tumia mpangilio wa akaunti</value></data>
+  <data name="AccountPolicySave" xml:space="preserve"><value>Hifadhi sera ya akaunti iliyochaguliwa</value></data>
+  <data name="AccountFolderPolicySave" xml:space="preserve"><value>Hifadhi sera ya folda iliyochaguliwa</value></data>
+  <data name="AccountPolicySaved" xml:space="preserve"><value>Sera ya nakala imehifadhiwa. Sasisha Barua ili kuitumia. Maudhui yaliyohifadhiwa awali yanabaki.</value></data>
+  <data name="AttachmentPreview" xml:space="preserve"><value>Hakiki picha</value></data>
+  <data name="AttachmentPreviewUnavailable" xml:space="preserve"><value>Hakiki inapatikana kwa picha za PNG na JPEG zisizozidi MB 10. Hifadhi au fungua faili nyingine ili kuziona.</value></data>
+  <data name="NavMailGlyph" xml:space="preserve"><value>✉</value></data>
+  <data name="NavCalendarGlyph" xml:space="preserve"><value>▦</value></data>
+  <data name="NavContactsGlyph" xml:space="preserve"><value>♙</value></data>
+  <data name="NavAttachmentsGlyph" xml:space="preserve"><value>▤</value></data>
+  <data name="NavSettingsGlyph" xml:space="preserve"><value>⚙</value></data>
+  <data name="MailTogglePlain" xml:space="preserve"><value>Badili maandishi ya kawaida / HTML</value></data>
+  <data name="AccountSignIn" xml:space="preserve"><value>Ingia kwa Google</value></data>
+  <data name="AccountReconnect" xml:space="preserve"><value>Unganisha tena akaunti ya Google iliyochaguliwa</value></data>
+  <data name="AccountOAuthRegistrationExplanation" xml:space="preserve"><value>Usanidi wa majaribio unahitaji mteja wa Google Desktop OAuth aliyesajiliwa kwa ufikiaji wa barua. Usajili na uthibitishaji wa programu vinahitajika kabla ya kutolewa. Taarifa za kuingia na tokeni zinazoweza kufanywa upya huhifadhiwa katika hifadhi salama ya mfumo pekee.</value></data>
+  <data name="AccountOAuthClientId" xml:space="preserve"><value>Kitambulisho cha mteja wa Google Desktop OAuth</value></data>
+  <data name="AccountOAuthClientSecret" xml:space="preserve"><value>Siri ya mteja wa Google Desktop (ikihitajika)</value></data>
+  <data name="AccountOAuthRegistrationRequired" xml:space="preserve"><value>Weka kitambulisho cha mteja wa Google Desktop OAuth aliyesajiliwa.</value></data>
+  <data name="AccountOAuthUnsupported" xml:space="preserve"><value>Kuingia kupitia kivinjari kunatumika kwa Gmail IMAP/SMTP. Microsoft 365 inahitaji mtoa huduma wa Graph aliyepangwa; watoa huduma wengine wa OAuth bado hawajasanidiwa.</value></data>
+  <data name="AccountOAuthReady" xml:space="preserve"><value>Uidhinishaji wa Google umekamilika. Jaribu na uhifadhi akaunti mpya, au sasisha Barua baada ya kuunganisha tena akaunti iliyopo.</value></data>
+  <data name="RendererProbeTitle" xml:space="preserve"><value>Uthibitishaji wa kionyeshi asilia cha Waraka</value></data>
+  <data name="RendererProbeSample" xml:space="preserve"><value>Ujumbe wa majaribio uliotengenezwa: hakuna akaunti wala maudhui ya nje</value></data>
+  <data name="RendererProbeWaiting" xml:space="preserve"><value>Inasubiri injini asilia ya HTML. Jaribio hili haliruhusu rasilimali za nje.</value></data>
+  <data name="RendererProbeReady" xml:space="preserve"><value>Injini asilia imeripoti kuwa uabiri umefaulu. Jaribio hili la msingi halithibitishi mpangilio wa majarida wala usalama katika mifumo mingine.</value></data>
+  <data name="RendererProbeFallback" xml:space="preserve"><value>Injini asilia haipatikani au haijakamilisha. Maandishi ya kawaida bado yanasomeka.</value></data>
+  <data name="MailFilters" xml:space="preserve"><value>Mpangilio na vichujio</value></data>
+  <data name="MailSort" xml:space="preserve"><value>Panga ujumbe</value></data>
+  <data name="MailSortDate" xml:space="preserve"><value>Mpya kwanza</value></data>
+  <data name="MailSortSender" xml:space="preserve"><value>Mtumaji</value></data>
+  <data name="MailSortSubject" xml:space="preserve"><value>Mada</value></data>
+  <data name="MailSortSize" xml:space="preserve"><value>Kubwa kwanza</value></data>
+  <data name="MailUnreadFirst" xml:space="preserve"><value>Isiyosomwa kwanza</value></data>
+  <data name="MailHasAttachment" xml:space="preserve"><value>Una viambatisho</value></data>
+  <data name="MailSenderFilter" xml:space="preserve"><value>Jina au anwani ya mtumaji</value></data>
+  <data name="MailFromDate" xml:space="preserve"><value>Kuanzia tarehe (UTC, YYYY-MM-DD)</value></data>
+  <data name="MailThroughDate" xml:space="preserve"><value>Hadi tarehe hii ikijumuishwa (UTC, YYYY-MM-DD)</value></data>
+  <data name="MailApplyFilters" xml:space="preserve"><value>Tumia mpangilio na vichujio</value></data>
+  <data name="MailInvalidDates" xml:space="preserve"><value>Weka tarehe halali za UTC kwa mpangilio wa YYYY-MM-DD, tarehe ya mwisho ikiwa sawa au baada ya ya mwanzo.</value></data>
+  <data name="ComposeAttach" xml:space="preserve"><value>Ambatisha faili</value></data>
+  <data name="ComposeRemoveAttachment" xml:space="preserve"><value>Ondoa kiambatisho kilichochaguliwa</value></data>
+  <data name="ComposeAttachmentsTooLarge" xml:space="preserve"><value>Chagua viambatisho visivyozidi 20 vyenye ukubwa wa jumla usiozidi MiB 25.</value></data>
+  <data name="ComposeAttachmentInvalid" xml:space="preserve"><value>Chagua kiambatisho chenye jina halali la faili.</value></data>
+  <data name="ComposeSignature" xml:space="preserve"><value>Sahihi ya akaunti hii</value></data>
+  <data name="ComposeSaveSignature" xml:space="preserve"><value>Hifadhi sahihi</value></data>
+  <data name="ComposeInsertSignature" xml:space="preserve"><value>Weka sahihi</value></data>
+  <data name="ComposeSignatureSaved" xml:space="preserve"><value>Sahihi imehifadhiwa kwa akaunti hii.</value></data>
+  <data name="ComposeRecipientSuggestions" xml:space="preserve"><value>Anwani na anwani zilizotumiwa awali zinazolingana</value></data>
+  <data name="ComposeApplyRecipient" xml:space="preserve"><value>Tumia mpokeaji aliyechaguliwa</value></data>
+  <data name="ReplyMetadataUnavailable" xml:space="preserve"><value>Maelezo ya wapokeaji wa asili hayajahifadhiwa. Ni mtumaji pekee aliyeongezwa; kagua wapokeaji kabla ya kutuma.</value></data>
+  <data name="MailResizeMailboxes" xml:space="preserve"><value>Rekebisha ukubwa wa visanduku na vichwa vya ujumbe (mishale kushoto/kulia)</value></data>
+  <data name="MailResizeHeaders" xml:space="preserve"><value>Rekebisha ukubwa wa vichwa vya ujumbe na eneo la kusoma (mishale kushoto/kulia)</value></data>
+  <data name="MailResetPanes" xml:space="preserve"><value>Rejesha upana wa maeneo ya barua</value></data>
+  <data name="SmimeTitle" xml:space="preserve"><value>Vyeti na ulinzi wa S/MIME</value></data>
+  <data name="SmimeExplanation" xml:space="preserve"><value>Vyeti binafsi hubaki katika hifadhi ya Windows. Chagua cheti mwenyewe kwa kusaini na kusimba rasimu. Maudhui ya rasimu za ujumbe uliosimbwa husimbwa kwa cheti chako kabla ya ulandanishaji; bila cheti kinachofaa kilichochaguliwa, hubaki ndani ya kifaa. Vichwa vya barua hubaki wazi na nakala za zamani kwenye seva haziondolewi. Majibu na ujumbe unaosambazwa hurithi usimbaji wa ujumbe wa asili uliosimbwa. Kutuma kunahitaji cheti kinachofaa kwa kila mpokeaji, pamoja na wewe. Ondoa vyeti kupitia Windows. Ukaguzi wa uaminifu hutumia taarifa zilizohifadhiwa pekee.</value></data>
+  <data name="SmimeSign" xml:space="preserve"><value>Saini ujumbe huu</value></data>
+  <data name="SmimeEncrypt" xml:space="preserve"><value>Simba ujumbe huu kwa njia fiche</value></data>
+  <data name="SmimeCertificate" xml:space="preserve"><value>Cheti binafsi</value></data>
+  <data name="SmimeRefresh" xml:space="preserve"><value>Sasisha vyeti binafsi</value></data>
+  <data name="SmimePassword" xml:space="preserve"><value>Nenosiri la kuingiza cheti</value></data>
+  <data name="SmimeImport" xml:space="preserve"><value>Ingiza cheti binafsi cha .p12 au .pfx</value></data>
+  <data name="SmimeImported" xml:space="preserve"><value>Cheti kimeingizwa katika hifadhi yako binafsi ya vyeti ya Windows.</value></data>
+  <data name="SmimeImportFailed" xml:space="preserve"><value>Uingizaji wa cheti umeshindwa. Kagua faili, nenosiri na ukubwa (kiwango cha juu ni MiB 4).</value></data>
+  <data name="SmimeCertificateMismatch" xml:space="preserve"><value>Cheti lazima kiwe na ufunguo binafsi na kilingane na anwani ya barua pepe ya akaunti hii.</value></data>
+  <data name="SmimeUnavailable" xml:space="preserve"><value>S/MIME inapatikana katika Windows pekee kwa sasa.</value></data>
+  <data name="SmimeCertificateRequired" xml:space="preserve"><value>Chagua cheti binafsi halali cha kusaini kwa akaunti hii.</value></data>
+  <data name="SmimeRecipientCertificateRequired" xml:space="preserve"><value>Usimbaji fiche unahitaji cheti kinachofaa na cha kuaminika kwa kila mpokeaji na cheti binafsi kwa ajili yako.</value></data>
+  <data name="SmimeStateValid" xml:space="preserve"><value>S/MIME: sahihi na utambulisho vilithibitishwa kwa taarifa za uaminifu zilizohifadhiwa wakati wa kupakua.</value></data>
+  <data name="SmimeStateRevocationUnknown" xml:space="preserve"><value>S/MIME: sahihi ni halali; hali ya kufutwa kwa cheti haikupatikana nje ya mtandao wakati wa kupakua.</value></data>
+  <data name="SmimeStateUntrusted" xml:space="preserve"><value>S/MIME: sahihi ni halali; uaminifu wa cheti haukuthibitishwa wakati wa kupakua.</value></data>
+  <data name="SmimeStateInvalid" xml:space="preserve"><value>S/MIME: sahihi haikuweza kuthibitishwa. Ujumbe huu uchukuliwe kuwa haujathibitishwa.</value></data>
+  <data name="SmimeStateIdentityMismatch" xml:space="preserve"><value>S/MIME: utambulisho wa aliyesaini haulingani na mtumaji wa ujumbe.</value></data>
+  <data name="SmimeStateUnavailable" xml:space="preserve"><value>S/MIME: uthibitishaji au ufumbuzi wa usimbaji fiche haupatikani katika mfumo huu.</value></data>
+  <data name="SmimeStateCannotDecrypt" xml:space="preserve"><value>S/MIME: haiwezekani kufumbua usimbaji fiche kwa vyeti binafsi vinavyopatikana.</value></data>
+  <data name="SmimeStateDecryptedUnsigned" xml:space="preserve"><value>S/MIME: usimbaji fiche umefumbuliwa kwa cheti binafsi; hakuna sahihi iliyothibitishwa.</value></data>
+  <data name="ComposeUndoDelay" xml:space="preserve"><value>Muda wa kughairi utumaji (sekunde)</value></data>
+  <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Tuma baada ya sekunde {0:N0}</value></data>
+  <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Chagua muda wa kughairi utumaji kati ya sekunde 1 na 60.</value></data>
+  <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Rasimu imehifadhiwa ndani ya kifaa. Chagua cheti binafsi kinachofaa ili kuisimba kabla ya ulandanishaji na seva.</value></data>
+</root>

@@ -5,6 +5,11 @@ namespace App.UI.Mail;
 
 public partial class MessageHtmlView : UserControl
 {
+    public static readonly StyledProperty<global::App.Core.Mail.IHtmlDocumentPolicy?> DocumentPolicyProperty =
+        AvaloniaProperty.Register<MessageHtmlView, global::App.Core.Mail.IHtmlDocumentPolicy?>(nameof(DocumentPolicy));
+    public global::App.Core.Mail.IHtmlDocumentPolicy? DocumentPolicy { get => GetValue(DocumentPolicyProperty); set => SetValue(DocumentPolicyProperty, value); }
+    private int navigationVersion;
+    private string? derivedPlainText;
     public static readonly StyledProperty<string?> HtmlProperty =
         AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(Html));
     public static readonly StyledProperty<string?> PlainTextProperty = AvaloniaProperty.Register<MessageHtmlView, string?>(nameof(PlainText));
@@ -37,14 +42,15 @@ public partial class MessageHtmlView : UserControl
         InitializeComponent();
         timeout.Tick += (_, _) => { timeout.Stop(); SetCurrentValue(ForcePlainTextProperty, true); RenderingCompleted?.Invoke(false); };
         AttachedToVisualTree += (_, _) => Navigate(Html);
-        DetachedFromVisualTree += (_, _) => { timeout.Stop(); if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
+        DetachedFromVisualTree += (_, _) => { navigationVersion++; timeout.Stop(); if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; };
         PropertyChanged += (_, args) =>
         {
+            if (args.Property == HtmlProperty) derivedPlainText = null;
             if (args.Property == PlainTextProperty && !string.IsNullOrWhiteSpace(Html))
             {
-                ContentText.Text = PlainText ?? StripMarkup(Html); return;
+                ContentText.Text = PlainText ?? derivedPlainText ?? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent"); return;
             }
-            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property == ForcePlainTextProperty)
+            if (args.Property == HtmlProperty || args.Property == PlainTextProperty || args.Property == AllowRemoteContentProperty || args.Property == ForcePlainTextProperty || args.Property == DocumentPolicyProperty)
             {
                 Navigate(Html);
             }
@@ -92,32 +98,47 @@ public partial class MessageHtmlView : UserControl
                 RenderingCompleted?.Invoke(true);
             };
             RenderHost.Children.Add(webView);
-            timeout.Start();
-            Navigate(Html);
+
         }
         catch { if (webView is not null) RenderHost.Children.Remove(webView); webView = null; PlainHost.IsVisible = true; }
     }
 
-    private void Navigate(string? html)
+    private async void Navigate(string? html)
     {
-        ContentText.Text = PlainText ?? (string.IsNullOrWhiteSpace(html) ? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent") : StripMarkup(html));
+        var version = ++navigationVersion;
+        ContentText.Text = PlainText ?? derivedPlainText ?? Localization.ResourceLocalizationService.Shared.GetString("NoMessageContent");
         if (ForcePlainText || string.IsNullOrWhiteSpace(html))
         {
             timeout.Stop();
             if (webView is not null) RenderHost.Children.Remove(webView);
             webView = null; PlainHost.IsVisible = true; return;
         }
-        if (webView is null)
+        var policy = DocumentPolicy;
+        var allowRemote = AllowRemoteContent;
+        string? guarded;
+        try { guarded = policy is null ? null : await Task.Run(() => policy.Sanitize(html, allowRemote)); }
+        catch { guarded = null; }
+        if (version != navigationVersion) return;
+        if (guarded is null)
         {
-            if (TopLevel.GetTopLevel(this) is not null) InitializeWebView();
-            return;
+            timeout.Stop();
+            if (webView is not null) RenderHost.Children.Remove(webView);
+            webView = null; PlainHost.IsVisible = true; RenderingCompleted?.Invoke(false); return;
         }
+        if (PlainText is null)
+        {
+            var text = await Task.Run(() => StripMarkup(guarded));
+            if (version != navigationVersion) return;
+            derivedPlainText = text; ContentText.Text = text;
+        }
+        if (webView is null && TopLevel.GetTopLevel(this) is not null) InitializeWebView();
+        if (webView is null) return;
         webView.IsVisible = true;
         try
         {
-            // The host adds an independent policy before any provided document markup.
-            var policy = "default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; style-src 'none'; img-src " + (AllowRemoteContent ? "data: https: http:" : "data:") + ";";
-            var document = "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"" + policy + "\"><meta name=\"referrer\" content=\"no-referrer\">" + (html ?? System.Net.WebUtility.HtmlEncode(ContentText.Text));
+            // Guard first: CSP alone cannot prevent every engine's speculative connection.
+            var csp = "default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; style-src 'none'; img-src " + (allowRemote ? "data: https: http:" : "data:") + ";";
+            var document = "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"" + csp + "\"><meta name=\"referrer\" content=\"no-referrer\">" + guarded;
             loadingDocument = true;
             timeout.Stop(); timeout.Start();
             webView.NavigateToString(document, new Uri("about:blank"));

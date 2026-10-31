@@ -13,6 +13,7 @@
 	<PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
 	<PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.1" />
 	<PackageVersion Include="MailKit" Version="4.18.2" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
     <PackageVersion Include="DnsClient" Version="1.8.0" />
 	<PackageVersion Include="NodaTime" Version="3.3.7" />
 	<PackageVersion Include="Ical.Net" Version="5.2.3" />

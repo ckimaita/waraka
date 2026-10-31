@@ -84,6 +84,12 @@ public sealed class OutboxRepository(SqliteWriteQueue writeQueue, SqliteConnecti
         await using var reader = await command.ExecuteReaderAsync(token); var result = new List<App.Core.Mail.OutboxReviewItem>();
         while (await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0), reader.GetString(1))); return result;
     }, token);
+    public Task ReleaseRecoveryAsync(long id, CancellationToken token = default) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>
+    {
+        await using var command = connection.CreateCommand(); command.Transaction = transaction;
+        command.CommandText = "UPDATE outbox SET state='needs_review',last_error='SendOutcomeUnknown' WHERE id=$id AND state='recovering'";
+        command.Parameters.AddWithValue("$id", id); await command.ExecuteNonQueryAsync(ct);
+    }, token);
     public Task<OutboxRecord?> ReserveRecoveryAsync(long id, CancellationToken token = default) => writeQueue.ExecuteAsync<OutboxRecord?>(async (connection, transaction, ct) =>
     {
         await using var command = connection.CreateCommand(); command.Transaction = transaction;

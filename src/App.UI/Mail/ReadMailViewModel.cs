@@ -33,7 +33,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public string FilterStatus { get; private set; } = "";
     private MailQuery appliedQuery = new();
     public IReadOnlyList<string> SortLabels => new[] { "MailSortDate", "MailSortSender", "MailSortSubject", "MailSortSize" }.Select(Localization.ResourceLocalizationService.Shared.GetString).ToArray();
-    public void RefreshCulture() => OnPropertyChanged(nameof(SortLabels));
+    public void RefreshCulture() { OnPropertyChanged(nameof(SortLabels)); OnPropertyChanged(nameof(SmimeStatus)); }
     public async Task ApplyFiltersAsync()
     {
         var start = ParseFilterDate(FromDateFilter); var end = ParseFilterDate(ThroughDateFilter);
@@ -150,9 +150,10 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public MailMessageBody? SelectedMessageBody
     {
         get => selectedMessageBody;
-        private set => SetField(ref selectedMessageBody, value);
+        private set { if (SetField(ref selectedMessageBody, value)) OnPropertyChanged(nameof(SmimeStatus)); }
     }
 
+    public string SmimeStatus => SelectedMessageBody?.Smime is { } state && state != App.Core.Security.SmimeState.None ? Localization.ResourceLocalizationService.Shared.GetString("SmimeState" + state) : "";
     public bool BlockRemoteImages
     {
         get => blockRemoteImages;

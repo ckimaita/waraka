@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\App.Data\App.Data.csproj" />
+    <ProjectReference Include="..\..\src\App.Calendar\App.Calendar.csproj" />
     <ProjectReference Include="..\..\src\App.Mail\App.Mail.csproj" />
     <ProjectReference Include="..\..\src\App.Imaging\App.Imaging.csproj" />
     <ProjectReference Include="..\..\src\App.Platform\App.Platform.csproj" />

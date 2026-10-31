@@ -121,3 +121,15 @@ Compose command-bar actions include `compose.attach`, `compose.attachment.remove
 ## Applied Fluent presentation
 
 The desktop now explicitly selects the light variant and loads shared `WarakaTheme` styles over Avalonia Fluent. Fluent's accent palette follows `AccentColor`; primary New message, Send and Save account actions use its accent class. Shared control styles use 14px window text, six-pixel corners, 32px minimum input/button heights and consistent button padding. Native Fluent templates retain focus, hover, disabled and keyboard behavior. Headless shell tests load the same shared theme. Dark theme remains deferred; native visual, scaling and screen-reader acceptance is still required.
+
+## Adjustable mail panes
+
+Drag either six-pixel divider to resize Mailboxes ↔ message headers and message headers ↔ reading pane. Tab can focus a divider; Left/Right changes its position in 16-pixel increments. The command bar exposes `mail.layout.mailboxes`, `mail.layout.headers` and `mail.layout.reset`. Minimum pane widths keep neighboring content usable. Dividers hide with their panes in compact layouts; adjusted widths return when the wide layout returns. Widths are retained for the view lifetime, not yet persisted across restarts.
+
+Compose includes a Windows-only S/MIME section: explicit Sign/Encrypt commands, personal certificate selection, refresh, and bounded `.p12`/`.pfx` import with a masked password. No certificate is selected silently. Import passwords/bundle buffers are cleared after use; certificate removal remains in the Windows certificate manager. Read trust labels describe the cached verification snapshot and distinguish untrusted, revocation-unknown, invalid and sender-mismatch states. Additional native accessibility and language review remains required.
+
+Compose now offers a per-draft undo-send window (5/10/15/30/60 seconds; default 5). It survives reopening, and the send label reflects the selected delay. The backend accepts only 1–60 seconds and checks eligibility against the persisted deadline. Action buttons wrap for longer translations. Restoring a saved draft restores its originating account even if another account is currently selected.
+
+Native HTML loading now requires the application-provided HTML document policy. Sanitization runs on a worker at the view boundary; absent policy, guard failure or oversized HTML keeps readable plain text. The synthetic native security probe is isolated and opt-in; its constant DOM diagnostics are not part of ordinary mail rendering.
+
+Encrypted drafts autosave locally until a usable personal certificate is selected, with a localized local-only notice. Server drafts encrypt bodies and attachments to that certificate; headers remain visible. Replies and forwards of decrypted messages inherit encryption. Earlier server copies cannot be withdrawn by enabling protection. See ADR 0015 for the owner-approved policy.

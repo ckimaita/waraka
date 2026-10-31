@@ -65,6 +65,9 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         commands.Bind("mail.next", () => { ReadMail.MoveSelection(1); return Task.CompletedTask; });
         commands.Bind("mail.previous", () => { ReadMail.MoveSelection(-1); return Task.CompletedTask; });
         commands.Bind("mail.back", () => { ReadMail.SelectedMessage = null; return Task.CompletedTask; });
+        commands.Bind("mail.layout.mailboxes", () => { Navigate(ShellDestination.Mail); mailView.FocusMailboxDivider(); return Task.CompletedTask; });
+        commands.Bind("mail.layout.headers", () => { Navigate(ShellDestination.Mail); mailView.FocusHeaderDivider(); return Task.CompletedTask; });
+        commands.Bind("mail.layout.reset", () => { mailView.ResetPaneWidths(); return Task.CompletedTask; });
         commands.Bind("mail.filters.apply", () => ReadMail.ApplyFiltersAsync());
         commands.Bind("mail.refresh", () => ReadMail.LoadFoldersAsync());
         commands.Bind("mail.more", () => ReadMail.LoadMoreAsync());
@@ -124,6 +127,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         if (view.DataContext is ComposeViewModel vm)
         {
             var context = ReadMail.SelectedMessageBody?.ReplyContext;
+            vm.SetReplyContext(context, action != "forward");
             var recipients = context?.ReplyTo is { Count: > 0 } replyTo ? replyTo : new[] { message.From ?? "" };
             vm.To = action == "forward" ? "" : string.Join(", ", recipients.Where(a => !string.IsNullOrWhiteSpace(a)));
             if (action == "replyall" && context is not null) vm.Cc = string.Join(", ", context.To.Concat(context.Cc).Where(a => !string.Equals(a, ownAddress, StringComparison.OrdinalIgnoreCase) && !recipients.Contains(a, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase));

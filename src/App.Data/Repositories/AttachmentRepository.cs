@@ -27,6 +27,15 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         }
     }, token);
 
+    public async Task<IReadOnlyList<AttachmentInfo>> GetForMessageAsync(long account, long messageId, CancellationToken token = default)
+    {
+        await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT a.part_id,a.filename,a.mime_type,a.size FROM attachments a JOIN messages m ON m.id=a.message_id JOIN folders f ON f.id=m.folder_id WHERE m.id=$message AND f.account_id=$account AND a.is_inline=0 ORDER BY a.id LIMIT 500";
+        command.Parameters.AddWithValue("$message", messageId); command.Parameters.AddWithValue("$account", account);
+        await using var reader = await command.ExecuteReaderAsync(token); var result = new List<AttachmentInfo>();
+        while (await reader.ReadAsync(token)) result.Add(new(reader.GetString(0), String(reader, 1), String(reader, 2), reader.IsDBNull(3) ? null : reader.GetInt64(3)));
+        return result;
+    }
     public async Task<AttachmentPage> QueryAsync(long account, AttachmentQuery query, CancellationToken token = default)
     {
         if (query.Offset < 0 || query.Limit is < 1 or > 500) throw new ArgumentOutOfRangeException(nameof(query));

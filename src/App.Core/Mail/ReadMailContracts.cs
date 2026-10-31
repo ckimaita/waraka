@@ -44,7 +44,7 @@ public sealed record MailMessageBody(
     string Id,
     string? PlainText,
     string? SanitizedHtml,
-    IReadOnlyList<MailAttachment> Attachments, App.Core.Providers.MailReplyContext? ReplyContext = null);
+    IReadOnlyList<MailAttachment> Attachments, App.Core.Providers.MailReplyContext? ReplyContext = null, App.Core.Security.SmimeState Smime = App.Core.Security.SmimeState.None);
 
 public sealed record MailAttachment(string Id, string? FileName, string? ContentType, long? Size);
 

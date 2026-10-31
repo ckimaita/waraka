@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- UNREVIEWED DRAFT: all entries need fluent human review and native layout/accessibility acceptance before launch. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Waraka</value></data>
+  <data name="CommandHelp" xml:space="preserve"><value>Ayuda</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>Listo</value></data>
+  <data name="StatusLoading" xml:space="preserve"><value>Cargando correo…</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>Sin conexión</value></data>
+  <data name="StatusError" xml:space="preserve"><value>Error de correo</value></data>
+  <data name="StatusPartial" xml:space="preserve"><value>Datos parciales</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Mensaje siguiente</value></data>
+  <data name="PreviousMessage" xml:space="preserve"><value>Mensaje anterior</value></data>
+  <data name="RefreshMail" xml:space="preserve"><value>Actualizar correo</value></data>
+  <data name="Folders" xml:space="preserve"><value>Carpetas</value></data>
+  <data name="NewMessage" xml:space="preserve"><value>Nuevo mensaje</value></data>
+  <data name="Mail" xml:space="preserve"><value>Correo</value></data>
+  <data name="SearchMessages" xml:space="preserve"><value>Buscar mensajes</value></data>
+  <data name="NoMessagesIndexed" xml:space="preserve"><value>Aún no hay mensajes indexados.</value></data>
+  <data name="SelectMessage" xml:space="preserve"><value>Selecciona un mensaje</value></data>
+  <data name="ChooseMessage" xml:space="preserve"><value>Selecciona un mensaje de la lista para leerlo.</value></data>
+  <data name="RemoteContentBlocked" xml:space="preserve"><value>El contenido remoto de este mensaje se bloqueó para proteger tu privacidad.</value></data>
+  <data name="ShowImages" xml:space="preserve"><value>Mostrar imágenes</value></data>
+  <data name="AlwaysForSender" xml:space="preserve"><value>Permitir siempre para este remitente</value></data>
+  <data name="LoadMore" xml:space="preserve"><value>Cargar más</value></data>
+  <data name="NavMail" xml:space="preserve"><value>Correo</value></data>
+  <data name="NavCalendar" xml:space="preserve"><value>Calendario</value></data>
+  <data name="NavContacts" xml:space="preserve"><value>Contactos</value></data>
+  <data name="NavAttachments" xml:space="preserve"><value>Adjuntos</value></data>
+  <data name="NavSettings" xml:space="preserve"><value>Configuración</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Waraka no pudo iniciarse. Cierra la aplicación e inténtalo de nuevo.</value></data>
+  <data name="NoMessageContent" xml:space="preserve"><value>Este mensaje no tiene contenido que se pueda mostrar.</value></data>
+  <data name="MessageLoadFailed" xml:space="preserve"><value>No se pudo cargar el contenido del mensaje.</value></data>
+  <data name="ComposeRecipientRequired" xml:space="preserve"><value>Se requiere al menos un destinatario.</value></data>
+  <data name="ComposeAccountRequired" xml:space="preserve"><value>Selecciona una cuenta antes de enviar.</value></data>
+  <data name="SmtpConfigurationRequired" xml:space="preserve"><value>Configura el servidor SMTP de la cuenta antes de enviar.</value></data>
+  <data name="ComposeInvalidHeader" xml:space="preserve"><value>Los destinatarios y el asunto no deben contener saltos de línea.</value></data>
+  <data name="ComposeInvalidRecipient" xml:space="preserve"><value>Introduce direcciones de destinatarios válidas.</value></data>
+  <data name="ComposeQueued" xml:space="preserve"><value>Guardado en la bandeja de salida</value></data>
+  <data name="ComposeSend" xml:space="preserve"><value>Enviar</value></data>
+  <data name="ComposeUndo" xml:space="preserve"><value>Deshacer envío</value></data>
+  <data name="ComposeUndone" xml:space="preserve"><value>Envío cancelado</value></data>
+  <data name="ComposeUndoUnavailable" xml:space="preserve"><value>Ya no se puede cancelar el envío de este mensaje.</value></data>
+  <data name="Compose" xml:space="preserve"><value>Redactar</value></data>
+  <data name="To" xml:space="preserve"><value>Para</value></data>
+  <data name="Cc" xml:space="preserve"><value>Cc</value></data>
+  <data name="Bcc" xml:space="preserve"><value>Cco</value></data>
+  <data name="Subject" xml:space="preserve"><value>Asunto</value></data>
+  <data name="Message" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="MainContent" xml:space="preserve"><value>Contenido principal</value></data>
+  <data name="FolderList" xml:space="preserve"><value>Lista de carpetas</value></data>
+  <data name="MessageList" xml:space="preserve"><value>Lista de mensajes</value></data>
+  <data name="AttachmentsIntroduction" xml:space="preserve"><value>Busca, filtra, agrupa y previsualiza archivos de tus mensajes.</value></data>
+  <data name="NoAttachments" xml:space="preserve"><value>Aún no hay adjuntos indexados</value></data>
+  <data name="AttachmentsPending" xml:space="preserve"><value>Los adjuntos aparecerán aquí cuando finalice la sincronización del correo.</value></data>
+  <data name="AttachmentList" xml:space="preserve"><value>Lista</value></data>
+  <data name="AttachmentGrid" xml:space="preserve"><value>Cuadrícula</value></data>
+  <data name="AttachmentBySender" xml:space="preserve"><value>Por remitente</value></data>
+  <data name="ComingLater" xml:space="preserve"><value>Próximamente</value></data>
+  <data name="DestinationPlanned" xml:space="preserve"><value>Esta sección está prevista, pero aún no está habilitada en esta etapa.</value></data>
+  <data name="CommandBar" xml:space="preserve"><value>Comandos</value></data>
+  <data name="RunCommand" xml:space="preserve"><value>Ejecutar comando</value></data>
+  <data name="Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="BackToIndex" xml:space="preserve"><value>Volver a la lista de mensajes</value></data>
+  <data name="MailRefresh" xml:space="preserve"><value>Actualizar correo</value></data>
+  <data name="MailLoadMore" xml:space="preserve"><value>Cargar más</value></data>
+  <data name="SecretStoreUnavailable" xml:space="preserve"><value>El almacén seguro del sistema no está disponible.</value></data>
+  <data name="MessageCount" xml:space="preserve"><value>{0:plural:{} mensaje|{} mensajes}</value></data>
+  <data name="OpenExternalLink" xml:space="preserve"><value>Abrir este enlace en el navegador</value></data>
+  <data name="StorageTitle" xml:space="preserve"><value>Almacenamiento local</value></data>
+  <data name="StorageRefresh" xml:space="preserve"><value>Actualizar uso del almacenamiento</value></data>
+  <data name="StorageIntegrity" xml:space="preserve"><value>Comprobar integridad de la base de datos</value></data>
+  <data name="StorageVacuum" xml:space="preserve"><value>Compactar base de datos</value></data>
+  <data name="StorageHealthy" xml:space="preserve"><value>La comprobación de integridad de la base de datos fue satisfactoria.</value></data>
+  <data name="StorageCorrupt" xml:space="preserve"><value>Se encontró un problema en la integridad de la base de datos. Conserva la base de datos y sus copias de seguridad para recuperarla.</value></data>
+  <data name="StorageCompacted" xml:space="preserve"><value>La base de datos se compactó.</value></data>
+  <data name="StorageAccountUsage" xml:space="preserve"><value>{0}: {1:N0} mensajes; {2:N0} bytes de adjuntos</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Guardar borrador</value></data>
+  <data name="DiscardDraft" xml:space="preserve"><value>Descartar borrador</value></data>
+  <data name="DraftSaved" xml:space="preserve"><value>Borrador guardado localmente</value></data>
+  <data name="OpenDrafts" xml:space="preserve"><value>Abrir borradores guardados</value></data>
+  <data name="UntitledDraft" xml:space="preserve"><value>Borrador sin título</value></data>
+  <data name="OpenDraft" xml:space="preserve"><value>Abrir borrador seleccionado</value></data>
+  <data name="CommandUnavailable" xml:space="preserve"><value>No disponible en esta vista</value></data>
+  <data name="InterfaceLanguage" xml:space="preserve"><value>Idioma de la interfaz</value></data>
+  <data name="ConfirmDiscardDraft" xml:space="preserve"><value>¿Descartar este borrador y eliminar su copia guardada?</value></data>
+  <data name="OutboxReviewTitle" xml:space="preserve"><value>Mensajes salientes que requieren revisión</value></data>
+  <data name="OutboxReviewExplanation" xml:space="preserve"><value>La entrega puede haber fallado o haberse completado. Recupera un borrador local y comprueba la carpeta Enviados del servidor antes de volver a enviarlo.</value></data>
+  <data name="RecoverOutgoingDraft" xml:space="preserve"><value>Recuperar como borrador</value></data>
+  <data name="ChooseOutgoingItem" xml:space="preserve"><value>Selecciona un mensaje saliente para recuperar.</value></data>
+  <data name="OutgoingRecovered" xml:space="preserve"><value>Recuperado como borrador local. Usa Abrir borradores guardados para revisarlo.</value></data>
+  <data name="OutgoingReviewRow" xml:space="preserve"><value>Mensaje saliente {0} — {1}</value></data>
+  <data name="AccountTitle" xml:space="preserve"><value>Cuentas de correo</value></data>
+  <data name="AccountWelcome" xml:space="preserve"><value>Añade una dirección de correo para empezar o selecciona una cuenta existente.</value></data>
+  <data name="AccountEmail" xml:space="preserve"><value>Dirección de correo</value></data>
+  <data name="AccountName" xml:space="preserve"><value>Nombre de la cuenta (opcional)</value></data>
+  <data name="AccountExisting" xml:space="preserve"><value>Cuentas existentes</value></data>
+  <data name="AccountSelect" xml:space="preserve"><value>Usar cuenta seleccionada</value></data>
+  <data name="AccountDiscover" xml:space="preserve"><value>Buscar configuración</value></data>
+  <data name="AccountManual" xml:space="preserve"><value>Introducir configuración manualmente</value></data>
+  <data name="AccountDiscoveryPrivacy" xml:space="preserve"><value>La configuración automática consulta a tu proveedor y a Thunderbird ISPDB solo con tu dominio. Tu dirección completa y tu contraseña nunca se envían durante la búsqueda. La configuración manual omite estas consultas.</value></data>
+  <data name="AccountSource" xml:space="preserve"><value>Origen de la configuración</value></data>
+  <data name="AccountAlternatives" xml:space="preserve"><value>Configuraciones sugeridas</value></data>
+  <data name="AccountImapHost" xml:space="preserve"><value>Servidor IMAP entrante</value></data>
+  <data name="AccountImapPort" xml:space="preserve"><value>Puerto entrante</value></data>
+  <data name="AccountImplicitTls" xml:space="preserve"><value>TLS desde el inicio de la conexión</value></data>
+  <data name="AccountTlsExplanation" xml:space="preserve"><value>Sin marcar, se usa STARTTLS obligatorio. La validación de certificados siempre está activada.</value></data>
+  <data name="AccountUser" xml:space="preserve"><value>Nombre de usuario entrante</value></data>
+  <data name="AccountSmtpHost" xml:space="preserve"><value>Servidor SMTP saliente</value></data>
+  <data name="AccountSmtpPort" xml:space="preserve"><value>Puerto saliente</value></data>
+  <data name="AccountSmtpTls" xml:space="preserve"><value>TLS saliente desde el inicio de la conexión</value></data>
+  <data name="AccountSmtpUser" xml:space="preserve"><value>Nombre de usuario saliente</value></data>
+  <data name="AccountPassword" xml:space="preserve"><value>Contraseña o contraseña de aplicación del proveedor</value></data>
+  <data name="AccountWindowDays" xml:space="preserve"><value>Días para guardar localmente</value></data>
+  <data name="AccountTest" xml:space="preserve"><value>Probar conexión</value></data>
+  <data name="AccountSave" xml:space="preserve"><value>Probar y añadir cuenta</value></data>
+  <data name="AccountCancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="AccountStatus" xml:space="preserve"><value>Estado de configuración de la cuenta</value></data>
+  <data name="AccountCancelled" xml:space="preserve"><value>Configuración cancelada. No se añadió ninguna cuenta.</value></data>
+  <data name="AccountReview" xml:space="preserve"><value>Revisa los servidores y la seguridad antes de probar o añadir la cuenta.</value></data>
+  <data name="AccountNoMatch" xml:space="preserve"><value>No se encontró una configuración compatible. Puedes introducir manualmente los ajustes de tu proveedor.</value></data>
+  <data name="AccountGraphRequired" xml:space="preserve"><value>Este dominio usa Microsoft 365. Requiere el flujo de cuenta de Microsoft Graph previsto.</value></data>
+  <data name="AccountOAuthRequired" xml:space="preserve"><value>Esta configuración requiere iniciar sesión en el navegador. Revisa los ajustes e inicia sesión. No uses un token de acceso como contraseña.</value></data>
+  <data name="AccountTestPassed" xml:space="preserve"><value>Las conexiones entrante y saliente funcionaron. No se envió ningún correo.</value></data>
+  <data name="AccountSaved" xml:space="preserve"><value>Cuenta añadida y seleccionada. Abre Correo para ver los mensajes.</value></data>
+  <data name="AccountInvalidAddress" xml:space="preserve"><value>Introduce una dirección de correo válida.</value></data>
+  <data name="AccountInvalidSettings" xml:space="preserve"><value>Comprueba los servidores, puertos y nombres de usuario.</value></data>
+  <data name="AccountSecretRequired" xml:space="preserve"><value>Introduce tu contraseña para probar la conexión.</value></data>
+  <data name="AccountSetupFailed" xml:space="preserve"><value>La configuración falló. Comprueba la conexión, los servidores, las credenciales y la disponibilidad del almacén seguro del sistema.</value></data>
+  <data name="MailActionMarkRead" xml:space="preserve"><value>Marcar como leído</value></data>
+  <data name="MailActionMarkUnread" xml:space="preserve"><value>Marcar como no leído</value></data>
+  <data name="MailActionFlag" xml:space="preserve"><value>Marcar</value></data>
+  <data name="MailActionUnflag" xml:space="preserve"><value>Quitar marca</value></data>
+  <data name="MailActionArchive" xml:space="preserve"><value>Archivar</value></data>
+  <data name="MailActionDelete" xml:space="preserve"><value>Mover a la papelera</value></data>
+  <data name="MailActionJunk" xml:space="preserve"><value>Marcar como correo no deseado</value></data>
+  <data name="MailActionMove" xml:space="preserve"><value>Mover a carpeta</value></data>
+  <data name="MailMoveDestination" xml:space="preserve"><value>Carpeta de destino</value></data>
+  <data name="MailActionQueued" xml:space="preserve"><value>Acción en cola para sincronizar.</value></data>
+  <data name="MailDestinationMissing" xml:space="preserve"><value>No hay una carpeta de destino adecuada. Selecciona una carpeta para mover el mensaje.</value></data>
+  <data name="MailMessageUnavailable" xml:space="preserve"><value>El mensaje ya no está disponible en la cuenta seleccionada.</value></data>
+  <data name="MailChooseMessages" xml:space="preserve"><value>Selecciona primero los mensajes.</value></data>
+  <data name="Mailreply" xml:space="preserve"><value>Responder</value></data>
+  <data name="Mailreplyall" xml:space="preserve"><value>Responder a todos</value></data>
+  <data name="Mailforward" xml:space="preserve"><value>Reenviar</value></data>
+  <data name="MailReplyPrefix" xml:space="preserve"><value>Re: </value></data>
+  <data name="MailForwardPrefix" xml:space="preserve"><value>Fwd: </value></data>
+  <data name="MailQuotedMessage" xml:space="preserve"><value>Mensaje original:</value></data>
+  <data name="AttachmentSearch" xml:space="preserve"><value>Buscar nombres de archivo</value></data>
+  <data name="AttachmentApply" xml:space="preserve"><value>Aplicar filtros / actualizar</value></data>
+  <data name="AttachmentDirection" xml:space="preserve"><value>Dirección</value></data>
+  <data name="AttachmentAll" xml:space="preserve"><value>Todos los archivos</value></data>
+  <data name="AttachmentReceived" xml:space="preserve"><value>Recibidos</value></data>
+  <data name="AttachmentSent" xml:space="preserve"><value>Enviados</value></data>
+  <data name="AttachmentPdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="AttachmentWord" xml:space="preserve"><value>Documentos de Word</value></data>
+  <data name="AttachmentExcel" xml:space="preserve"><value>Hojas de cálculo</value></data>
+  <data name="AttachmentImages" xml:space="preserve"><value>Imágenes</value></data>
+  <data name="AttachmentArchives" xml:space="preserve"><value>Archivos comprimidos</value></data>
+  <data name="AttachmentOther" xml:space="preserve"><value>Otros archivos</value></data>
+  <data name="AttachmentSender" xml:space="preserve"><value>Dirección del remitente</value></data>
+  <data name="AttachmentFromDate" xml:space="preserve"><value>Desde la fecha (AAAA-MM-DD, UTC)</value></data>
+  <data name="AttachmentBeforeDate" xml:space="preserve"><value>Antes de la fecha (AAAA-MM-DD, UTC)</value></data>
+  <data name="AttachmentMinimumSize" xml:space="preserve"><value>Mínimo de bytes</value></data>
+  <data name="AttachmentMaximumSize" xml:space="preserve"><value>Máximo de bytes</value></data>
+  <data name="AttachmentSort" xml:space="preserve"><value>Ordenar archivos</value></data>
+  <data name="AttachmentNewest" xml:space="preserve"><value>Más recientes primero</value></data>
+  <data name="AttachmentNameSort" xml:space="preserve"><value>Nombre</value></data>
+  <data name="AttachmentSizeSort" xml:space="preserve"><value>Más grandes primero</value></data>
+  <data name="AttachmentTypeSort" xml:space="preserve"><value>Tipo de archivo</value></data>
+  <data name="AttachmentSave" xml:space="preserve"><value>Guardar como</value></data>
+  <data name="AttachmentOpen" xml:space="preserve"><value>Abrir copia temporal</value></data>
+  <data name="AttachmentGoToEmail" xml:space="preserve"><value>Ir al correo</value></data>
+  <data name="AttachmentPreviousPage" xml:space="preserve"><value>Archivos anteriores</value></data>
+  <data name="AttachmentNextPage" xml:space="preserve"><value>Archivos siguientes</value></data>
+  <data name="AttachmentPreviewHint" xml:space="preserve"><value>Selecciona un archivo para ver sus detalles. Guárdalo o abre una copia temporal para ver su contenido.</value></data>
+  <data name="AttachmentOpenWarning" xml:space="preserve"><value>Abre solo archivos de confianza. Los ejecutables, scripts y documentos pueden ejecutar código dañino en una aplicación externa. ¿Abrir esta copia temporal?</value></data>
+  <data name="AttachmentSaved" xml:space="preserve"><value>Archivo copiado correctamente.</value></data>
+  <data name="AttachmentUnavailable" xml:space="preserve"><value>No se pudo copiar ni abrir el archivo. Comprueba la conexión y que el mensaje original siga disponible.</value></data>
+  <data name="AttachmentInvalidFilters" xml:space="preserve"><value>Introduce las fechas como AAAA-MM-DD.</value></data>
+  <data name="AttachmentCount" xml:space="preserve"><value>{0:N0} archivos coinciden con estos filtros</value></data>
+  <data name="KeymapInvalid" xml:space="preserve"><value>El mapa de teclas personalizado no es válido o no se puede leer. Se usan los atajos predeterminados y se conserva tu archivo.</value></data>
+  <data name="AccountMirrorSettings" xml:space="preserve"><value>Configuración de copia sin conexión</value></data>
+  <data name="AccountMirrorMode" xml:space="preserve"><value>Modo de copia de la cuenta</value></data>
+  <data name="AccountFolderMirrorMode" xml:space="preserve"><value>Modo de copia de la carpeta</value></data>
+  <data name="AccountFolderWindowDays" xml:space="preserve"><value>Días del período de la carpeta</value></data>
+  <data name="MirrorHeaders" xml:space="preserve"><value>Solo encabezados</value></data>
+  <data name="MirrorWindow" xml:space="preserve"><value>Período reciente</value></data>
+  <data name="MirrorFull" xml:space="preserve"><value>Buzón completo</value></data>
+  <data name="MirrorInherit" xml:space="preserve"><value>Usar ajuste de la cuenta</value></data>
+  <data name="AccountPolicySave" xml:space="preserve"><value>Guardar política de la cuenta seleccionada</value></data>
+  <data name="AccountFolderPolicySave" xml:space="preserve"><value>Guardar política de la carpeta seleccionada</value></data>
+  <data name="AccountPolicySaved" xml:space="preserve"><value>Política guardada. Actualiza Correo para aplicarla. El contenido ya guardado se conserva.</value></data>
+  <data name="AttachmentPreview" xml:space="preserve"><value>Vista previa de imagen</value></data>
+  <data name="AttachmentPreviewUnavailable" xml:space="preserve"><value>La vista previa admite imágenes PNG y JPEG de hasta 10 MB. Guarda o abre otros archivos para verlos.</value></data>
+  <data name="NavMailGlyph" xml:space="preserve"><value>✉</value></data>
+  <data name="NavCalendarGlyph" xml:space="preserve"><value>▦</value></data>
+  <data name="NavContactsGlyph" xml:space="preserve"><value>♙</value></data>
+  <data name="NavAttachmentsGlyph" xml:space="preserve"><value>▤</value></data>
+  <data name="NavSettingsGlyph" xml:space="preserve"><value>⚙</value></data>
+  <data name="MailTogglePlain" xml:space="preserve"><value>Alternar texto sin formato / HTML</value></data>
+  <data name="AccountSignIn" xml:space="preserve"><value>Iniciar sesión con Google</value></data>
+  <data name="AccountReconnect" xml:space="preserve"><value>Reconectar cuenta de Google seleccionada</value></data>
+  <data name="AccountOAuthRegistrationExplanation" xml:space="preserve"><value>La configuración de desarrollo requiere un cliente OAuth de escritorio de Google registrado para acceder al correo. Deben completarse el registro y la verificación de la aplicación antes del lanzamiento. Las credenciales y los tokens renovables se guardan solo en el almacén seguro del sistema.</value></data>
+  <data name="AccountOAuthClientId" xml:space="preserve"><value>ID de cliente OAuth de escritorio de Google</value></data>
+  <data name="AccountOAuthClientSecret" xml:space="preserve"><value>Secreto de cliente de escritorio de Google (si se requiere)</value></data>
+  <data name="AccountOAuthRegistrationRequired" xml:space="preserve"><value>Introduce un ID de cliente OAuth de escritorio de Google registrado.</value></data>
+  <data name="AccountOAuthUnsupported" xml:space="preserve"><value>El inicio de sesión en navegador admite Gmail IMAP/SMTP. Microsoft 365 requiere el proveedor Graph previsto; los demás proveedores OAuth aún no están configurados.</value></data>
+  <data name="AccountOAuthReady" xml:space="preserve"><value>Autorización de Google completada. Prueba y guarda una cuenta nueva o actualiza Correo tras reconectar una existente.</value></data>
+  <data name="RendererProbeTitle" xml:space="preserve"><value>Validación del visor nativo de Waraka</value></data>
+  <data name="RendererProbeSample" xml:space="preserve"><value>Mensaje sintético de prueba: sin cuenta ni contenido externo</value></data>
+  <data name="RendererProbeWaiting" xml:space="preserve"><value>Esperando al motor HTML nativo. Esta prueba no permite recursos externos.</value></data>
+  <data name="RendererProbeReady" xml:space="preserve"><value>El motor nativo informó que la navegación fue correcta. Esta prueba básica no certifica el diseño de boletines ni la seguridad en otras plataformas.</value></data>
+  <data name="RendererProbeFallback" xml:space="preserve"><value>El motor nativo no está disponible o no terminó. El texto sin formato sigue siendo legible.</value></data>
+  <data name="MailFilters" xml:space="preserve"><value>Orden y filtros</value></data>
+  <data name="MailSort" xml:space="preserve"><value>Ordenar mensajes</value></data>
+  <data name="MailSortDate" xml:space="preserve"><value>Más recientes primero</value></data>
+  <data name="MailSortSender" xml:space="preserve"><value>Remitente</value></data>
+  <data name="MailSortSubject" xml:space="preserve"><value>Asunto</value></data>
+  <data name="MailSortSize" xml:space="preserve"><value>Más grandes primero</value></data>
+  <data name="MailUnreadFirst" xml:space="preserve"><value>No leídos primero</value></data>
+  <data name="MailHasAttachment" xml:space="preserve"><value>Tiene adjuntos</value></data>
+  <data name="MailSenderFilter" xml:space="preserve"><value>Nombre o dirección del remitente</value></data>
+  <data name="MailFromDate" xml:space="preserve"><value>Desde la fecha (UTC, AAAA-MM-DD)</value></data>
+  <data name="MailThroughDate" xml:space="preserve"><value>Hasta la fecha inclusive (UTC, AAAA-MM-DD)</value></data>
+  <data name="MailApplyFilters" xml:space="preserve"><value>Aplicar orden y filtros</value></data>
+  <data name="MailInvalidDates" xml:space="preserve"><value>Introduce fechas UTC válidas en orden AAAA-MM-DD, con la fecha final igual o posterior a la inicial.</value></data>
+  <data name="ComposeAttach" xml:space="preserve"><value>Adjuntar archivos</value></data>
+  <data name="ComposeRemoveAttachment" xml:space="preserve"><value>Quitar adjunto seleccionado</value></data>
+  <data name="ComposeAttachmentsTooLarge" xml:space="preserve"><value>Selecciona hasta 20 adjuntos con un tamaño total máximo de 25 MiB.</value></data>
+  <data name="ComposeAttachmentInvalid" xml:space="preserve"><value>Selecciona un adjunto con un nombre de archivo válido.</value></data>
+  <data name="ComposeSignature" xml:space="preserve"><value>Firma de esta cuenta</value></data>
+  <data name="ComposeSaveSignature" xml:space="preserve"><value>Guardar firma</value></data>
+  <data name="ComposeInsertSignature" xml:space="preserve"><value>Insertar firma</value></data>
+  <data name="ComposeSignatureSaved" xml:space="preserve"><value>Firma guardada para esta cuenta.</value></data>
+  <data name="ComposeRecipientSuggestions" xml:space="preserve"><value>Contactos y direcciones conocidas que coinciden</value></data>
+  <data name="ComposeApplyRecipient" xml:space="preserve"><value>Usar destinatario seleccionado</value></data>
+  <data name="ReplyMetadataUnavailable" xml:space="preserve"><value>Los destinatarios originales no están guardados. Solo se añadió el remitente; comprueba los destinatarios antes de enviar.</value></data>
+  <data name="MailResizeMailboxes" xml:space="preserve"><value>Ajustar buzones y encabezados de mensajes (flechas izquierda/derecha)</value></data>
+  <data name="MailResizeHeaders" xml:space="preserve"><value>Ajustar encabezados y panel de lectura (flechas izquierda/derecha)</value></data>
+  <data name="MailResetPanes" xml:space="preserve"><value>Restablecer anchos de los paneles de correo</value></data>
+  <data name="SmimeTitle" xml:space="preserve"><value>Certificados y protección S/MIME</value></data>
+  <data name="SmimeExplanation" xml:space="preserve"><value>Los certificados personales permanecen en el almacén de Windows. Elige explícitamente un certificado para firmar y cifrar borradores. El cuerpo de los borradores de mensajes cifrados se cifra con tu propio certificado antes de sincronizarse; sin uno adecuado seleccionado, permanece local. Los encabezados siguen visibles y las copias anteriores del servidor no se eliminan. Las respuestas y reenvíos conservan el cifrado del original. El envío requiere un certificado adecuado para cada destinatario, incluido tú. Elimina certificados desde Windows. La confianza se comprueba solo con información guardada.</value></data>
+  <data name="SmimeSign" xml:space="preserve"><value>Firmar este mensaje</value></data>
+  <data name="SmimeEncrypt" xml:space="preserve"><value>Cifrar este mensaje</value></data>
+  <data name="SmimeCertificate" xml:space="preserve"><value>Certificado personal</value></data>
+  <data name="SmimeRefresh" xml:space="preserve"><value>Actualizar certificados personales</value></data>
+  <data name="SmimePassword" xml:space="preserve"><value>Contraseña de importación del certificado</value></data>
+  <data name="SmimeImport" xml:space="preserve"><value>Importar certificado personal .p12 o .pfx</value></data>
+  <data name="SmimeImported" xml:space="preserve"><value>Certificado importado en tu almacén personal de certificados de Windows.</value></data>
+  <data name="SmimeImportFailed" xml:space="preserve"><value>No se pudo importar el certificado. Comprueba el archivo, la contraseña y el tamaño (máximo 4 MiB).</value></data>
+  <data name="SmimeCertificateMismatch" xml:space="preserve"><value>El certificado debe contener una clave privada y coincidir con la dirección de correo de esta cuenta.</value></data>
+  <data name="SmimeUnavailable" xml:space="preserve"><value>S/MIME está disponible actualmente solo en Windows.</value></data>
+  <data name="SmimeCertificateRequired" xml:space="preserve"><value>Selecciona un certificado personal de firma válido para esta cuenta.</value></data>
+  <data name="SmimeRecipientCertificateRequired" xml:space="preserve"><value>El cifrado requiere un certificado adecuado y de confianza para cada destinatario y uno personal para ti.</value></data>
+  <data name="SmimeStateValid" xml:space="preserve"><value>S/MIME: firma e identidad verificadas con información de confianza guardada al descargar.</value></data>
+  <data name="SmimeStateRevocationUnknown" xml:space="preserve"><value>S/MIME: firma válida; el estado de revocación no estaba disponible sin conexión al descargar.</value></data>
+  <data name="SmimeStateUntrusted" xml:space="preserve"><value>S/MIME: firma válida; la confianza en el certificado no se pudo establecer al descargar.</value></data>
+  <data name="SmimeStateInvalid" xml:space="preserve"><value>S/MIME: no se pudo verificar la firma. Considera este mensaje no verificado.</value></data>
+  <data name="SmimeStateIdentityMismatch" xml:space="preserve"><value>S/MIME: la identidad del firmante no coincide con el remitente del mensaje.</value></data>
+  <data name="SmimeStateUnavailable" xml:space="preserve"><value>S/MIME: la verificación o el descifrado no están disponibles en esta plataforma.</value></data>
+  <data name="SmimeStateCannotDecrypt" xml:space="preserve"><value>S/MIME: no se puede descifrar con los certificados personales disponibles.</value></data>
+  <data name="SmimeStateDecryptedUnsigned" xml:space="preserve"><value>S/MIME: descifrado con un certificado personal; sin firma verificada.</value></data>
+  <data name="ComposeUndoDelay" xml:space="preserve"><value>Plazo para deshacer el envío (segundos)</value></data>
+  <data name="ComposeSendAfterDelay" xml:space="preserve"><value>Enviar en {0:N0} segundos</value></data>
+  <data name="ComposeUndoDelayInvalid" xml:space="preserve"><value>Elige un plazo de entre 1 y 60 segundos para deshacer el envío.</value></data>
+  <data name="DraftSavedProtectedLocalOnly" xml:space="preserve"><value>Borrador guardado localmente. Elige un certificado personal válido para cifrarlo antes de sincronizarlo con el servidor.</value></data>
+</root>

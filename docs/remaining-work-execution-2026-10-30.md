@@ -67,3 +67,37 @@ Deferring Attachments/Storage view construction and discovery-only DNS/public-su
 The owner confirmed PNG/JPEG-only embedded attachment previews for the first Windows release (ADR 0012). PDF and other formats use explicit Save/Open. Broader codecs are deferred; existing PNG/JPEG resource-limit and native/large-data checks remain required.
 
 Follow-up startup changes passed the full local suite: 154 tests passed and one platform-specific test skipped. Existing non-security analyzer warnings remain visible.
+
+## Owner-directed follow-up: defer Linux Radicale, continue 2–6
+
+The Linux Radicale investigation is owner-deferred. The optional `run_radicale` workflow-dispatch input preserves the runner and diagnostic artifacts; it is skipped on ordinary pushes. Nextcloud and platform/security checks stay enabled. See [ADR 0015](adr/0015-windows-smime-idle-and-local-calendar-foundations.md).
+
+| Item | Current delivered work | Still required |
+|---|---|---|
+| 2 Native HTML / certificates | Synthetic native HTML navigation still succeeds. Windows personal import, explicit signer selection, native signing/encryption, decryption and offline trust/identity labels are implemented with generated-key tests and an AIA/OCSP request trap. | Authorized representative newsletter/security corpus, native disposal diagnostic, real chains/provider interoperability, certificate lifecycle and cached trust revalidation; native certificate UI/a11y acceptance. Later-OS key integration remains open. |
+| 3 Mail completion | Reply headers persist across drafts; outbox recovery retains attachments and Bcc; drafts restore their originating account. Per-draft undo delay is durable. Actual TLS IDLE tests cover changes, DONE cancellation, fallback and sync enqueueing; account connection lifetimes are bounded. | QRESYNC delta/state application and broader real-server corner cases. Controlled tests remain the default. |
+| 4 Layout / languages / images | Both mail dividers drag and resize by keyboard, retain widths through compact transitions and expose focus/reset commands. Complete es/fr/sw drafts pass coverage/format tests. PNG/JPEG tests reject oversized compressed dimensions/pixels and strip JPEG metadata. | Human language sign-off and full native focus/screen-reader/scaling/layout acceptance. Widths are not yet persisted across restarts. |
+| 5 Performance | Native 100k-store/500-row scrolling is measured alongside continuous synthetic SQLite writes, with realized-container counts and memory. | Controlled cold startup, GPU presentation/smoothness, live-provider UI refresh and cached attachment-byte workloads; startup target remains open. |
+| 6 Calendar / DAV / Contacts | The selected iCal.NET/NodaTime boundary now has DST/all-day/floating/exception/source-preservation/limit tests. | Calendar storage/views/invites/reminders, broader hostile input acceptance, production DAV discovery/deltas/persistence and Contacts/Graph. The Calendar rail remains disabled until a usable vertical slice is ready. |
+
+### Additional native performance observations
+
+All runs use the earlier explicitly generated 100k-message/25k-attachment-metadata fixture; no real mailbox content or credentials are involved. OS caches are not flushed. The first observation after the build took 5,588.80 ms, followed by 2,058.42 and 1,945.17 ms. Do not discard the first as a target pass: the median is 2,058.42 ms and controlled cold-start acceptance remains open.
+
+The two continuous-write scrolling observations measured animation-callback P95 intervals of 33.33 and 32.52 ms over 120 first/last scroll requests, 113/116 completed write batches, and at most eight realized rows for 500 loaded rows. Working sets were 188,174,336 / 187,256,832 bytes; peak working sets 190,971,904 / 190,259,200 bytes. An earlier probe capped writes at 100 and is not the same scrolling workload. These are callback-cadence and single-process observations, not GPU frame times, child-process memory totals, live network sync or release smoothness certification.
+
+The synthetic native renderer still reports successful navigation and visible fixture text. Chromium window-class cleanup error 1412 remains present on exit, so S1 lifecycle acceptance remains open.
+
+### Native host-boundary follow-up
+
+A new opt-in `--renderer-security true --renderer-report <path>` probe requires an explicit isolated data directory. It runs 20 synthetic active-content/resource vectors through the provider and host, then the same 20 directly against the view boundary. Constant host-controlled DOM diagnostics check a per-case identifier and script marker; a loopback listener separately counts TCP connections and HTTP request lines. It never consumes mailbox content.
+
+Testing the original CSP-only boundary observed an iframe-associated TCP connection without an HTTP request. Changing the wrapper's request URI is ineffective in the pinned Windows adapter, and a speculative-preconnect flag did not fix the observation; that flag was not retained. The production view now requires an IHtmlDocumentPolicy guard before native loading. The Mail implementation reuses the approved parser-based sanitizer on a worker; missing policy, failure or HTML above 2,097,152 characters selects plain text. Version checks discard stale results after selection/detach. CSP remains an additional layer, not the sole network barrier.
+
+All 40 guarded native cases pass on WebView2/Blink 156.0.4314.50, with no script marker execution and zero loopback TCP connections/HTTP requests. Explicitly detaching the probe view and allowing teardown before window close removes the previously observed error 1412 in the final helper run. This is helper lifecycle evidence, not proof of normal-window close/cancel behavior. The owner explicitly keeps the real-newsletter corpus pending; other platforms and engine-wide background traffic remain outside this observation.
+
+### Encrypted draft decision and validation
+
+The owner chose self-encrypted server drafts, with local-only storage until a usable personal certificate is selected (ADR 0015). Replies and forwards inherit protection. Generated-certificate tests cover incomplete recipients, local-only fallback, successful self-decryption, stable ciphertext/revisions, stale/account-mismatched completion, and late autosave after discard. Recovery tests force a transactional failure and preserve an already edited recovery draft.
+
+The Windows full quality run passed 184 tests with one Linux-only test skipped, plus Release build, audited restore, whitespace verification and redacted Gitleaks history/worktree scans. Non-gating analyzer warnings remain. This does not replace the deferred Linux Radicale run, other-platform native validation, human translation review or pending real-newsletter acceptance. Calendar persistence/UI and production DAV/Contacts remain unfinished.

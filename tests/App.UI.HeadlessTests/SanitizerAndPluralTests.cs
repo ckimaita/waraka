@@ -7,6 +7,14 @@ namespace App.UI.HeadlessTests;
 
 public sealed class SanitizerAndPluralTests
 {
+    [Fact]
+    public void HostPolicyUsesPlainFallbackForOversizedDocumentsAndStripsActiveSubresources()
+    {
+        App.Core.Mail.IHtmlDocumentPolicy policy = new SafeMessageRenderer();
+        Assert.Null(policy.Sanitize(new string('x', 2_097_153), false));
+        var document = policy.Sanitize("<iframe src='https://tracker.example.test/frame'></iframe><p>readable</p>", false);
+        Assert.Contains("readable", document); Assert.DoesNotContain("iframe", document); Assert.DoesNotContain("tracker.example.test", document);
+    }
     [Theory]
     [InlineData("<img src=https://tracker.example.test/pixel onerror=alert(1)>")]
     [InlineData("<svg><a xlink:href='javascript:alert(1)'>link</a></svg>")]

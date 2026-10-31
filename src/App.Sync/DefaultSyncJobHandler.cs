@@ -131,7 +131,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                         try
                         {
                             var body = await provider.FetchContentAsync(header.Id, token);
-                            await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token);
+                            await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token, body.Smime);
                             if (attachments is not null) await attachments.IndexAsync(id, body.Attachments, token);
                         }
                         catch (InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }

@@ -50,6 +50,26 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         return new MailFolderSnapshot(uids.Select(uid => ImapMessageIdentity.Create(folder.FullName, folder.UidValidity, uid.Id)).ToHashSet(StringComparer.Ordinal));
     }
 
+    public async Task<bool> WaitForInboxChangeAsync(CancellationToken token = default)
+    {
+        await EnsureConnectedAsync(token);
+        if (!client.Capabilities.HasFlag(MailKit.Net.Imap.ImapCapabilities.Idle)) return false;
+        var inbox = client.Inbox;
+        if (!inbox.IsOpen) await inbox.OpenAsync(FolderAccess.ReadOnly, token);
+        using var done = new CancellationTokenSource(TimeSpan.FromMinutes(9));
+        using var hardStop = new CancellationTokenSource();
+        // TLS IDLE must finish DONE before cancellation tears down its transport.
+        using var stopping = token.Register(() => { done.Cancel(); hardStop.CancelAfter(TimeSpan.FromSeconds(5)); });
+        var changed = false;
+        void Change() { changed = true; done.Cancel(); }
+        EventHandler<EventArgs> count = (_, _) => Change();
+        EventHandler<MessageEventArgs> expunged = (_, _) => Change();
+        EventHandler<MessageFlagsChangedEventArgs> flags = (_, _) => Change();
+        inbox.CountChanged += count; inbox.MessageExpunged += expunged; inbox.MessageFlagsChanged += flags;
+        try { await client.IdleAsync(done.Token, hardStop.Token); token.ThrowIfCancellationRequested(); return changed; }
+        finally { inbox.CountChanged -= count; inbox.MessageExpunged -= expunged; inbox.MessageFlagsChanged -= flags; }
+    }
+
     public async Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default)
     {
         if (limit is < 1 or > 500) throw new ArgumentOutOfRangeException(nameof(limit));
@@ -89,6 +109,8 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         if (folder.UidValidity != identity.Validity) throw new ProviderException(ProviderErrorKind.Conflict, "The server folder identity changed.");
         var uid = identity.Uid;
         using var message = await LoadBoundedMessageAsync(folder, new UniqueId(uid), cancellationToken);
+        var protectedContent = message.Body is MimeKit.Cryptography.MultipartSigned or MimeKit.Cryptography.ApplicationPkcs7Mime;
+        var smime = WindowsSmimeService.Inspect(message, cancellationToken, out var wasEncrypted);
         var text = message.TextBody;
         var html = message.HtmlBody;
         if (html is not null)
@@ -114,8 +136,10 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             html = document.Body?.InnerHtml;
         }
         var summary = (await folder.FetchAsync(new[] { new UniqueId(uid) }, MessageSummaryItems.BodyStructure, cancellationToken)).FirstOrDefault();
-        var attachments = summary is null ? [] : Parts(summary);
-        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(), message.To.Mailboxes.Select(a => a.Address).ToArray(), message.Cc.Mailboxes.Select(a => a.Address).ToArray(), message.MessageId));
+        var attachments = protectedContent
+            ? message.Attachments.Take(500).Select((part, index) => new AttachmentInfo("smime:" + index.ToString(System.Globalization.CultureInfo.InvariantCulture), part.ContentDisposition?.FileName ?? part.ContentType.Name, part.ContentType.MimeType, null)).ToArray()
+            : summary is null ? [] : Parts(summary);
+        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(), message.To.Mailboxes.Select(a => a.Address).ToArray(), message.Cc.Mailboxes.Select(a => a.Address).ToArray(), message.MessageId, message.References.TakeLast(100).ToArray(), wasEncrypted), smime);
     }
 
     public async Task SetFlagsAsync(string messageId, IReadOnlySet<string> flags, CancellationToken cancellationToken = default)
@@ -155,6 +179,12 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             return;
         }
         using var message = await LoadBoundedMessageAsync(folder, new UniqueId(identity.Uid), token);
+        if (partId.StartsWith("smime:", StringComparison.Ordinal))
+        {
+            var state = WindowsSmimeService.Inspect(message, token);
+            if (state is App.Core.Security.SmimeState.Unavailable or App.Core.Security.SmimeState.CannotDecrypt) throw new InvalidDataException("Protected attachment unavailable.");
+            partId = partId[6..];
+        }
         if (!int.TryParse(partId, out var index) || index < 0) throw new FileNotFoundException();
         var attachment = message.Attachments.ElementAtOrDefault(index) ?? throw new FileNotFoundException();
         if (attachment is MimePart part && part.Content is not null) await part.Content.DecodeToAsync(destination, token);
@@ -240,7 +270,9 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
 
     public async ValueTask DisposeAsync()
     {
-        try { if (client.IsConnected) await client.DisconnectAsync(true); }
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try { if (client.IsConnected) await client.DisconnectAsync(true, timeout.Token); }
+        catch (Exception error) when (error is IOException or OperationCanceledException or ProtocolException) { /* Best-effort protocol shutdown; always release the transport. */ }
         finally { client.Dispose(); }
     }
 
@@ -290,5 +322,10 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         await source.CopyToAsync(bounded, token); bounded.Position = 0;
         return await MimeMessage.LoadAsync(bounded, token);
     }
-    private static AttachmentInfo[] Parts(IMessageSummary summary) => summary.Attachments.Take(500).Select(part => new AttachmentInfo("mime:" + part.PartSpecifier, part.FileName, part.ContentType.MimeType, null)).ToArray();
+    private static AttachmentInfo[] Parts(IMessageSummary summary)
+    {
+        // Inner metadata of a protected message becomes available only after bounded body retrieval.
+        if (summary.Body?.ContentType.MimeType is "multipart/signed" or "application/pkcs7-mime" or "application/x-pkcs7-mime") return [];
+        return summary.Attachments.Take(500).Select(part => new AttachmentInfo("mime:" + part.PartSpecifier, part.FileName, part.ContentType.MimeType, null)).ToArray();
+    }
 }

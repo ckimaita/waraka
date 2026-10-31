@@ -31,17 +31,18 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             return id;
         }, cancellationToken);
 
-    public Task SaveBodyAsync(long messageId, string? textBody, string? htmlBody, string? sanitizedHtml, string? rawHeaders, CancellationToken cancellationToken = default) =>
+    public Task SaveBodyAsync(long messageId, string? textBody, string? htmlBody, string? sanitizedHtml, string? rawHeaders, CancellationToken cancellationToken = default, App.Core.Security.SmimeState smime = App.Core.Security.SmimeState.None) =>
         writeQueue.ExecuteAsync(async (connection, transaction, token) =>
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO message_bodies(message_id, text_body, html_body, sanitized_html, raw_headers) VALUES ($messageId, $textBody, $htmlBody, $sanitizedHtml, $rawHeaders) ON CONFLICT(message_id) DO UPDATE SET text_body = excluded.text_body, html_body = excluded.html_body, sanitized_html = excluded.sanitized_html, raw_headers = excluded.raw_headers; UPDATE messages SET body_state = 'cached', snippet = COALESCE($textBody, snippet) WHERE id = $messageId;";
+            command.CommandText = "INSERT INTO message_bodies(message_id, text_body, html_body, sanitized_html, raw_headers) VALUES ($messageId, $textBody, $htmlBody, $sanitizedHtml, $rawHeaders) ON CONFLICT(message_id) DO UPDATE SET text_body = excluded.text_body, html_body = excluded.html_body, sanitized_html = excluded.sanitized_html, raw_headers = excluded.raw_headers; UPDATE messages SET smime_state=$smime, body_state = 'cached', snippet = COALESCE($textBody, snippet) WHERE id = $messageId;";
             command.Parameters.AddWithValue("$messageId", messageId);
             command.Parameters.AddWithValue("$textBody", (object?)textBody ?? DBNull.Value);
             command.Parameters.AddWithValue("$htmlBody", (object?)htmlBody ?? DBNull.Value);
             command.Parameters.AddWithValue("$sanitizedHtml", (object?)sanitizedHtml ?? DBNull.Value);
             command.Parameters.AddWithValue("$rawHeaders", (object?)rawHeaders ?? DBNull.Value);
+            command.Parameters.AddWithValue("$smime", smime.ToString());
             await command.ExecuteNonQueryAsync(token);
         }, cancellationToken);
 
@@ -49,10 +50,10 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT message_id, text_body, html_body, sanitized_html, raw_headers FROM message_bodies WHERE message_id = $messageId;";
+        command.CommandText = "SELECT b.message_id, b.text_body, b.html_body, b.sanitized_html, b.raw_headers, m.smime_state FROM message_bodies b JOIN messages m ON m.id=b.message_id WHERE b.message_id = $messageId;";
         command.Parameters.AddWithValue("$messageId", messageId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? new(reader.GetInt64(0), NullableString(reader, 1), NullableString(reader, 2), NullableString(reader, 3), NullableString(reader, 4)) : null;
+        return await reader.ReadAsync(cancellationToken) ? new(reader.GetInt64(0), NullableString(reader, 1), NullableString(reader, 2), NullableString(reader, 3), NullableString(reader, 4), Enum.TryParse<App.Core.Security.SmimeState>(NullableString(reader, 5), out var state) ? state : App.Core.Security.SmimeState.None) : null;
     }
 
     public Task ReconcileServerMessagesAsync(long folderId, IReadOnlySet<string> serverIds, CancellationToken token = default) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>

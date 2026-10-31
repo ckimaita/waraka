@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
 			 xmlns:loc="using:App.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			 xmlns:compose="using:App.UI.Compose" xmlns:mail="using:App.Core.Mail"
+			 xmlns:security="using:App.Core.Security" xmlns:compose="using:App.UI.Compose" xmlns:mail="using:App.Core.Mail"
 			 x:Class="App.UI.Compose.ComposeView"
 			 x:DataType="compose:ComposeViewModel" FlowDirection="{Binding FlowDirection}">
   <ScrollViewer>
@@ -17,6 +17,19 @@
       <Button Content="{loc:Loc ComposeApplyRecipient}" Click="OnRecipientClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeApplyRecipient}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding Subject, Mode=TwoWay}" PlaceholderText="{loc:Loc Subject}" AutomationProperties.Name="{loc:Loc Subject}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding Body, Mode=TwoWay}" PlaceholderText="{loc:Loc Message}" AutomationProperties.Name="{loc:Loc Message}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240" />
+      <Expander Header="{loc:Loc SmimeTitle}" AutomationProperties.Name="{loc:Loc SmimeTitle}" IsEnabled="{Binding SmimeSupported}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{loc:Loc SmimeExplanation}" TextWrapping="Wrap" />
+          <CheckBox Content="{loc:Loc SmimeSign}" IsChecked="{Binding SignMessage, Mode=OneWay}" Tag="compose.smime.sign" Click="OnSmimeClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc SmimeSign}" />
+          <CheckBox Content="{loc:Loc SmimeEncrypt}" IsChecked="{Binding EncryptMessage, Mode=OneWay}" Tag="compose.smime.encrypt" Click="OnSmimeClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc SmimeEncrypt}" />
+          <ComboBox ItemsSource="{Binding Certificates}" SelectedItem="{Binding SelectedCertificate, Mode=TwoWay}" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc SmimeCertificate}">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="security:SmimeCertificate"><StackPanel><TextBlock Text="{Binding DisplayName}" /><TextBlock Text="{Binding Thumbprint}" FontSize="12" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="{loc:Loc SmimeRefresh}" Tag="compose.smime.refresh" Click="OnSignatureClicked" AutomationProperties.Name="{loc:Loc SmimeRefresh}" />
+          <TextBox x:Name="CertificatePassword" PasswordChar="●" AutomationProperties.Name="{loc:Loc SmimePassword}" PlaceholderText="{loc:Loc SmimePassword}" IsEnabled="{Binding IsEditingEnabled}" />
+          <Button Content="{loc:Loc SmimeImport}" Tag="compose.smime.import" Click="OnSignatureClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc SmimeImport}" />
+        </StackPanel>
+      </Expander>
       <Expander Header="{loc:Loc ComposeSignature}" AutomationProperties.Name="{loc:Loc ComposeSignature}">
         <StackPanel Spacing="4">
           <TextBox Text="{Binding Signature, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" AutomationProperties.Name="{loc:Loc ComposeSignature}" />
@@ -29,13 +42,15 @@
         <ListBox.ItemTemplate><DataTemplate x:DataType="mail:ComposeAttachment"><TextBlock Text="{Binding FileName}" /></DataTemplate></ListBox.ItemTemplate>
       </ListBox>
       <Button Content="{loc:Loc ComposeRemoveAttachment}" Click="OnRemoveAttachmentClicked" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeRemoveAttachment}" />
-	  <StackPanel Orientation="Horizontal" Spacing="12">
-		<Button Classes="accent" Content="{loc:Loc ComposeSend}" Click="OnSaveClicked" IsEnabled="{Binding CanSend}" />
+      <TextBlock Text="{loc:Loc ComposeUndoDelay}" />
+      <ComboBox ItemsSource="{Binding UndoChoices}" SelectedItem="{Binding UndoSeconds, Mode=TwoWay}" IsEnabled="{Binding IsEditingEnabled}" AutomationProperties.Name="{loc:Loc ComposeUndoDelay}" />
+	  <WrapPanel Classes="compose-actions">
+		<Button Classes="accent" Content="{Binding SendLabel}" AutomationProperties.Name="{Binding SendLabel}" Click="OnSaveClicked" IsEnabled="{Binding CanSend}" />
 		<Button Content="{loc:Loc SaveDraft}" IsEnabled="{Binding IsEditingEnabled}" Click="OnDraftClicked" AutomationProperties.Name="{loc:Loc SaveDraft}" />
         <Button Content="{loc:Loc DiscardDraft}" IsEnabled="{Binding IsEditingEnabled}" Click="OnDiscardClicked" AutomationProperties.Name="{loc:Loc DiscardDraft}" />
         <Button Content="{loc:Loc ComposeUndo}" Click="OnUndoClicked" AutomationProperties.Name="{loc:Loc ComposeUndo}" />
         <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
-	  </StackPanel>
+	  </WrapPanel>
 	</StackPanel>
   </ScrollViewer>
 </UserControl>

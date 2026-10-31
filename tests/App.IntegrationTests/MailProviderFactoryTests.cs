@@ -66,16 +66,40 @@ public sealed class MailProviderFactoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetDefaultProviderAsync_ReturnsMailKitProvider_WhenAccountConfigured()
+    public async Task GetDefaultProviderAsyncReturnsOwnedProviderWhenAccountConfigured()
     {
         var config = new ImapAccountConfig("imap.example.com", 993, true, "user@example.com");
         var accountId = await accountService.AddImapAccountAsync("Test Account", "user@example.com", config, "test_token_abc");
 
         var provider = await factory.GetDefaultProviderAsync();
 
-        Assert.IsType<MailKitImapProvider>(provider);
+        await using var lifetime = Assert.IsAssignableFrom<IAsyncDisposable>(provider);
     }
 
+    [Fact]
+    public async Task AccountConnectionSlotsAreBoundedCancellableAndReleasedExactlyOnce()
+    {
+        var config = new ImapAccountConfig("imap.example.test", 993, true, "fixture@example.test");
+        var account = await accountService.AddImapAccountAsync("Fixture", "fixture@example.test", config, "fixture-secret");
+        var other = await accountService.AddImapAccountAsync("Other", "other@example.test", config, "other-fixture-secret");
+        var held = new List<IAsyncDisposable>();
+        try
+        {
+            for (var i = 0; i < 4; i++) held.Add((IAsyncDisposable)await factory.CreateForAccountAsync(account));
+            using var stop = new CancellationTokenSource();
+            var blocked = factory.CreateForAccountAsync(account, stop.Token);
+            Assert.False(blocked.IsCompleted); stop.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => blocked);
+            await using var independent = (IAsyncDisposable)await factory.CreateForAccountAsync(other).WaitAsync(TimeSpan.FromSeconds(2));
+            await held[0].DisposeAsync(); await held[0].DisposeAsync();
+            await using var replacement = (IAsyncDisposable)await factory.CreateForAccountAsync(account).WaitAsync(TimeSpan.FromSeconds(2));
+            using var secondStop = new CancellationTokenSource();
+            var stillBounded = factory.CreateForAccountAsync(account, secondStop.Token);
+            Assert.False(stillBounded.IsCompleted); secondStop.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stillBounded);
+        }
+        finally { foreach (var provider in held) await provider.DisposeAsync(); }
+    }
     [Fact]
     public async Task AccountScopedMailProvider_DelegatesToUnavailable_WhenNoAccounts()
     {

@@ -4,7 +4,7 @@ Owner-selected launch cultures: English (`en-US` source), neutral Spanish (`es`)
 
 ## Files and workflow
 
-Use `src/App.UI/Localization/Strings.resx` as the authoritative key list. Add `Strings.es.resx`, `Strings.fr.resx` or `Strings.sw.resx` beside it, preserving the XML headers and stable `data name` values. Translate `value` text only. English fallback is runtime resilience, not evidence that a translation is complete. Do not fill missing translations with copied English and mark them reviewed.
+Use `src/App.UI/Localization/Strings.resx` as the authoritative key list. The unreviewed `Strings.es.resx`, `Strings.fr.resx` and `Strings.sw.resx` drafts now sit beside it; preserve the XML headers and stable `data name` values. Translate `value` text only. English fallback is runtime resilience, not evidence that a translation is complete. Do not fill missing translations with copied English and mark them reviewed.
 
 Keep placeholders such as `{0}`, `{1:N0}` and `{2:N0}` intact, though their order can change to suit the language. `MessageCount` uses SmartFormat plural syntax; preserve the formatter expression and translate the alternatives. Avoid adding manual number formatting, sentence concatenation or translated resource keys. Escape XML characters such as `&` as `&amp;`.
 
@@ -17,3 +17,9 @@ Run the quality script and localization tests, then inspect runtime switching an
 Each translation change should name the culture and fluent reviewer, list any intentional untranslated technical terms, and record the tested screens/scaling and placeholder/plural checks. Review every source key, including error/offline/empty states, account discovery, compose, attachments and certificate-related UI as it is added. A reviewer must verify natural meaning and terminology; automated key coverage alone cannot establish that.
 
 Do not mark S5 or launch-language sign-off complete until all source keys have reviewed translations and the runtime/layout checks pass. See ADR 0012 and the progress tracker.
+
+## Draft resources now available
+
+Complete neutral es/fr/sw drafts cover every current source key, including privacy/error messages, pane dividers, S/MIME states and configurable undo-send. They are available through the language picker after building. Each resource file is explicitly marked unreviewed; no fluent reviewer or launch sign-off is claimed. Review all entries, not only additions. Technical identifiers, product names and rail glyphs intentionally remain invariant.
+
+`LaunchLocaleTests` loads each actual satellite resource set without parent fallback, checks exact key coverage and placeholder indexes, and exercises every formatter string plus counts 0/1/2/11. These tests catch missing keys and malformed formats; they do not prove translation accuracy, meaning, native layout or screen-reader quality. The owner has been asked to assign reviewers.

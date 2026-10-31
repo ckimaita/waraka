@@ -16,7 +16,11 @@ public sealed class App : Application
     private readonly IHost? host;
     public App() { }
     public App(IHost host) => this.host = host;
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        if (host is not null) Resources["MailHtmlDocumentPolicy"] = host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>();
+    }
 
     public override async void OnFrameworkInitializationCompleted()
     {
@@ -66,6 +70,12 @@ public sealed class App : Application
                 Program.RecordStartup("HostStarted");
             });
             if (stopped) return;
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-security"] == "true")
+            {
+                var securityReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Security probe report path required.");
+                var securityProbe = await NativeSecurityProbe.CreateAsync(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), securityReport);
+                desktop.MainWindow = securityProbe; securityProbe.Show(); loading.Close(); return;
+            }
             if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-smoke"] == "true")
             {
                 var probe = NativeRenderingProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"]);
@@ -77,7 +87,7 @@ public sealed class App : Application
             window.Show();
             Program.RecordStartup("WindowShown");
             if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["performance-report"] is { } report)
-                DesktopPerformanceProbe.Start(window, host.Services.GetRequiredService<ShellViewModel>(), report, Program.StartupClock);
+                DesktopPerformanceProbe.Start(window, host.Services.GetRequiredService<ShellViewModel>(), report, Program.StartupClock, host.Services.GetRequiredService<global::App.Data.Sqlite.SqliteWriteQueue>(), host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["performance-scroll"] == "true");
             if (host.Services.GetRequiredService<global::App.Core.Accounts.IActiveAccountScope>().AccountId is null)
                 host.Services.GetRequiredService<ShellViewModel>().Navigate(ShellDestination.Settings);
             loading.Close();

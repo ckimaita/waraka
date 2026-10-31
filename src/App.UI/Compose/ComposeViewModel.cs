@@ -5,9 +5,9 @@ using App.Core.Mail;
 
 namespace App.UI.Compose;
 
-public sealed class ComposeViewModel(IComposeService composeService, IActiveAccountScope accountScope, App.Core.Storage.IAppPreferences? preferences = null, IRecipientSuggestions? suggestions = null) : INotifyPropertyChanged
+public sealed class ComposeViewModel(IComposeService composeService, IActiveAccountScope accountScope, App.Core.Storage.IAppPreferences? preferences = null, IRecipientSuggestions? suggestions = null, App.Core.Security.ISmimeService? smime = null) : INotifyPropertyChanged
 {
-    private readonly long? composeAccountId = accountScope.AccountId;
+    private long? composeAccountId = accountScope.AccountId;
     private string to = "";
     private string cc = "";
     private string bcc = "";
@@ -74,7 +74,68 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
     }
     public System.Collections.ObjectModel.ObservableCollection<ComposeAttachment> Attachments { get; } = [];
     public ComposeAttachment? SelectedAttachment { get; set; }
-    private ComposeDraft Draft() => new(composeAccountId, To, Cc, Bcc, Subject, Body, Attachments.ToArray());
+    public bool SmimeSupported => smime?.IsSupported == true;
+    private bool signMessage, encryptMessage;
+    public bool SignMessage { get => signMessage; private set => Set(ref signMessage, value); }
+    public bool EncryptMessage { get => encryptMessage; private set => Set(ref encryptMessage, value); }
+    private string? certificateThumbprint;
+    private IReadOnlyList<App.Core.Security.SmimeCertificate> certificates = [];
+    public IReadOnlyList<App.Core.Security.SmimeCertificate> Certificates { get => certificates; private set => Set(ref certificates, value); }
+    private App.Core.Security.SmimeCertificate? selectedCertificate;
+    public App.Core.Security.SmimeCertificate? SelectedCertificate
+    {
+        get => selectedCertificate;
+        set { Set(ref selectedCertificate, value); if (value is not null) certificateThumbprint = value.Thumbprint; }
+    }
+    public Task ToggleSigningAsync() { if (IsEditingEnabled && SmimeSupported) SignMessage = !SignMessage; return Task.CompletedTask; }
+    public Task ToggleEncryptionAsync() { if (IsEditingEnabled && SmimeSupported) EncryptMessage = !EncryptMessage; return Task.CompletedTask; }
+    public async Task LoadCertificatesAsync()
+    {
+        if (smime is null || !SmimeSupported || composeAccountId is not { } account) return;
+        try { Certificates = await smime.ListAsync(account); SelectedCertificate = Certificates.FirstOrDefault(c => c.Thumbprint == certificateThumbprint); }
+        catch { Status = "SmimeUnavailable"; }
+    }
+    public async Task ImportCertificateAsync(Stream input, char[] password)
+    {
+        byte[]? bundle = null;
+        if (!IsEditingEnabled || !SmimeSupported || smime is null || composeAccountId is not { } account) { Array.Clear(password); return; }
+        IsBusy = true;
+        try
+        {
+            bundle = await Task.Run(async () =>
+            {
+                using var output = new MemoryStream(); var buffer = new byte[65536];
+                try
+                {
+                    int count;
+                    while ((count = await input.ReadAsync(buffer)) > 0)
+                    {
+                        if (output.Length + count > 4 * 1024 * 1024) throw new InvalidDataException();
+                        await output.WriteAsync(buffer.AsMemory(0, count));
+                    }
+                    return output.ToArray();
+                }
+                finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(output.GetBuffer()); System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer); }
+            });
+            await smime.ImportAsync(account, bundle, password); await LoadCertificatesAsync(); Status = "SmimeImported";
+        }
+        catch (ArgumentException error) when (error.Message == "SmimeCertificateMismatch") { Status = "SmimeCertificateMismatch"; }
+        catch { Status = "SmimeImportFailed"; }
+        finally { if (bundle is not null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(bundle); Array.Clear(password); IsBusy = false; }
+    }
+    public IReadOnlyList<int> UndoChoices { get; } = [5, 10, 15, 30, 60];
+    private int undoSeconds = 5;
+    public int UndoSeconds { get => undoSeconds; set { Set(ref undoSeconds, value); PropertyChanged?.Invoke(this, new(nameof(SendLabel))); } }
+    public string SendLabel => Localization.ResourceLocalizationService.Shared.Format("ComposeSendAfterDelay", UndoSeconds);
+    private string? inReplyTo;
+    private IReadOnlyList<string>? references;
+    public void SetReplyContext(App.Core.Providers.MailReplyContext? context, bool includeThreading = true)
+    {
+        EncryptMessage = context?.WasEncrypted == true;
+        inReplyTo = includeThreading ? context?.MessageId : null;
+        references = includeThreading && context?.MessageId is { } id ? (context.References ?? []).Append(id).Distinct(StringComparer.Ordinal).TakeLast(100).ToArray() : null;
+    }
+    private ComposeDraft Draft() => new(composeAccountId, To, Cc, Bcc, Subject, Body, Attachments.ToArray(), inReplyTo, references, new(SignMessage, EncryptMessage, certificateThumbprint), UndoSeconds);
     public async Task AddAttachmentAsync(string fileName, Stream source, CancellationToken token = default)
     {
         if (!IsEditingEnabled) return;
@@ -112,6 +173,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         PropertyChanged?.Invoke(this, new(nameof(Status)));
         PropertyChanged?.Invoke(this, new(nameof(FlowDirection)));
         PropertyChanged?.Invoke(this, new(nameof(ReplyNotice)));
+        PropertyChanged?.Invoke(this, new(nameof(SendLabel)));
     }
     public bool IsEditingEnabled => !queued && !IsBusy;
     public bool CanSend => !IsBusy && !queued;
@@ -122,7 +184,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
     public void Restore(LocalComposeDraft saved)
     {
         restoring = true;
-        try { Attachments.Clear(); foreach (var item in saved.Draft.Attachments ?? []) Attachments.Add(item); draftId = saved.Id; To = saved.Draft.To; Cc = saved.Draft.Cc; Bcc = saved.Draft.Bcc; Subject = saved.Draft.Subject; Body = saved.Draft.Body; }
+        try { composeAccountId = saved.Draft.AccountId; UndoSeconds = saved.Draft.UndoSeconds; SignMessage = saved.Draft.Smime?.Sign ?? false; EncryptMessage = saved.Draft.Smime?.Encrypt ?? false; certificateThumbprint = saved.Draft.Smime?.CertificateThumbprint; inReplyTo = saved.Draft.InReplyTo; references = saved.Draft.References; Attachments.Clear(); foreach (var item in saved.Draft.Attachments ?? []) Attachments.Add(item); draftId = saved.Id; To = saved.Draft.To; Cc = saved.Draft.Cc; Bcc = saved.Draft.Bcc; Subject = saved.Draft.Subject; Body = saved.Draft.Body; }
         finally { restoring = false; }
     }
 
@@ -156,7 +218,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         }
         catch (ArgumentException exception)
         {
-            Status = exception.Message is "ComposeAccountRequired" or "SmtpConfigurationRequired" or "ComposeInvalidHeader" or "ComposeInvalidRecipient" or "ComposeRecipientRequired" or "ComposeAttachmentsTooLarge" or "ComposeAttachmentInvalid" ? exception.Message : "StatusError";
+            Status = exception.Message is "ComposeAccountRequired" or "SmtpConfigurationRequired" or "ComposeInvalidHeader" or "ComposeInvalidRecipient" or "ComposeRecipientRequired" or "ComposeAttachmentsTooLarge" or "ComposeAttachmentInvalid" or "SmimeUnavailable" or "SmimeCertificateRequired" or "SmimeRecipientCertificateRequired" or "ComposeUndoDelayInvalid" ? exception.Message : "StatusError";
         }
         catch (Exception) { Status = "StatusError"; }
         finally
@@ -185,7 +247,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         try
         {
             await composeService.SaveDraftAsync(draftId, Draft(), token);
-            Status = "DraftSaved";
+            Status = await composeService.IsDraftLocalOnlyAsync(draftId, token) ? "DraftSavedProtectedLocalOnly" : "DraftSaved";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch { Status = "StatusError"; }
@@ -205,7 +267,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         {
             if (composeAccountId is null) { Status = "ComposeAccountRequired"; return false; }
             await SaveDraftAsync();
-            if (status != "DraftSaved") return false;
+            if (status is not ("DraftSaved" or "DraftSavedProtectedLocalOnly")) return false;
         }
         CanClose = true; return true;
     }
@@ -226,7 +288,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
             PropertyChanged?.Invoke(this, new(nameof(CanSend)));
             PropertyChanged?.Invoke(this, new(nameof(IsEditingEnabled)));
         }
-        if (!restoring && propertyName is nameof(To) or nameof(Cc) or nameof(Bcc) or nameof(Subject) or nameof(Body))
+        if (!restoring && propertyName is nameof(To) or nameof(Cc) or nameof(Bcc) or nameof(Subject) or nameof(Body) or nameof(SignMessage) or nameof(EncryptMessage) or nameof(SelectedCertificate) or nameof(UndoSeconds))
         {
             autosave?.Cancel(); autosave?.Dispose(); autosave = new CancellationTokenSource(); _ = AutosaveAsync(autosave.Token);
         }

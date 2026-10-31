@@ -18,6 +18,39 @@ namespace App.IntegrationTests;
 
 public sealed class AuditRegressionTests : IAsyncLifetime
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(30)]
+    [InlineData(60)]
+    public async Task ConfiguredUndoWindowControlsDurableSendEligibility(int seconds)
+    {
+        var outbox = Get<OutboxRepository>(); var composer = new ComposeService(outbox, Get<AccountRepository>(), clock);
+        var id = await composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "", "subject", "body", UndoSeconds: seconds));
+        Assert.Empty(await outbox.GetPendingAsync(clock.GetCurrentInstant().Plus(Duration.FromSeconds(seconds)).ToUnixTimeMilliseconds() - 1));
+        Assert.Equal(id, Assert.Single(await outbox.GetPendingAsync(clock.GetCurrentInstant().Plus(Duration.FromSeconds(seconds)).ToUnixTimeMilliseconds())).Id);
+    }
+    [Fact]
+    public async Task CachedProtectedBodyRetainsTrustSnapshotAndAttachmentMetadataWithoutNetwork()
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "Projects/Nested", null, null, null, null, null);
+        var id = await Get<MailReadRepository>().UpsertMessageAsync(folder, "protected-id", "cached", "sender@example.test", null, null, 10, 0, true, "cached", null);
+        await Get<MailReadRepository>().SaveBodyAsync(id, "cached body", null, null, null, smime: App.Core.Security.SmimeState.Untrusted);
+        await Get<AttachmentRepository>().IndexAsync(id, [new("smime:0", "fixture.txt", "text/plain", 3)]);
+        var provider = new Provider(); var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(provider), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), Get<MailReadRepository>(), Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active, Get<AttachmentRepository>());
+        var body = await reader.LoadBodyAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(App.Core.Security.SmimeState.Untrusted, body.Smime);
+        Assert.Equal("fixture.txt", Assert.Single(body.Attachments).FileName); Assert.Equal(0, provider.BodyFetches);
+    }
+    [Theory]
+    [InlineData("parent@example.test\r\nX-Injected: value")]
+    [InlineData("not a message id")]
+    public async Task ReplyHeadersRejectInjectionBeforeQueueing(string parent)
+    {
+        var composer = new ComposeService(Get<OutboxRepository>(), Get<AccountRepository>(), clock);
+        await Assert.ThrowsAsync<ArgumentException>(() => composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "", "subject", "body", InReplyTo: parent)));
+        Assert.Empty(await Get<OutboxRepository>().GetPendingAsync(long.MaxValue));
+    }
     [Fact]
     public async Task LegacyCachedRfcHeadersRecoverReplyMetadataWithoutNetworkAccess()
     {
@@ -179,10 +212,37 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RecoveryRollsBackDraftWhenCancellationFailsAndPreservesExistingEdits()
+    {
+        var outbox = Get<OutboxRepository>(); var drafts = Get<DraftRepository>();
+        var composer = new ComposeService(outbox, Get<AccountRepository>(), clock, drafts);
+        var id = await composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "", "subject", "original"));
+        Assert.True(await outbox.ClaimAsync(id, long.MaxValue)); await outbox.RecoverInterruptedAsync();
+        await Get<SqliteWriteQueue>().ExecuteAsync(async (connection, transaction, token) =>
+        {
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "CREATE TRIGGER fixture_recovery_abort BEFORE UPDATE OF state ON outbox WHEN NEW.state='cancelled' BEGIN SELECT RAISE(ABORT,'fixture rollback'); END";
+            await command.ExecuteNonQueryAsync(token);
+        });
+        var review = new OutboxReviewService(outbox, drafts);
+        await Assert.ThrowsAsync<SqliteException>(() => review.RecoverAsDraftAsync(id));
+        Assert.Empty(await drafts.ListAsync(accountId)); Assert.Single(await review.ListAsync());
+        await Get<SqliteWriteQueue>().ExecuteAsync(async (connection, transaction, token) =>
+        {
+            await using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "DROP TRIGGER fixture_recovery_abort"; await command.ExecuteNonQueryAsync(token);
+        });
+        await composer.SaveDraftAsync("outbox-" + id, new(accountId, "to@example.test", "", "", "edited", "preserve my edits"));
+        await review.RecoverAsDraftAsync(id);
+        Assert.Equal("preserve my edits", Assert.Single(await drafts.ListAsync(accountId)).Draft.Body);
+        Assert.Empty(await review.ListAsync());
+    }
+
+    [Fact]
     public async Task InterruptedOutgoingMessageCanBeRecoveredAsDraftWithoutReSending()
     {
         var outbox = Get<OutboxRepository>(); var composer = new ComposeService(outbox, Get<AccountRepository>(), clock);
-        var id = await composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "", "recover subject", "recover body"));
+        var id = await composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "hidden@example.test", "recover subject", "recover body", [new("fixture.txt", "text/plain", [1, 2, 3])], "parent@example.test", ["root@example.test", "parent@example.test"]));
         Assert.True(await outbox.ClaimAsync(id, clock.GetCurrentInstant().Plus(Duration.FromSeconds(6)).ToUnixTimeMilliseconds()));
         await outbox.RecoverInterruptedAsync();
         var review = new OutboxReviewService(outbox, Get<DraftRepository>());
@@ -191,6 +251,17 @@ public sealed class AuditRegressionTests : IAsyncLifetime
         var draft = Assert.Single(await Get<DraftRepository>().ListAsync(accountId));
         Assert.Equal("recover subject", draft.Draft.Subject); Assert.Equal("recover body", draft.Draft.Body.TrimEnd('\r', '\n'));
         Assert.Equal("outbox-" + id, draft.Id);
+        Assert.Equal("hidden@example.test", draft.Draft.Bcc);
+        Assert.Equal("parent@example.test", draft.Draft.InReplyTo);
+        Assert.Equal(new[] { "root@example.test", "parent@example.test" }, draft.Draft.References);
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(draft.Draft.Attachments!).Content);
+        var recoveredComposer = new ComposeService(outbox, Get<AccountRepository>(), clock, Get<DraftRepository>());
+        await recoveredComposer.SaveDraftAsync(draft.Id, draft.Draft);
+        var persisted = Assert.Single(await Get<DraftRepository>().PendingAsync(accountId, CancellationToken.None));
+        using var mime = MimeMessage.Load(new MemoryStream(persisted.RawMime));
+        Assert.Equal("parent@example.test", mime.InReplyTo); Assert.Equal(2, mime.References.Count);
+        using var decoded = new MemoryStream(); ((MimePart)Assert.Single(mime.Attachments)).Content!.DecodeTo(decoded);
+        Assert.Equal(new byte[] { 1, 2, 3 }, decoded.ToArray());
     }
 
     [Fact]

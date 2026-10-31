@@ -40,6 +40,7 @@ public static class Program
         var directory = dataIndex >= 0 && dataIndex + 1 < args.Length ? Path.GetFullPath(args[dataIndex + 1]) : null;
         if (args.Contains("--performance-report") && (directory is null || !File.Exists(Path.Combine(directory, "performance-fixture.txt"))))
             throw new ArgumentException("Performance measurement requires an explicitly generated synthetic fixture directory.");
+        if (args.Contains("--renderer-security") && directory is null) throw new ArgumentException("Native security measurement requires an explicit isolated data directory.");
         using var host = CreateHost(new AppPaths(directory), args);
         RecordStartup("HostCreated");
         BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
@@ -68,12 +69,14 @@ public static class Program
         builder.Services.AddSingleton<global::App.UI.Accounts.AccountSetupViewModel>();
         builder.Services.AddSingleton<global::App.UI.Accounts.AccountSetupView>();
         builder.Services.AddSingleton<SafeMessageRenderer>();
+        builder.Services.AddSingleton<global::App.Core.Calendar.ICalendarDocumentCodec, global::App.Calendar.CalendarDocumentCodec>();
         builder.Services.AddSingleton<IReadMailService, ReadMailService>();
         builder.Services.AddSingleton<IMailActionService, MailActionService>();
         builder.Services.AddSingleton<IAttachmentService, AttachmentService>();
         builder.Services.AddSingleton<IImageThumbnailer, global::App.Imaging.ImageThumbnailer>();
         builder.Services.AddSingleton<global::App.UI.Attachments.AttachmentsViewModel>();
         builder.Services.AddSingleton<ReadMailViewModel>();
+        builder.Services.AddSingleton<ISmimeService, WindowsSmimeService>();
         builder.Services.AddSingleton<IComposeService, ComposeService>();
         builder.Services.AddSingleton<IOutboxReviewService, OutboxReviewService>();
         builder.Services.AddTransient<ComposeViewModel>();
@@ -97,6 +100,7 @@ public static class Program
         builder.Services.AddScoped<ISyncJobHandler, DefaultSyncJobHandler>();
         builder.Services.AddSingleton<IJobQueue, BusyBeeJobQueue>();
         builder.Services.AddHostedService<SyncScheduler>();
+        builder.Services.AddHostedService<ImapPushScheduler>();
         builder.Services.AddSingleton<ILocalizationService>(ResourceLocalizationService.Shared);
         builder.Services.AddSingleton<CommandRegistry>(serviceProvider =>
         {
@@ -107,6 +111,7 @@ public static class Program
             registry.Register(new("account.signin", "AccountSignIn", "account")); registry.Register(new("account.reconnect", "AccountReconnect", "account"));
             registry.Register(new("att.preview", "AttachmentPreview", "attachments"));
             registry.Register(new("mail.filters.apply", "MailApplyFilters", "index"));
+            foreach (var item in new[] { ("mailboxes", "MailResizeMailboxes"), ("headers", "MailResizeHeaders"), ("reset", "MailResetPanes") }) registry.Register(new("mail.layout." + item.Item1, item.Item2, "index"));
             registry.Register(new("mail.view.text", "MailTogglePlain", "index"));
             foreach (var action in new[] { "reply", "replyall", "forward" }) registry.Register(new("mail." + action, "Mail" + action, "index"));
             foreach (var action in new[] { ("refresh", "AttachmentApply"), ("view.list", "AttachmentList"), ("view.grid", "AttachmentGrid"), ("view.sender", "AttachmentBySender"), ("next", "AttachmentNextPage"), ("previous", "AttachmentPreviousPage"), ("save", "AttachmentSave"), ("open", "AttachmentOpen"), ("email", "AttachmentGoToEmail") }) registry.Register(new("att." + action.Item1, action.Item2, "attachments"));

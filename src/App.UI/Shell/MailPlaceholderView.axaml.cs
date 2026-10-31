@@ -24,14 +24,38 @@ public partial class MailPlaceholderView : UserControl
         };
     }
 
+    private double mailboxWidth = 220, headerWidth = 360, compactHeaderWidth = 260;
+    private void OnSplitterChanged(object? sender, Avalonia.Input.VectorEventArgs e) => RememberWidths();
+    private void OnSplitterKeyUp(object? sender, Avalonia.Input.KeyEventArgs e) => RememberWidths();
+    private void RememberWidths()
+    {
+        if (Bounds.Width >= 900) mailboxWidth = MailPanes.ColumnDefinitions[0].Width.Value;
+        if (Bounds.Width >= 900) headerWidth = MailPanes.ColumnDefinitions[2].Width.Value;
+        else if (Bounds.Width >= 650) compactHeaderWidth = MailPanes.ColumnDefinitions[2].Width.Value;
+        ApplyLayout();
+    }
+    public void FocusMailboxDivider() { if (MailboxSplitter.IsVisible) MailboxSplitter.Focus(); }
+    public void FocusHeaderDivider() { if (HeaderSplitter.IsVisible) HeaderSplitter.Focus(); }
+    public void ResetPaneWidths() { mailboxWidth = 220; headerWidth = 360; compactHeaderWidth = 260; ApplyLayout(); }
     private void ApplyLayout()
     {
         var width = Bounds.Width;
-        MailPanes.ColumnDefinitions[0].Width = width < 900 ? new GridLength(0) : new GridLength(220);
+        var wide = width >= 900;
+        var single = width < 650;
         var reading = (DataContext as ReadMailViewModel)?.SelectedMessage is not null;
-        MailPanes.ColumnDefinitions[1].Width = width < 650 ? (reading ? new GridLength(0) : new GridLength(1, GridUnitType.Star)) : new GridLength(width < 900 ? 260 : 360);
-        MailPanes.ColumnDefinitions[2].Width = width < 650 && !reading ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        var folders = wide ? Math.Clamp(mailboxWidth, 160, width - 240 - 240 - 12) : 0;
+        var headers = single ? 0 : Math.Clamp(wide ? headerWidth : compactHeaderWidth, 240, width - folders - 240 - (wide ? 12 : 6));
+        SetColumn(0, new GridLength(folders), wide ? 160 : 0, wide ? width - headers - 252 : double.PositiveInfinity);
+        SetColumn(1, new GridLength(wide ? 6 : 0));
+        SetColumn(2, single ? (reading ? new GridLength(0) : GridLength.Star) : new GridLength(headers), single ? 0 : 240, single ? double.PositiveInfinity : width - folders - 240 - (wide ? 12 : 6));
+        SetColumn(3, new GridLength(single ? 0 : 6));
+        SetColumn(4, single && !reading ? new GridLength(0) : GridLength.Star, single ? 0 : 240);
         foreach (var child in MailPanes.Children) child.IsVisible = MailPanes.ColumnDefinitions[Grid.GetColumn(child)].Width.Value != 0;
+    }
+    private void SetColumn(int index, GridLength width, double minimum = 0, double maximum = double.PositiveInfinity)
+    {
+        var column = MailPanes.ColumnDefinitions[index];
+        column.MinWidth = minimum; column.MaxWidth = maximum; column.Width = width;
     }
 
     private async void OnNewMessageClicked(object? sender, RoutedEventArgs e)

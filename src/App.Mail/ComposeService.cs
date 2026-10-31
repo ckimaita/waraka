@@ -7,19 +7,35 @@ using NodaTime;
 
 namespace App.Mail;
 
-public sealed class ComposeService(OutboxRepository outbox, AccountRepository accounts, IAppClock clock, DraftRepository? drafts = null) : IComposeService
+public sealed class ComposeService(OutboxRepository outbox, AccountRepository accounts, IAppClock clock, DraftRepository? drafts = null, App.Core.Security.ISmimeService? smime = null) : IComposeService
 {
     public Task<long> SaveToOutboxAsync(ComposeDraft draft, CancellationToken cancellationToken = default) => Task.Run(async () =>
     {
+        if (draft.UndoSeconds is < 1 or > 60) throw new ArgumentException("ComposeUndoDelayInvalid");
         var raw = await BuildMimeAsync(draft, true, cancellationToken);
-        return await outbox.EnqueueAsync(draft.AccountId, raw, clock.GetCurrentInstant().Plus(Duration.FromSeconds(5)).ToUnixTimeMilliseconds(), cancellationToken);
+        return await outbox.EnqueueAsync(draft.AccountId, raw, clock.GetCurrentInstant().Plus(Duration.FromSeconds(draft.UndoSeconds)).ToUnixTimeMilliseconds(), cancellationToken);
     }, cancellationToken);
+    public Task<bool> IsDraftLocalOnlyAsync(string id, CancellationToken token = default) => drafts?.IsLocalOnlyAsync(id, token) ?? Task.FromResult(false);
     public Task<string> SaveDraftAsync(string? id, ComposeDraft draft, CancellationToken cancellationToken = default) => Task.Run(async () =>
     {
         if (drafts is null) throw new InvalidOperationException();
         id ??= Guid.NewGuid().ToString("N");
         var raw = await BuildMimeAsync(draft, false, cancellationToken);
-        await drafts.SaveAsync(id, draft, raw, cancellationToken); return id;
+        if (draft.Smime?.Encrypt == true)
+        {
+            var stage = await drafts.StageProtectedAsync(id, draft, raw, cancellationToken);
+            if (stage.NeedsProtection && smime?.IsSupported == true && draft.Smime.CertificateThumbprint is { } fingerprint)
+            {
+                try
+                {
+                    var encrypted = await smime.ProtectDraftAsync(draft.AccountId!.Value, raw, fingerprint, cancellationToken);
+                    await drafts.CompleteProtectionAsync(id, draft.AccountId!.Value, stage.Revision, encrypted, cancellationToken);
+                }
+                catch (Exception error) when (error is not OperationCanceledException) { /* Keep the durable local-only revision; never queue plaintext. */ }
+            }
+        }
+        else await drafts.SaveAsync(id, draft, raw, cancellationToken);
+        return id;
     }, cancellationToken);
     public Task DiscardDraftAsync(string id, CancellationToken cancellationToken = default) => drafts?.DiscardAsync(id, cancellationToken) ?? throw new InvalidOperationException();
     public Task<IReadOnlyList<LocalComposeDraft>> ListDraftsAsync(long accountId, CancellationToken cancellationToken = default) => drafts?.ListAsync(accountId, cancellationToken) ?? throw new InvalidOperationException();
@@ -51,6 +67,14 @@ public sealed class ComposeService(OutboxRepository outbox, AccountRepository ac
         }
         catch (ParseException) { throw new ArgumentException("ComposeInvalidRecipient"); }
         if (sending && !message.To.Mailboxes.Any() && !message.Cc.Mailboxes.Any() && !message.Bcc.Mailboxes.Any()) throw new ArgumentException("ComposeRecipientRequired");
+        static string ValidateMessageId(string id)
+        {
+            if (id.Length > 998 || id.Any(char.IsControl) || MimeKit.Utils.MimeUtils.ParseMessageId(id) != id) throw new ArgumentException("ComposeInvalidHeader");
+            return id;
+        }
+        if (draft.InReplyTo is not null) message.InReplyTo = ValidateMessageId(draft.InReplyTo);
+        if (draft.References is { Count: > 100 }) throw new ArgumentException("ComposeInvalidHeader");
+        foreach (var reference in draft.References ?? []) message.References.Add(ValidateMessageId(reference));
         message.Subject = draft.Subject;
         var builder = new BodyBuilder { TextBody = draft.Body };
         long attachmentBytes = 0;
@@ -70,7 +94,10 @@ public sealed class ComposeService(OutboxRepository outbox, AccountRepository ac
         options.HiddenHeaders.Remove(HeaderId.Bcc);
         using var stream = new MemoryStream();
         await message.WriteToAsync(options, stream, cancellationToken);
-        return stream.ToArray();
+        var raw = stream.ToArray();
+        if (sending && draft.Smime is { } protection && (protection.Sign || protection.Encrypt))
+            return smime is not null ? await smime.ProtectAsync(accountId, raw, protection, cancellationToken) : throw new ArgumentException("SmimeUnavailable");
+        return raw;
     }
     public Task<bool> UndoAsync(long id, CancellationToken token = default) => outbox.UndoAsync(id, token);
 }

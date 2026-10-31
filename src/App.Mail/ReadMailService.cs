@@ -51,13 +51,13 @@ public sealed class ReadMailService(
             throw new ProviderException(ProviderErrorKind.Local, "Message is unavailable in the active account.");
         var cached = await bodies.GetBodyAsync(id, cancellationToken);
         if (cached is not null && (cached.TextBody is not null || cached.HtmlBody is not null))
-            return renderer.Render(new MessageContent(messageId, cached.TextBody, cached.HtmlBody, [], ReplyContext(cached.RawHeaders)), allowRemoteContent);
+            return renderer.Render(new MessageContent(messageId, cached.TextBody, cached.HtmlBody, attachments is null ? [] : await attachments.GetForMessageAsync(identity.AccountId, id, cancellationToken), ReplyContext(cached.RawHeaders), cached.Smime), allowRemoteContent);
         if (identity.ServerId is null) throw new ProviderException(ProviderErrorKind.Local, "Message content is not cached.");
         var provider = await providers.CreateForAccountAsync(identity.AccountId, cancellationToken);
         await using var lifetime = provider as IAsyncDisposable;
         var content = await provider.FetchContentAsync(identity.ServerId, cancellationToken);
         var rendered = renderer.Render(content with { Id = messageId }, allowRemoteContent);
-        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, System.Text.Json.JsonSerializer.Serialize(content.ReplyContext), cancellationToken);
+        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, System.Text.Json.JsonSerializer.Serialize(content.ReplyContext), cancellationToken, content.Smime);
         if (attachments is not null) await attachments.IndexAsync(id, content.Attachments, cancellationToken);
         return rendered;
     }, cancellationToken);
@@ -92,7 +92,7 @@ public sealed class ReadMailService(
                     ? list.Mailboxes.Select(a => a.Address).Take(1000).ToArray() : [];
                 var replyTo = Addresses(headers[MimeKit.HeaderId.ReplyTo]); var to = Addresses(headers[MimeKit.HeaderId.To]); var cc = Addresses(headers[MimeKit.HeaderId.Cc]);
                 var id = headers[MimeKit.HeaderId.MessageId] is { } raw ? MimeKit.Utils.MimeUtils.ParseMessageId(raw) : null;
-                return replyTo.Length + to.Length + cc.Length == 0 && id is null ? null : new(replyTo, to, cc, id);
+                return replyTo.Length + to.Length + cc.Length == 0 && id is null ? null : new(replyTo, to, cc, id, MimeKit.Utils.MimeUtils.EnumerateReferences(headers[MimeKit.HeaderId.References] ?? "").TakeLast(100).ToArray());
             }
             catch (FormatException) { return null; }
         }

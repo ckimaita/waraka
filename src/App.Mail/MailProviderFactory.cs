@@ -11,6 +11,7 @@ public sealed class MailProviderFactory(
     ISecretStore secretStore,
     IActiveAccountScope? activeAccountScope = null, IGoogleMailAuthorization? authorization = null) : IMailProviderFactory
 {
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, SemaphoreSlim> connectionSlots = new();
     public async Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default)
     {
         var account = await accountRepository.GetByIdAsync(accountId, cancellationToken).ConfigureAwait(false)
@@ -29,16 +30,22 @@ public sealed class MailProviderFactory(
         var options = new ImapConnectionOptions(config.Host, config.Port, config.UseSsl, config.UserName, config.AuthenticationType, config.SmtpHost, config.SmtpPort, config.SmtpUseSsl, config.SmtpUserName);
         var secretRef = account.SecretReference;
 
-        return new MailKitImapProvider(options, async ct =>
+        var slots = connectionSlots.GetOrAdd(accountId, _ => new SemaphoreSlim(4, 4));
+        await slots.WaitAsync(cancellationToken);
+        try
         {
-            if (config.AuthenticationType == "oauth2" && authorization is not null)
+            return new LeasedMailProvider(new MailKitImapProvider(options, async ct =>
             {
-                if (!config.Host.Equals("imap.gmail.com", StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost, "smtp.gmail.com", StringComparison.OrdinalIgnoreCase)) throw new ProviderException(ProviderErrorKind.Authentication, "AccountOAuthUnsupported");
-                return await authorization.GetAccessTokenAsync(secretRef, ct);
-            }
-            var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
-            return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
-        });
+                if (config.AuthenticationType == "oauth2" && authorization is not null)
+                {
+                    if (!config.Host.Equals("imap.gmail.com", StringComparison.OrdinalIgnoreCase) || !string.Equals(config.SmtpHost, "smtp.gmail.com", StringComparison.OrdinalIgnoreCase)) throw new ProviderException(ProviderErrorKind.Authentication, "AccountOAuthUnsupported");
+                    return await authorization.GetAccessTokenAsync(secretRef, ct);
+                }
+                var secret = await secretStore.GetAsync(secretRef, ct).ConfigureAwait(false);
+                return secret ?? throw new ProviderException(ProviderErrorKind.Authentication, "Secret for account was not found.");
+            }), () => slots.Release());
+        }
+        catch { slots.Release(); throw; }
     }
 
     public async Task<IMailProvider> GetDefaultProviderAsync(CancellationToken cancellationToken = default)

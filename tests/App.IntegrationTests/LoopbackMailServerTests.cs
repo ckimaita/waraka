@@ -4,6 +4,13 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using App.Core.Accounts;
+using App.Data;
+using App.Data.Repositories;
+using App.Data.Sqlite;
+using App.Sync;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using App.Core.Providers;
 using App.Mail.Imap;
 using MimeKit;
@@ -23,6 +30,69 @@ public sealed class LoopbackMailServerTests
         Assert.Contains(folders, f => f.Id == "INBOX.Sent" && f.Role == "sent");
     }
 
+    [Fact]
+    public async Task IdleWakeupQueuesNormalAccountSyncAndStopsItsConnection()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "waraka-idle-" + Guid.NewGuid().ToString("N"));
+        var registrations = new ServiceCollection();
+        registrations.AddMailtreeData(Path.Combine(directory, "mail.db"));
+        await using var services = registrations.BuildServiceProvider();
+        try
+        {
+            var database = services.GetRequiredService<SqliteDatabase>(); await database.InitializeAsync();
+            var accounts = services.GetRequiredService<AccountRepository>();
+            var config = AccountConfigSerializer.SerializeImapConfig(new("fixture.example.test", UserName: "fixture@example.test"));
+            var account = await accounts.AddAsync("Fixture", "imap", "fixture@example.test", config, "fixture-reference", "{}");
+            await using var server = new Server(true, "idle");
+            var queue = new PushQueue(); var factory = new PushFactory(server);
+            using var scheduler = new ImapPushScheduler(accounts, factory, queue);
+            try
+            {
+                await scheduler.StartAsync(CancellationToken.None);
+                var job = await queue.Received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.Equal(account, job.AccountId); Assert.Equal(SyncJobKind.Account, job.Kind); Assert.Equal(1, factory.Created);
+            }
+            finally { await scheduler.StopAsync(CancellationToken.None); }
+            Assert.Contains("DONE", server.Commands);
+            Assert.Contains(server.Commands, command => command.EndsWith(" LOGOUT", StringComparison.Ordinal));
+        }
+        finally { await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
+    }
+    private sealed class PushFactory(Server server) : IMailProviderFactory
+    {
+        public int Created;
+        public Task<IMailProvider> CreateForAccountAsync(long accountId, CancellationToken cancellationToken = default) { Interlocked.Increment(ref Created); return Task.FromResult<IMailProvider>(server.Provider()); }
+        public Task<IMailProvider> GetDefaultProviderAsync(CancellationToken cancellationToken = default) => CreateForAccountAsync(0, cancellationToken);
+    }
+    private sealed class PushQueue : IJobQueue
+    {
+        public TaskCompletionSource<SyncJob> Received { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task EnqueueAsync(SyncJob job, CancellationToken cancellationToken = default) { Received.TrySetResult(job); return Task.CompletedTask; }
+    }
+    [Fact]
+    public async Task InboxIdleReceivesChangesAndEndsBeforeFurtherCommands()
+    {
+        await using var server = new Server(true, "idle"); await using var provider = server.Provider();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Assert.True(await provider.WaitForInboxChangeAsync(timeout.Token));
+        Assert.Contains("DONE", server.Commands);
+        Assert.Empty(await provider.FetchHeadersAsync("INBOX", 50, cancellationToken: timeout.Token));
+    }
+    [Fact]
+    public async Task InboxIdleCancellationSendsDoneAndUnsupportedServersKeepPolling()
+    {
+        await using (var server = new Server(true, "idle-wait"))
+        await using (var provider = server.Provider())
+        {
+            using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.WaitForInboxChangeAsync(stop.Token));
+            Assert.Contains("DONE", server.Commands);
+        }
+        await using var unsupported = new Server(true); await using var fallback = unsupported.Provider();
+        Assert.False(await fallback.WaitForInboxChangeAsync());
+        Assert.DoesNotContain(unsupported.Commands, command => command.EndsWith(" IDLE", StringComparison.Ordinal));
+        Assert.Empty(await fallback.FetchHeadersAsync("INBOX", 50));
+    }
     [Fact]
     public async Task DraftAppendRetryReusesRevisionAndDoesNotExpungeUnrelatedMail()
     {
@@ -141,7 +211,7 @@ public sealed class LoopbackMailServerTests
         }
         private async Task ImapAsync(StreamReader reader, StreamWriter writer)
         {
-            const string caps = "IMAP4rev1 NAMESPACE UIDPLUS SPECIAL-USE AUTH=PLAIN";
+            var caps = "IMAP4rev1 NAMESPACE UIDPLUS SPECIAL-USE AUTH=PLAIN" + (mode.StartsWith("idle", StringComparison.Ordinal) ? " IDLE" : "");
             var draftAppended = false;
             await writer.WriteLineAsync("* OK [CAPABILITY " + caps + "] Controlled IMAP");
             while (await reader.ReadLineAsync(lifetime.Token) is { } line)
@@ -152,6 +222,13 @@ public sealed class LoopbackMailServerTests
                 {
                     if (command.StartsWith("AUTHENTICATE") && command.Split(' ').Length < 3) { await writer.WriteLineAsync("+ "); _ = await reader.ReadLineAsync(lifetime.Token); }
                     await writer.WriteLineAsync(tag + (mode == "reject" ? " NO [AUTHENTICATIONFAILED] Controlled failure" : " OK [CAPABILITY " + caps + "] Authenticated")); continue;
+                }
+                else if (command == "IDLE")
+                {
+                    await writer.WriteLineAsync("+ Idling");
+                    if (mode == "idle") await writer.WriteLineAsync("* 1 EXISTS");
+                    Assert.Equal("DONE", await reader.ReadLineAsync(lifetime.Token)); Commands.Add("DONE");
+                    await writer.WriteLineAsync(tag + " OK Idle completed"); continue;
                 }
                 else if (command.StartsWith("NAMESPACE")) await writer.WriteLineAsync(mode == "inbox-namespace" ? "* NAMESPACE ((\"INBOX.\" \".\")) NIL NIL" : "* NAMESPACE ((\"\" \"/\")) NIL NIL");
                 else if (command.StartsWith("LIST")) await writer.WriteLineAsync(mode == "inbox-namespace" ? "* LIST (\\HasNoChildren \\Sent) \".\" \"INBOX.Sent\"" : "* LIST (\\HasNoChildren) \"/\" \"INBOX\"\r\n* LIST (\\HasNoChildren) \"/\" \"Projects/Nested\"" + (mode == "drafts" ? "\r\n* LIST (\\HasNoChildren \\Drafts) \"/\" \"Drafts\"" : ""));

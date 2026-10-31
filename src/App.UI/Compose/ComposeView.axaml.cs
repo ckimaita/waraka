@@ -20,7 +20,20 @@ public partial class ComposeView : UserControl
         Commands.Register(new("help.show", "CommandHelp", "main"));
         Commands.Bind("commands.show", () => { if (TopLevel.GetTopLevel(this) is Window owner) CommandPalette.Show(owner, Commands, Keymap); return Task.CompletedTask; });
         Commands.Bind("help.show", () => Commands.ExecuteAsync("commands.show"));
-        AttachedToVisualTree += async (_, _) => { if (DataContext is ComposeViewModel vm) await vm.LoadSignatureAsync(); };
+        AttachedToVisualTree += async (_, _) => { if (DataContext is ComposeViewModel vm) { await vm.LoadSignatureAsync(); await vm.LoadCertificatesAsync(); } };
+        foreach (var item in new[] { ("sign", "SmimeSign"), ("encrypt", "SmimeEncrypt"), ("refresh", "SmimeRefresh"), ("import", "SmimeImport") }) Commands.Register(new("compose.smime." + item.Item1, item.Item2, "compose"));
+        Commands.Bind("compose.smime.sign", () => DataContext is ComposeViewModel vm ? vm.ToggleSigningAsync() : Task.CompletedTask);
+        Commands.Bind("compose.smime.encrypt", () => DataContext is ComposeViewModel vm ? vm.ToggleEncryptionAsync() : Task.CompletedTask);
+        Commands.Bind("compose.smime.refresh", () => DataContext is ComposeViewModel vm ? vm.LoadCertificatesAsync() : Task.CompletedTask);
+        Commands.Bind("compose.smime.import", async () =>
+        {
+            if (DataContext is not ComposeViewModel vm || !vm.IsEditingEnabled || !vm.SmimeSupported || TopLevel.GetTopLevel(this) is not { } top) return;
+            var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions { Title = Localization.ResourceLocalizationService.Shared.GetString("SmimeImport"), AllowMultiple = false });
+            var passwordBox = this.FindControl<TextBox>("CertificatePassword");
+            var password = (passwordBox?.Text ?? "").ToCharArray(); if (passwordBox is not null) passwordBox.Text = "";
+            try { foreach (var file in files) { using (file) await using (var input = await file.OpenReadAsync()) await vm.ImportCertificateAsync(input, password); } }
+            finally { Array.Clear(password); }
+        });
         Commands.Register(new("compose.signature.save", "ComposeSaveSignature", "compose"));
         Commands.Register(new("compose.signature.insert", "ComposeInsertSignature", "compose"));
         Commands.Bind("compose.signature.save", () => DataContext is ComposeViewModel vm ? vm.SaveSignatureAsync() : Task.CompletedTask);
@@ -73,6 +86,7 @@ public partial class ComposeView : UserControl
         confirm.Click += (_, _) => dialog.Close(true); cancel.Click += (_, _) => dialog.Close(false);
         return await dialog.ShowDialog<bool>(owner);
     }
+    private async void OnSmimeClicked(object? sender, RoutedEventArgs e) { if (sender is CheckBox { Tag: string id }) await Commands.ExecuteAsync(id); }
     private async void OnRecipientClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.recipient.apply");
     private async void OnSignatureClicked(object? sender, RoutedEventArgs e) { if ((sender as Button)?.Tag is string id) await Commands.ExecuteAsync(id); }
     private async void OnAttachClicked(object? sender, RoutedEventArgs e) => await Commands.ExecuteAsync("compose.attach");
