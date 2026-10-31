@@ -1,6 +1,6 @@
 # Waraka implementation overview
 
-Last reconciled: 2026-10-30. **The single source of truth for requirements, backlog, current per-requirement status and ordered next deliveries is [01-product-spec.md](01-product-spec.md#7-current-implementation-and-acceptance-register).** This file is a derived overview. Update the canonical register first; do not append competing task lists here.
+Last reconciled: 2026-10-31. **The single source of truth for requirements, backlog, current per-requirement status and ordered next deliveries is [01-product-spec.md](01-product-spec.md#7-current-implementation-and-acceptance-register).** This file is a derived overview. Update the canonical register first; do not append competing task lists here.
 
 ## What exists
 
@@ -20,7 +20,7 @@ Last reconciled: 2026-10-30. **The single source of truth for requirements, back
 
 | Area | Remaining work (canonical IDs) |
 |---|---|
-| UI completeness | Unread folder badges, From/account presentation, received dates/friendly attachment metadata, sender-group details/count semantics, full states/keymap/accessibility/scaling review (MAIL-1/6, ATT-1/2/5, UX-4, KEY/I18N) |
+| UI completeness | Named metadata gaps are implemented with local tests: unread badges/refresh, original-account From, readable dates/sizes/types and sender identity/initials/page/full counts. Full target keymap, formal accessibility/scaling and human translation review remain open (UX-4, KEY/I18N) |
 | Account/mail reliability | Removal confirmation flow, other OAuth providers/Google registration, QRESYNC, real Drafts/provider interoperability, certificate lifecycle/current-trust revalidation (ACC-1/4/5, MAIL-6/7/9) |
 | Attachment safety | Centralized category/origin/trust handoff, local scan states/backend, constrained decoder worker and expanded hostile corpus (SEC-1/2/3/5) |
 | Query performance | Exact-runtime/skewed multi-account query plans, measured composite indexes, collation/count/substring/paging improvements (PERF-1) |
@@ -28,13 +28,13 @@ Last reconciled: 2026-10-30. **The single source of truth for requirements, back
 | DAV/Contacts/Graph | Production discovery/sync/persistence, Contacts UI and vCard, linked mail/files, Graph/MSAL implementation (ACC-2, CON, CAL-4, ACC-1) |
 | Release acceptance | Fresh revision-specific CI, native HTML/lifecycle/newsletters, language review, cold-start/scrolling/whole-process-memory/cached-byte and accessibility evidence (REL-1, SEC-6, UX-4, NFR, QUAL-1) |
 
-The account removal service and unread-count query already exist; their missing UI is explicitly recorded rather than counted as complete. Attachment Open currently confirms and launches through the OS; it has no integrated scan verdict/origin handoff. Calendar/Contacts navigation stays disabled. `App.Dav` and `App.Graph` are project shells; their existence and a successful DAV spike do not establish production functionality.
+Account removal service exists but its confirmation UI remains pending. Unread-count badges and selection-safe refresh are now implemented. Attachment Open currently confirms and launches through the OS; it has no integrated scan verdict/origin handoff. Calendar/Contacts navigation stays disabled. `App.Dav` and `App.Graph` are project shells; their existence and a successful DAV spike do not establish production functionality.
 
 The owner also requested tasks, to-dos, Keep-style personal notes, per-entry colors/type inference and travel buffers/time-to-leave notices. These are queued as CAL-5–9 in the canonical register, with delivery phase, task/note models and any routing/location integration explicitly OPEN. The product spec contains the travel brainstorming; no external service or location collection has been enabled.
 
 ## Evidence
 
-Latest local quality run: **186 passed, one Windows-skipped Linux-specific test** (Core 11, Data 9, Sync 4, Integration 111 passed/1 skipped, UI 51); audited restore, Release build, whitespace and redacted history/worktree Gitleaks pass. Non-gating analyzer warnings remain. This is local evidence for the redesign, not fresh remote CI or complete v1 acceptance.
+Latest local quality run: **215 passed, one Windows-skipped Linux-specific test** (Core 11, Data 9, Sync 4, Integration 115 passed/1 skipped, UI 76); audited restore, Release build, whitespace and redacted history/worktree Gitleaks pass. Non-gating analyzer warnings remain. This is local evidence for the redesign, not fresh remote CI or complete v1 acceptance.
 
 Older commits d2b255a/20e082a passed active Windows/macOS/Linux, secret scanning and Nextcloud CI. Their results do not certify the current revision. Linux Radicale investigation remains owner-deferred/manual. Windows 11 x64 ships first; macOS/Linux native acceptance gates their later releases. The owner keeps the real-newsletter corpus pending and controlled Google/mailbox tests in use.
 
@@ -42,3 +42,14 @@ Historical detail: [mail/native/performance execution](remaining-work-execution-
 
 
 Required design experiments and remaining original spike acceptance are in [product spec section 9](01-product-spec.md#9-spikes-needed-and-remaining-validation-gates), with requirement links, exit evidence and delivery dependencies.
+
+
+Delivery 1 local completion and current limits: [2026-10-31 execution record](ui-completeness-execution-2026-10-31.md). Next implementation slice is S8 / attachment handoff; no scanner or new handoff protection was added by this UI work.
+
+Reader follow-up: visible Archive/Delete/Star-Unstar alongside replies, list star indicators, received/message dates, a sender card and copy commands are locally implemented. Migration 4 stores server receipt time separately; historical cached rows remain explicitly unknown until header refresh. MAIL-10 is now implemented under the owner’s simplified plain-text/no-draft/no-S/MIME scope.
+
+The mail usability follow-up adds attachment/unread markers, separators and right-aligned dates, all eight sort directions, visible-reader read-state updates, sender copy icons, To/Cc recipients, message-scoped attachment presentation, selectable plain/native content, opaque link targets and recovery from temporary fallback, plus the existing manual sync command exposed as a button. Current scope/acceptance is canonical MAIL-1/2/4/5/10; query-scale, native/provider and later-OS acceptance remain open.
+
+Quick-reply correction: an open editor follows the selected message, including recipient, subject, references and quote; unsent text and send/undo state are kept per message in memory. The reply quotes the original subject/body with a visible preview. Selection and body readiness are rechecked before send, and completion of an earlier send cannot mutate the next editor. Encrypted quoting remains in full Reply. See the updated MAIL-10 and execution record.
+
+Appearance follow-up: Quick reply is now an open/close toggle that retains in-memory text; HTML reader background/text/links follow light/dark semantic tokens and update when the theme changes, using the retained browser and existing content/link safeguards.

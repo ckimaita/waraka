@@ -13,16 +13,15 @@
       </Button>
      </DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
-    <Button Grid.Column="2" Classes="nav" Content="{loc:Loc Appearance}"  AutomationProperties.Name="{loc:Loc ThemeCycle}" ToolTip.Tip="{loc:Loc ThemeCycle}">
-      <Button.Flyout><MenuFlyout>
-        <MenuItem Header="{loc:Loc ThemeSystem}" Tag="theme.system" Click="OnShellCommand" />
-        <MenuItem Header="{loc:Loc ThemeLight}" Tag="theme.light" Click="OnShellCommand" />
-        <MenuItem Header="{loc:Loc ThemeDark}" Tag="theme.dark" Click="OnShellCommand" />
-      </MenuFlyout></Button.Flyout>
-    </Button>
+    <ToggleSwitch x:Name="AppearanceSwitch" Grid.Column="2" OnContent="{loc:Loc ThemeDark}" OffContent="{loc:Loc ThemeLight}" Click="OnAppearanceClick" AutomationProperties.Name="{loc:Loc Appearance}" ToolTip.Tip="{loc:Loc ThemeCycle}" />
    </Grid>
   </Border>
-  <ContentControl Grid.Row="1" Content="{Binding ActiveView}" AutomationProperties.Name="{loc:Loc MainContent}" />
+  <Grid Grid.Row="1" AutomationProperties.Name="{loc:Loc MainContent}">
+   <!-- Keep the native reader attached while destinations change: tearing down an
+        initializing WebView2 controller can abort its asynchronous creation. -->
+   <ContentControl Content="{Binding MailView}" IsVisible="{Binding IsMailActive}" />
+   <ContentControl Content="{Binding SecondaryView}" IsVisible="{Binding !IsMailActive}" />
+  </Grid>
   <Border Grid.Row="2" Background="{DynamicResource BgRailBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,6">
    <TextBlock Text="{Binding StatusText}" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" />
   </Border>

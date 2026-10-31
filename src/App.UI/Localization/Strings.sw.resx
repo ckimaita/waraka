@@ -218,8 +218,8 @@
   <data name="MailFilters" xml:space="preserve"><value>Mpangilio na vichujio</value></data>
   <data name="MailSort" xml:space="preserve"><value>Panga ujumbe</value></data>
   <data name="MailSortDate" xml:space="preserve"><value>Mpya kwanza</value></data>
-  <data name="MailSortSender" xml:space="preserve"><value>Mtumaji</value></data>
-  <data name="MailSortSubject" xml:space="preserve"><value>Mada</value></data>
+  <data name="MailSortSender" xml:space="preserve"><value>Mtumaji A–Z</value></data>
+  <data name="MailSortSubject" xml:space="preserve"><value>Mada A–Z</value></data>
   <data name="MailSortSize" xml:space="preserve"><value>Kubwa kwanza</value></data>
   <data name="MailUnreadFirst" xml:space="preserve"><value>Isiyosomwa kwanza</value></data>
   <data name="MailHasAttachment" xml:space="preserve"><value>Una viambatisho</value></data>
@@ -274,4 +274,57 @@
   <data name="ThemeDark" xml:space="preserve"><value>Giza</value></data>
   <data name="ThemeCycle" xml:space="preserve"><value>Badilisha mwonekano</value></data>
   <data name="MailMoreActions" xml:space="preserve"><value>Vitendo zaidi</value></data>
+  <data name="FolderUnreadCount" xml:space="preserve"><value>{0:N0} {0:plural:ujumbe ambao haujasomwa|jumbe ambazo hazijasomwa}</value></data>
+  <data name="AttachmentSizeUnknown" xml:space="preserve"><value>Ukubwa haupatikani</value></data>
+  <data name="AttachmentBytes" xml:space="preserve"><value>{0:N0} B</value></data>
+  <data name="AttachmentKiB" xml:space="preserve"><value>{0:N1} KiB</value></data>
+  <data name="AttachmentMiB" xml:space="preserve"><value>{0:N1} MiB</value></data>
+  <data name="AttachmentGiB" xml:space="preserve"><value>{0:N1} GiB</value></data>
+  <data name="AttachmentTiB" xml:space="preserve"><value>{0:N1} TiB</value></data>
+  <data name="AttachmentDateUnknown" xml:space="preserve"><value>Tarehe ya kupokea haipatikani</value></data>
+  <data name="AttachmentReceivedAt" xml:space="preserve"><value>Imepokelewa: {0} ({1})</value></data>
+  <data name="AttachmentUnknownSender" xml:space="preserve"><value>Mtumaji hajulikani</value></data>
+  <data name="AttachmentUnknownInitials" xml:space="preserve"><value>?</value></data>
+  <data name="AttachmentGroupCounts" xml:space="preserve"><value>Ukurasa huu: {0:N0} · Faili zinazolingana na vichujio: {1:N0}</value></data>
+  <data name="AttachmentGroupPageCount" xml:space="preserve"><value>Faili kwenye ukurasa huu: {0:N0}</value></data>
+  <data name="ComposeFrom" xml:space="preserve"><value>Kutoka</value></data>
+  <data name="ComposeFromIdentity" xml:space="preserve"><value>{0} &lt;{1}&gt;</value></data>
+  <data name="ComposeAccountUnavailable" xml:space="preserve"><value>Akaunti ya kutuma haipatikani</value></data>
+  <data name="ComposeFromExplanation" xml:space="preserve"><value>Chagua akaunti katika Mipangilio kabla ya kuanza ujumbe mpya. Rasimu zilizofunguliwa tena huhifadhi akaunti yao ya awali.</value></data>
+  <data name="AttachmentSentAt" xml:space="preserve"><value>Imetumwa: {0} ({1})</value></data>
+  <data name="AttachmentPageRange" xml:space="preserve"><value>Faili {0:N0}–{1:N0} kati ya {2:N0}</value></data>
+  <data name="AttachmentPageEmpty" xml:space="preserve"><value>Hakuna faili kwenye ukurasa huu. Onyesha upya au rudi kwenye ukurasa uliotangulia.</value></data>
+  <data name="FolderAccessibleName" xml:space="preserve"><value>{0}, {1:N0} {1:plural:ujumbe ambao haujasomwa|jumbe ambazo hazijasomwa}</value></data>
+  <data name="MessageAccessibleName" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="MailNoSubject" xml:space="preserve"><value>Hakuna kichwa</value></data>
+  <data name="AttachmentResizeFilters" xml:space="preserve"><value>Badilisha upana wa vichujio vya viambatisho</value></data>
+  <data name="MailStar" xml:space="preserve"><value>Weka nyota</value></data>
+  <data name="MailUnstar" xml:space="preserve"><value>Ondoa nyota</value></data>
+  <data name="MailToggleStar" xml:space="preserve"><value>Weka au ondoa nyota</value></data>
+  <data name="MailStarred" xml:space="preserve"><value>Ujumbe wenye nyota</value></data>
+  <data name="MailSenderDetails" xml:space="preserve"><value>Maelezo ya mtumaji</value></data>
+  <data name="MailCopySenderName" xml:space="preserve"><value>Nakili jina</value></data>
+  <data name="MailCopySenderAddress" xml:space="preserve"><value>Nakili anwani ya barua pepe</value></data>
+  <data name="MailMessageDate" xml:space="preserve"><value>Tarehe ya ujumbe {0} ({1})</value></data>
+  <data name="MailReceivedUnknown" xml:space="preserve"><value>Tarehe ya kupokea haipatikani</value></data>
+  <data name="MailSortOldest" xml:space="preserve"><value>Za zamani kwanza</value></data>
+  <data name="MailSortSenderDescending" xml:space="preserve"><value>Mtumaji Z–A</value></data>
+  <data name="MailSortSubjectDescending" xml:space="preserve"><value>Mada Z–A</value></data>
+  <data name="MailSortSmallest" xml:space="preserve"><value>Ndogo kwanza</value></data>
+  <data name="MailSyncNow" xml:space="preserve"><value>Sawazisha sasa</value></data>
+  <data name="MailUnread" xml:space="preserve"><value>Ujumbe haujasomwa</value></data>
+  <data name="MailRecipientsTo" xml:space="preserve"><value>Kwa</value></data>
+  <data name="MailRecipientsCc" xml:space="preserve"><value>Nakala</value></data>
+  <data name="MailViewAttachments" xml:space="preserve"><value>Viambatisho vya ujumbe</value></data>
+  <data name="MailAllAttachments" xml:space="preserve"><value>Onyesha viambatisho vyote</value></data>
+  <data name="QuickReply" xml:space="preserve"><value>Jibu la haraka</value></data>
+  <data name="QuickReplyPlain" xml:space="preserve"><value>Jibu la maandishi pekee pamoja na ujumbe wa awali ulionukuliwa. Halihifadhiwi kiotomatiki wala kusimbwa. Maandishi yasiyotumwa hubaki kwenye kumbukumbu pekee.</value></data>
+  <data name="QuickReplyDiscard" xml:space="preserve"><value>Tupa</value></data>
+  <data name="QuickReplyUndo" xml:space="preserve"><value>Tengua kutuma</value></data>
+  <data name="QuickReplyAccountChanged" xml:space="preserve"><value>Rudi kwenye akaunti ya awali kabla ya kutuma jibu hili.</value></data>
+  <data name="QuickReplyUndone" xml:space="preserve"><value>Utumaji umeghairiwa; jibu limerejeshwa.</value></data>
+  <data name="QuickReplyUndoExpired" xml:space="preserve"><value>Muda wa kutengua kutuma umekwisha.</value></data>
+  <data name="QuickReplyQuoteSubject" xml:space="preserve"><value>Mada: {0}</value></data>
+  <data name="QuickReplyProtectedQuote" xml:space="preserve"><value>Tumia dirisha kamili la Jibu kunukuu ujumbe uliosimbwa kwa ulinzi.</value></data>
+  <data name="QuickReplyLoading" xml:space="preserve"><value>Inasubiri ujumbe uliochaguliwa upakie.</value></data>
 </root>

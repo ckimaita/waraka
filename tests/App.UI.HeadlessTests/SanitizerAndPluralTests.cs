@@ -8,12 +8,41 @@ namespace App.UI.HeadlessTests;
 public sealed class SanitizerAndPluralTests
 {
     [Fact]
+    public void PlainTextUrlsAreBoundedAndOnlyUseAllowedExternalSchemes()
+    {
+        var links = App.UI.Presentation.PlainTextLinks.Find("Text https://example.test/path, mailto:person@example.test javascript:alert(1) file:///private https://example.test/path");
+        Assert.Equal(2, links.Count); Assert.Equal("https://example.test/path", links[0].AbsoluteUri);
+        Assert.Equal("mailto:person@example.test", links[1].AbsoluteUri);
+        Assert.True(App.UI.Presentation.PlainTextLinks.Find(string.Join(" ", Enumerable.Range(0, 100).Select(i => "https://example.test/" + i))).Count <= 64);
+    }
+
+    [Fact]
     public void HostPolicyUsesPlainFallbackForOversizedDocumentsAndStripsActiveSubresources()
     {
         App.Core.Mail.IHtmlDocumentPolicy policy = new SafeMessageRenderer();
         Assert.Null(policy.Sanitize(new string('x', 2_097_153), false));
         var document = policy.Sanitize("<iframe src='https://tracker.example.test/frame'></iframe><p>readable</p>", false);
         Assert.Contains("readable", document); Assert.DoesNotContain("iframe", document); Assert.DoesNotContain("tracker.example.test", document);
+    }
+    [Fact]
+    public void HostPolicyReturnsOnlyBodyMarkupAndCannotOverrideHostContrast()
+    {
+        var body = new SafeMessageRenderer().Sanitize("<html><head><meta name='color-scheme' content='dark'><style>body{color:black}</style></head><body bgcolor='black' text='black'><p style='color:black'>Readable</p></body></html>", false);
+        Assert.Contains("Readable", body);
+        Assert.DoesNotContain("<body", body); Assert.DoesNotContain("<meta", body);
+        Assert.DoesNotContain("style", body); Assert.DoesNotContain("bgcolor", body);
+    }
+    [Fact]
+    public void HostLinksUseLocalOpaqueTargetsAndRetainRealUrlsOnlyInTheHostMap()
+    {
+        var renderer = new SafeMessageRenderer();
+        var document = renderer.Prepare("<a href='https://example.test/path?value=one&amp;other=two'>Visible label</a><a href='javascript:alert(1)'>Unsafe</a>", false)!;
+        var link = Assert.Single(document.Links);
+        Assert.StartsWith("about:blank?waraka-link=", link.Key);
+        Assert.Equal("https://example.test/path?value=one&other=two", link.Value.AbsoluteUri);
+        Assert.DoesNotContain("href=\"https:", document.Html);
+        Assert.DoesNotContain("javascript:", document.Html);
+        Assert.DoesNotContain(link.Key, renderer.Prepare("<a href='https://example.test'>Next</a>", false)!.Html);
     }
     [Theory]
     [InlineData("<img src=https://tracker.example.test/pixel onerror=alert(1)>")]

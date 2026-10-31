@@ -7,23 +7,31 @@ using System.ComponentModel;
 
 namespace App.UI.Shell;
 
-public sealed class ShellViewModel : INotifyPropertyChanged
+public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
 {
     public ShellNavigationModel Navigation { get; } = new();
+    public QuickReplyViewModel QuickReply { get; }
     public ReadMailViewModel ReadMail { get; }
     public Control ActiveView { get; private set; }
+    public Control MailView => mailView;
+    public bool IsMailActive => ReferenceEquals(ActiveView, mailView);
+    public Control? SecondaryView => IsMailActive ? null : ActiveView;
     private readonly ILocalizationService localization;
+    private readonly Accounts.AccountSetupViewModel? setup;
     private string? syncStatus;
-    public void UpdateSyncStatus(string stage) { syncStatus = stage == "error" ? "StatusError" : stage == "started" ? "StatusLoading" : null; PropertyChanged?.Invoke(this, new(nameof(StatusText))); }
+    public void UpdateSyncStatus(string stage) { ReadMail.IsSyncing = stage is "queued" or "started" or "folders"; syncStatus = stage == "error" ? "StatusError" : ReadMail.IsSyncing ? "StatusLoading" : null; PropertyChanged?.Invoke(this, new(nameof(StatusText))); }
 
-    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null)
+    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null, IComposeService? quickComposer = null, App.Core.Accounts.IActiveAccountScope? activeAccount = null)
     {
+        QuickReply = new(quickComposer, activeAccount, () => (readMailViewModel.SelectedMessage, readMailViewModel.HasLoadedBody ? readMailViewModel.SelectedMessageBody : null));
         this.localization = localization;
+        this.setup = setup;
         ReadMail = readMailViewModel;
         this.storageView = new(createStorage);
-        if (setup is not null) setup.AccountChanged += () => readMailViewModel.ReloadAccountAsync();
-        localization.CultureChanged += (_, _) => { PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection))); foreach (var item in Navigation.Destinations) item.RefreshLabel(); ReadMail.RefreshCulture(); };
+        if (setup is not null) setup.AccountChanged += OnAccountChanged;
+        localization.CultureChanged += OnCultureChanged;
         ReadMail.PropertyChanged += OnReadMailPropertyChanged;
+        mailView.QuickReply = QuickReply;
         mailView.DataContext = readMailViewModel;
         ActiveView = mailView;
         this.mailView = mailView;
@@ -32,14 +40,14 @@ public sealed class ShellViewModel : INotifyPropertyChanged
             var view = createAttachments();
             if (view.DataContext is Attachments.AttachmentsViewModel files) files.GoToMessage += async item =>
             {
-                Navigate(ShellDestination.Mail);
                 await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId);
+                Navigate(ShellDestination.Mail);
             };
             return view;
         });
         this.createCompose = createCompose;
         Commands = commands;
-        commands.ExecutionFailed += _ => UpdateSyncStatus("error");
+        commands.ExecutionFailed += OnExecutionFailed;
         DeferCommands(this.attachmentsView, "attachments", ShellDestination.Attachments);
         DeferCommands(this.storageView, "settings", ShellDestination.Settings);
         DeferCommands(this.storageView, "account", ShellDestination.Settings);
@@ -68,6 +76,20 @@ public sealed class ShellViewModel : INotifyPropertyChanged
         commands.Bind("mail.layout.mailboxes", () => { Navigate(ShellDestination.Mail); mailView.FocusMailboxDivider(); return Task.CompletedTask; });
         commands.Bind("mail.layout.headers", () => { Navigate(ShellDestination.Mail); mailView.FocusHeaderDivider(); return Task.CompletedTask; });
         commands.Bind("mail.layout.reset", () => { mailView.ResetPaneWidths(); return Task.CompletedTask; });
+        commands.Bind("mail.link.open", () => mailView.OpenPendingLinkAsync());
+        commands.Bind("mail.sender.copyname", () => mailView.CopySenderAsync(true));
+        commands.Bind("mail.sender.copyaddress", () => mailView.CopySenderAsync(false));
+        commands.Bind("mail.quickreply", () => { QuickReply.Toggle(ReadMail.SelectedMessage, ReadMail.HasLoadedBody ? ReadMail.SelectedMessageBody : null); if (QuickReply.IsOpen) mailView.FocusQuickReply(); return Task.CompletedTask; });
+        commands.Bind("mail.quickreply.send", QuickReply.SendAsync);
+        commands.Bind("mail.quickreply.discard", () => { QuickReply.Discard(); return Task.CompletedTask; });
+        commands.Bind("mail.quickreply.undo", QuickReply.UndoAsync);
+        commands.Bind("mail.attachments", async () =>
+        {
+            if (ReadMail.SelectedMessage is not { } message) return;
+            if (attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel files) await files.ShowMessageAsync(message.Id);
+            Navigate(ShellDestination.Attachments);
+        });
+        commands.Bind("mail.flag.toggle", ReadMail.ToggleFlagAsync);
         commands.Bind("mail.filters.apply", () => ReadMail.ApplyFiltersAsync());
         commands.Bind("mail.refresh", () => ReadMail.LoadFoldersAsync());
         commands.Bind("mail.more", () => ReadMail.LoadMoreAsync());
@@ -99,6 +121,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged
 
     private void OnReadMailPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName is nameof(ReadMailViewModel.SelectedMessage) or nameof(ReadMailViewModel.SelectedMessageBody) or nameof(ReadMailViewModel.HasLoadedBody))
+            QuickReply.UpdateSelection(ReadMail.SelectedMessage, ReadMail.HasLoadedBody ? ReadMail.SelectedMessageBody : null);
         if (args.PropertyName is nameof(ReadMailViewModel.State) or nameof(ReadMailViewModel.LastUpdated))
         {
             PropertyChanged?.Invoke(this, new(nameof(StatusText)));
@@ -142,6 +166,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged
     {
         if (destination == ShellDestination.Compose) { ComposeRequested?.Invoke(createCompose()); return; }
         if (!Navigation.TryNavigate(destination)) return;
+        var wasMailActive = IsMailActive;
         ActiveView = destination switch
         {
             ShellDestination.Mail => mailView,
@@ -150,6 +175,24 @@ public sealed class ShellViewModel : INotifyPropertyChanged
 
             _ => deferredView,
         };
+        ReadMail.IsReaderVisible = IsMailActive;
+        if (IsMailActive && !wasMailActive) _ = ReadMail.LoadBodyAsync(ReadMail.SelectedMessage?.Id, markRead: true);
         PropertyChanged?.Invoke(this, new(nameof(ActiveView)));
+        PropertyChanged?.Invoke(this, new(nameof(IsMailActive)));
+        PropertyChanged?.Invoke(this, new(nameof(SecondaryView)));
+    }
+    private Task OnAccountChanged() => ReadMail.ReloadAccountAsync();
+    private void OnExecutionFailed(string command) => UpdateSyncStatus("error");
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection)));
+        foreach (var item in Navigation.Destinations) item.RefreshLabel(); ReadMail.RefreshCulture(); QuickReply.RefreshCulture();
+    }
+    public void Dispose()
+    {
+        localization.CultureChanged -= OnCultureChanged;
+        ReadMail.PropertyChanged -= OnReadMailPropertyChanged;
+        Commands.ExecutionFailed -= OnExecutionFailed;
+        if (setup is not null) setup.AccountChanged -= OnAccountChanged;
     }
 }

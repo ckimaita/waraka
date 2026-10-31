@@ -71,6 +71,12 @@ public sealed class App : Application
             });
             if (stopped) return;
             global::App.UI.Styles.ThemePreference.Apply(await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetThemeAsync());
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["reader-usability"] == "true")
+            {
+                var readerReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Reader probe report required.");
+                var probe = await NativeReaderUsabilityProbe.CreateAsync(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), readerReport);
+                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
+            }
             if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-security"] == "true")
             {
                 var securityReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Security probe report path required.");

@@ -1,5 +1,6 @@
 using App.Core.Accounts;
 using App.Core.Mail;
+using App.Core.Providers;
 using App.Core.Time;
 using App.Data;
 using App.Data.Repositories;
@@ -27,6 +28,33 @@ public sealed class MailFeaturePersistenceTests : IAsyncLifetime
         message = await Get<MailReadRepository>().UpsertMessageAsync(folder, "opaque:1", "secondary subject", "sender@example.test", null, 1000, 200, 0, false, "none", null);
     }
     public async Task DisposeAsync() { await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
+    [Fact]
+    public async Task ReceiptDateSortingAndFiltersUseTheSameDateShownInTheList()
+    {
+        var reads = Get<MailReadRepository>(); var repository = Get<MessageRepository>();
+        var deliveredLast = await reads.UpsertMessageAsync(folder, "delayed", "Delayed", null, null, 500, null, 0, false, "none", null, receivedUtc: 3000);
+        await reads.UpsertMessageAsync(folder, "legacy", "Legacy", null, null, 2000, null, 0, false, "none", null);
+        Assert.Equal(deliveredLast, (await repository.QueryFolderAsync(folder, new(), 10, 0))[0].Id);
+        Assert.Equal(message, (await repository.QueryFolderAsync(folder, new(Sort: MailSort.DateOldest), 10, 0))[0].Id);
+        Assert.Equal(deliveredLast, Assert.Single(await repository.QueryFolderAsync(folder, new(From: Instant.FromUnixTimeMilliseconds(2500)), 10, 0)).Id);
+    }
+
+    [Fact]
+    public async Task MarkUnreadChangesCounterImmediatelyAndAttachmentIndexRepairsMarker()
+    {
+        var actions = new MailActionService(Get<SqliteWriteQueue>(), active, new SystemAppClock());
+        Assert.Equal(1, Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(account)).UnreadCount);
+        await actions.ApplyAsync([message.ToString()], MailAction.MarkRead);
+        Assert.Equal(0, Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(account)).UnreadCount);
+        await actions.ApplyAsync([message.ToString()], MailAction.MarkUnread);
+        Assert.Equal(1, Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(account)).UnreadCount);
+        await Get<AttachmentRepository>().IndexAsync(message, [new("part", "file.pdf", "application/pdf", 123)]);
+        Assert.True(Assert.Single(await Get<MessageRepository>().GetByFolderAsync(folder)).HasAttachments);
+        var page = await Get<AttachmentRepository>().QueryAsync(account, new(MessageId: message.ToString()));
+        Assert.Equal("file.pdf", Assert.Single(page.Items).FileName);
+        Assert.Empty((await Get<AttachmentRepository>().QueryAsync(other, new(MessageId: message.ToString()))).Items);
+    }
+
     [Fact]
     public async Task SuggestionsAndSignaturesStayWithinTheirOwningAccount()
     {
@@ -63,6 +91,27 @@ public sealed class MailFeaturePersistenceTests : IAsyncLifetime
         Assert.Equal(second, Assert.Single(result).Id);
         Assert.Empty(await repository.QueryFolderAsync(folder, new(Sender: "' OR 1=1 --"), 10, 0));
         Assert.Empty(await repository.QueryFolderAsync(folder, new(Before: Instant.FromUnixTimeMilliseconds(1000)), 10, 0));
+        foreach (var (order, first) in new[] { (MailSort.Date, third), (MailSort.DateOldest, message), (MailSort.Sender, third), (MailSort.SenderDescending, second), (MailSort.Subject, second), (MailSort.SubjectDescending, message), (MailSort.Size, second), (MailSort.SizeSmallest, message) })
+            Assert.Equal(first, Assert.Single(await repository.QueryFolderAsync(folder, new(Sort: order), 1, 0)).Id);
+    }
+
+    [Fact]
+    public async Task SenderGroupTotalsSpanPagesRespectFiltersAndExcludeOtherAccounts()
+    {
+        var repository = Get<AttachmentRepository>();
+        await repository.IndexAsync(message, Enumerable.Range(1, 105).Select(i => new AttachmentInfo(i.ToString(), "report-" + i + ".pdf", "application/pdf", 42)).ToArray());
+        var nextMessage = await Get<MailReadRepository>().UpsertMessageAsync(folder, "opaque:case", "case", "SENDER@example.test", "Named Sender", 1000, 200, 0, true, "none", null);
+        await repository.IndexAsync(nextMessage, [new("1", "extra.pdf", "application/pdf", 42), new("2", "photo.png", "image/png", 20)]);
+        var otherFolder = await Get<MailFolderRepository>().UpsertAsync(other, "INBOX", "inbox", null, null, null, null);
+        var foreign = await Get<MailReadRepository>().UpsertMessageAsync(otherFolder, "foreign", "foreign", "sender@example.test", null, 1000, 200, 0, true, "none", null);
+        await repository.IndexAsync(foreign, [new("1", "foreign.pdf", "application/pdf", 42)]);
+        var first = await repository.QueryAsync(account, new(Types: ["pdf"], BySender: true));
+        var second = await repository.QueryAsync(account, new(Types: ["pdf"], BySender: true, Offset: 100));
+        Assert.Equal(106, first.Total); Assert.Equal(100, first.Items.Count); Assert.Equal(6, second.Items.Count);
+        Assert.All(first.Items.Concat(second.Items), row => { Assert.Equal(106, row.SenderMatchCount); Assert.Equal("sender@example.test", row.SenderGroupKey); });
+        Assert.Single(first.Items.Concat(second.Items).Select(r => r.SenderGroupKey).Distinct());
+        Assert.Contains(first.Items.Concat(second.Items), row => row.SenderDisplayName == "Named Sender");
+        Assert.Null((await repository.QueryAsync(account, new(Limit: 1))).Items[0].SenderMatchCount);
     }
 
     [Fact]

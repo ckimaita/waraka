@@ -1,10 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			 xmlns:mail="using:App.Core.Mail"
+			 xmlns:mail="using:App.Core.Mail" xmlns:present="using:App.UI.Presentation"
 			 xmlns:ui="using:App.UI.Mail"
 			 xmlns:loc="using:App.UI.Localization"
-			 x:Class="App.UI.Shell.MailPlaceholderView"
+			 x:Class="App.UI.Shell.MailPlaceholderView" x:Name="MailRoot"
 			 x:CompileBindings="False">
+  <UserControl.Styles><Style Selector="TextBlock.unread"><Setter Property="FontWeight" Value="Bold" /></Style></UserControl.Styles>
+  <UserControl.Resources><present:MailItemLabelConverter x:Key="MailItemLabel" /></UserControl.Resources>
   <Grid x:Name="MailPanes" Background="{DynamicResource BgAppBrush}">
 	<Grid.ColumnDefinitions>
 	  <ColumnDefinition Width="220" />
@@ -27,9 +29,13 @@
 			   BorderThickness="0"
 					 ScrollViewer.VerticalScrollBarVisibility="Auto"
 			   Margin="0,8,0,0">
+        <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="AutomationProperties.Name"><MultiBinding Converter="{StaticResource MailItemLabel}"><Binding /><Binding Source="{x:Static loc:ResourceLocalizationService.Shared}" Path="CurrentCulture" /></MultiBinding></Setter></Style></ListBox.Styles>
 		<ListBox.ItemTemplate>
 		  <DataTemplate DataType="mail:MailFolder">
-			<TextBlock Text="{Binding Name}" Margin="4,2" />
+			<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <present:MetadataText Grid.Column="1" Value="{Binding UnreadCount}" Kind="unread" Background="{DynamicResource AccentSoftBrush}" Padding="6,2" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+            </Grid>
 		  </DataTemplate>
 		</ListBox.ItemTemplate>
 	  </ListBox>
@@ -40,7 +46,8 @@
 	<Border Grid.Column="2" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,1,0">
 	  <DockPanel Margin="12,16">
 		<StackPanel DockPanel.Dock="Top">
-		  <TextBlock Text="{loc:Loc Mail}" FontSize="24" FontWeight="SemiBold" />
+		  <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{loc:Loc Mail}" FontSize="24" FontWeight="SemiBold" />
+            <Button Grid.Column="1" Content="{loc:Loc MailSyncNow}" IsEnabled="{Binding !IsSyncing}" Tag="mail.refresh" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailSyncNow}" /></Grid>
 		  <TextBox x:Name="MailSearch" Text="{Binding SearchQuery, Mode=TwoWay}"
 				   PlaceholderText="{loc:Loc SearchMessages}"
 				   AutomationProperties.Name="{loc:Loc SearchMessages}"
@@ -70,13 +77,22 @@
 				 Background="Transparent"
 				 BorderThickness="0"
 				 Margin="0,8,0,0">
+<ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="AutomationProperties.Name"><MultiBinding Converter="{StaticResource MailItemLabel}"><Binding /><Binding Source="{x:Static loc:ResourceLocalizationService.Shared}" Path="CurrentCulture" /></MultiBinding></Setter></Style></ListBox.Styles>
 		  <ListBox.ItemTemplate>
 			<DataTemplate DataType="mail:MailMessage">
-			  <StackPanel Margin="0,2" Spacing="4">
-				<TextBlock Text="{Binding Subject}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-				<TextBlock Text="{Binding From}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
-				<TextBlock Text="{Binding Snippet}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
-			  </StackPanel>
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,4,0,10">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="5">
+                    <TextBlock Text="●" IsVisible="{Binding IsUnread}" Foreground="{DynamicResource AccentBrush}" FontSize="9" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc MailUnread}" />
+                    <TextBlock Grid.Column="1" Text="★" IsVisible="{Binding IsFlagged}" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="{loc:Loc MailStarred}" />
+                    <TextBlock Grid.Column="2" Text="📎" IsVisible="{Binding HasAttachments}" ToolTip.Tip="{loc:Loc MailHasAttachment}" AutomationProperties.Name="{loc:Loc MailHasAttachment}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Subject}" Classes.unread="{Binding IsUnread}" TextTrimming="CharacterEllipsis" />
+                    <present:MetadataText Grid.Column="4" Value="{Binding}" Kind="compact-date" FontSize="10" MaxWidth="110" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
+                  </Grid>
+                  <TextBlock Text="{Binding From}" Classes.unread="{Binding IsUnread}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Snippet}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                </StackPanel>
+              </Border>
 			</DataTemplate>
 		  </ListBox.ItemTemplate>
 		</ListBox>
@@ -93,8 +109,12 @@
 
 	  <!-- Active Message State -->
 	  <DockPanel IsVisible="{Binding SelectedMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
-		<StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-          <WrapPanel>
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="280" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,0,8">
+          <WrapPanel IsEnabled="{Binding !IsApplyingAction}">
+            <Button Content="{Binding FlagActionLabel}" Tag="mail.flag.toggle" Click="OnActionClicked" AutomationProperties.Name="{Binding FlagActionLabel}" />
+            <Button Content="{loc:Loc MailActionArchive}" Tag="mail.action.archive" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionArchive}" />
+            <Button Content="{loc:Loc MailActionDelete}" Tag="mail.action.delete" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionDelete}" />
+            <ToggleButton Classes="quick-reply-toggle" IsChecked="{Binding #MailRoot.QuickReply.IsOpen, Mode=OneWay, FallbackValue=False}" Content="{loc:Loc QuickReply}" Tag="mail.quickreply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc QuickReply}" />
             <Button Content="{loc:Loc Mailreply}" Tag="mail.reply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreply}" />
             <Button Content="{loc:Loc Mailforward}" Tag="mail.forward" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailforward}" />
             <Button Content="{loc:Loc Mailreplyall}" Tag="mail.replyall" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreplyall}" />
@@ -103,9 +123,6 @@
             <Button Content="{loc:Loc MailTogglePlain}" Tag="mail.view.text" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailTogglePlain}" />
             <Button Content="{loc:Loc MailActionMarkRead}" Tag="mail.action.markread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkRead}" />
             <Button Content="{loc:Loc MailActionMarkUnread}" Tag="mail.action.markunread" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionMarkUnread}" />
-            <Button Content="{loc:Loc MailActionFlag}" Tag="mail.action.flag" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionFlag}" />
-            <Button Content="{loc:Loc MailActionArchive}" Tag="mail.action.archive" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionArchive}" />
-            <Button Content="{loc:Loc MailActionDelete}" Tag="mail.action.delete" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionDelete}" />
             <Button Content="{loc:Loc MailActionJunk}" Tag="mail.action.junk" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailActionJunk}" />
 
           </WrapPanel><ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding DestinationFolder, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc MailMoveDestination}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
@@ -113,7 +130,27 @@
           </StackPanel></Expander>
           <TextBlock Text="{Binding ActionStatus}" TextWrapping="Wrap" />
 		  <TextBlock Text="{Binding SelectedMessage.Subject}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
-		  <TextBlock Text="{Binding SelectedMessage.From}" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,12" />
+          <Border x:Name="SenderCard" Classes="card" Background="{DynamicResource BgSubtleBrush}" Padding="12" Margin="0,8" AutomationProperties.Name="{loc:Loc MailSenderDetails}">
+            <Grid ColumnDefinitions="40,*" ColumnSpacing="10">
+              <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="18" Width="36" Height="36" VerticalAlignment="Top">
+                <present:MetadataText Value="{Binding SenderIdentity}" Kind="initials" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanCopySenderName}">
+                  <SelectableTextBlock Text="{Binding SenderName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Padding="4" MinWidth="24" MinHeight="24" Tag="mail.sender.copyname" Click="OnActionClicked" ToolTip.Tip="{loc:Loc MailCopySenderName}" AutomationProperties.Name="{loc:Loc MailCopySenderName}"><PathIcon Width="14" Height="14" Data="M 6,1 L 15,1 L 15,12 L 12,12 L 12,15 L 1,15 L 1,4 L 6,4 Z M 3,6 L 10,6 L 10,13 L 3,13 Z M 8,3 L 13,3 L 13,10 L 12,10 L 12,4 L 8,4 Z" /></Button>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                  <SelectableTextBlock Text="{Binding SenderAddress}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Padding="4" MinWidth="24" MinHeight="24" IsEnabled="{Binding CanCopySenderAddress}" Tag="mail.sender.copyaddress" Click="OnActionClicked" ToolTip.Tip="{loc:Loc MailCopySenderAddress}" AutomationProperties.Name="{loc:Loc MailCopySenderAddress}"><PathIcon Width="14" Height="14" Data="M 6,1 L 15,1 L 15,12 L 12,12 L 12,15 L 1,15 L 1,4 L 6,4 Z M 3,6 L 10,6 L 10,13 L 3,13 Z M 8,3 L 13,3 L 13,10 L 12,10 L 12,4 L 8,4 Z" /></Button>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasToRecipients}"><TextBlock Text="{loc:Loc MailRecipientsTo}" /><SelectableTextBlock Grid.Column="1" Text="{Binding ToRecipients}" TextWrapping="Wrap" /></Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasCcRecipients}"><TextBlock Text="{loc:Loc MailRecipientsCc}" /><SelectableTextBlock Grid.Column="1" Text="{Binding CcRecipients}" TextWrapping="Wrap" /></Grid>
+                <present:MetadataText Value="{Binding SelectedMessage.Received}" Kind="received-date" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                <present:MetadataText Value="{Binding SelectedMessage.Date}" Kind="message-date" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+              </StackPanel>
+            </Grid>
+          </Border>
 
 		  <!-- Remote images privacy banner (blocked by default) -->
 		  <Border Background="{DynamicResource BgSubtleBrush}"
@@ -128,14 +165,27 @@
               </WrapPanel>
             </StackPanel>
 		  </Border>
-		</StackPanel>
+        </StackPanel></ScrollViewer>
 
         <TextBlock DockPanel.Dock="Top" Text="{Binding SmimeStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SmimeStatus}" Margin="0,8" />
 		<!-- Message Body View -->
-		<ScrollViewer>
-		  <ui:MessageHtmlView ForcePlainText="{Binding ShowPlainText}" PlainText="{Binding SelectedMessageBody.PlainText}" Html="{Binding SelectedMessageBody.SanitizedHtml}"
+        <Expander x:Name="MessageAttachments" DockPanel.Dock="Top" IsExpanded="True" IsVisible="{Binding HasMessageAttachments}" Header="{loc:Loc MailViewAttachments}" AutomationProperties.Name="{loc:Loc MailViewAttachments}">
+          <StackPanel><ScrollViewer MaxHeight="80"><ItemsControl ItemsSource="{Binding SelectedMessageBody.Attachments}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Text="{Binding FileName}" TextWrapping="Wrap" /><present:MetadataText Grid.Column="1" Value="{Binding Size}" Kind="size" FontSize="11" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+            <Button Content="{loc:Loc MailViewAttachments}" Tag="mail.attachments" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailViewAttachments}" />
+          </StackPanel>
+        </Expander>
+        <Border DockPanel.Dock="Bottom" Height="240" IsVisible="{Binding #MailRoot.QuickReply.IsOpen, FallbackValue=False, TargetNullValue=False}" Classes="card" Padding="10" Margin="0,8,0,0">
+          <Grid DataContext="{Binding #MailRoot.QuickReply}" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="4">
+            <TextBlock Text="{loc:Loc QuickReplyPlain}" TextWrapping="Wrap" FontSize="11" MaxLines="2" ToolTip.Tip="{loc:Loc QuickReplyPlain}" />
+            <StackPanel Grid.Row="1"><TextBlock Text="{Binding Recipient}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" /></StackPanel>
+            <TextBox Grid.Row="2" x:Name="QuickReplyEditor" Text="{Binding Body, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{loc:Loc QuickReply}" />
+            <ScrollViewer Grid.Row="3" MaxHeight="40" HorizontalScrollBarVisibility="Disabled"><SelectableTextBlock Text="{Binding Quote}" TextWrapping="Wrap" FontSize="11" AutomationProperties.Name="{loc:Loc MailQuotedMessage}" /></ScrollViewer>
+            <WrapPanel Grid.Row="4"><Button Content="{loc:Loc ComposeSend}" IsEnabled="{Binding CanSend}" Tag="mail.quickreply.send" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc ComposeSend}" /><Button Content="{loc:Loc QuickReplyDiscard}" IsEnabled="{Binding !IsBusy}" Tag="mail.quickreply.discard" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc QuickReplyDiscard}" /><Button Content="{loc:Loc QuickReplyUndo}" IsEnabled="{Binding CanUndo}" Tag="mail.quickreply.undo" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc QuickReplyUndo}" /></WrapPanel>
+            <TextBlock Grid.Row="5" Text="{Binding Status}" TextWrapping="Wrap" MaxLines="2" />
+          </Grid>
+        </Border>
+		  <ui:MessageHtmlView x:Name="MessageReader" ForcePlainText="{Binding ShowPlainText}" PlainText="{Binding SelectedMessageBody.PlainText}" Html="{Binding SelectedMessageBody.SanitizedHtml}"
 						 AllowRemoteContent="{Binding AllowRemoteContent}" />
-		</ScrollViewer>
 	  </DockPanel>
 	</Grid></Border>
     <GridSplitter x:Name="MailboxSplitter" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"

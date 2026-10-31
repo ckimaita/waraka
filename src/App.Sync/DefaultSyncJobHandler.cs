@@ -121,8 +121,8 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                 var headers = await provider.FetchHeadersAsync(remote.Id, 100, cursor, token);
                 foreach (var header in headers.Where(h => mode is "full" or "headers" || h.Date is null || h.Date >= since))
                 {
-                    var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, null, header.Date?.ToUnixTimeMilliseconds(), header.Size,
-                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), false, "none", null, token);
+                    var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, header.FromName, header.Date?.ToUnixTimeMilliseconds(), header.Size,
+                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), header.Attachments is { Count: > 0 }, "none", null, token, receivedUtc: header.Received?.ToUnixTimeMilliseconds());
                     if (attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id, knownParts, token);
                     // Fetch bodies only within the mirror window; all network and SQLite work is on a background worker.
                     var cached = await messages.GetBodyAsync(id, token);

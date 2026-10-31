@@ -20,7 +20,7 @@ public partial class ComposeView : UserControl
         Commands.Register(new("help.show", "CommandHelp", "main"));
         Commands.Bind("commands.show", () => { if (TopLevel.GetTopLevel(this) is Window owner) CommandPalette.Show(owner, Commands, Keymap); return Task.CompletedTask; });
         Commands.Bind("help.show", () => Commands.ExecuteAsync("commands.show"));
-        AttachedToVisualTree += async (_, _) => { if (DataContext is ComposeViewModel vm) { await vm.LoadSignatureAsync(); await vm.LoadCertificatesAsync(); } };
+        AttachedToVisualTree += async (_, _) => { if (DataContext is ComposeViewModel vm) { await vm.LoadIdentityAsync(); await vm.LoadSignatureAsync(); await vm.LoadCertificatesAsync(); } };
         foreach (var item in new[] { ("sign", "SmimeSign"), ("encrypt", "SmimeEncrypt"), ("refresh", "SmimeRefresh"), ("import", "SmimeImport") }) Commands.Register(new("compose.smime." + item.Item1, item.Item2, "compose"));
         Commands.Bind("compose.smime.sign", () => DataContext is ComposeViewModel vm ? vm.ToggleSigningAsync() : Task.CompletedTask);
         Commands.Bind("compose.smime.encrypt", () => DataContext is ComposeViewModel vm ? vm.ToggleEncryptionAsync() : Task.CompletedTask);

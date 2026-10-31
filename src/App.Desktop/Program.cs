@@ -40,7 +40,7 @@ public static class Program
         var directory = dataIndex >= 0 && dataIndex + 1 < args.Length ? Path.GetFullPath(args[dataIndex + 1]) : null;
         if (args.Contains("--performance-report") && (directory is null || !File.Exists(Path.Combine(directory, "performance-fixture.txt"))))
             throw new ArgumentException("Performance measurement requires an explicitly generated synthetic fixture directory.");
-        if (args.Contains("--renderer-security") && directory is null) throw new ArgumentException("Native security measurement requires an explicit isolated data directory.");
+        if ((args.Contains("--renderer-security") || args.Contains("--reader-usability")) && directory is null) throw new ArgumentException("Native security measurement requires an explicit isolated data directory.");
         using var host = CreateHost(new AppPaths(directory), args);
         RecordStartup("HostCreated");
         BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
@@ -106,10 +106,21 @@ public static class Program
         {
             var registry = new CommandRegistry();
             foreach (var command in new[] { ("account.discover", "AccountDiscover"), ("account.manual", "AccountManual"), ("account.test", "AccountTest"), ("account.save", "AccountSave"), ("account.cancel", "AccountCancel"), ("account.select", "AccountSelect") }) registry.Register(new(command.Item1, command.Item2, "account"));
+            registry.Register(new("mail.link.open", "OpenExternalLink", "index"));
+            registry.Register(new("mail.sender.copyname", "MailCopySenderName", "index"));
+            registry.Register(new("mail.sender.copyaddress", "MailCopySenderAddress", "index"));
+            registry.Register(new("mail.flag.toggle", "MailToggleStar", "index"));
             foreach (var action in Enum.GetNames<MailAction>()) registry.Register(new("mail.action." + action.ToLowerInvariant(), "MailAction" + action, "index"));
             registry.Register(new("account.policy", "AccountPolicySave", "account")); registry.Register(new("account.folderpolicy", "AccountFolderPolicySave", "account"));
             registry.Register(new("account.signin", "AccountSignIn", "account")); registry.Register(new("account.reconnect", "AccountReconnect", "account"));
+            registry.Register(new("att.message.clear", "MailAllAttachments", "attachments"));
+            registry.Register(new("mail.quickreply", "QuickReply", "index"));
+            registry.Register(new("mail.quickreply.send", "ComposeSend", "index"));
+            registry.Register(new("mail.quickreply.discard", "QuickReplyDiscard", "index"));
+            registry.Register(new("mail.quickreply.undo", "QuickReplyUndo", "index"));
+            registry.Register(new("mail.attachments", "MailViewAttachments", "index"));
             registry.Register(new("att.preview", "AttachmentPreview", "attachments"));
+            registry.Register(new("att.layout.filters", "AttachmentResizeFilters", "attachments"));
             registry.Register(new("mail.filters.apply", "MailApplyFilters", "index"));
             foreach (var item in new[] { ("mailboxes", "MailResizeMailboxes"), ("headers", "MailResizeHeaders"), ("reset", "MailResetPanes") }) registry.Register(new("mail.layout." + item.Item1, item.Item2, "index"));
             registry.Register(new("mail.view.text", "MailTogglePlain", "index"));

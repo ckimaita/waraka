@@ -48,7 +48,7 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
         await using var command = connection.CreateCommand();
         command.CommandText = """
 			SELECT id, folder_id, subject, from_addr, from_name, date_utc, size,
-			       flags, has_attachments, body_state, snippet
+			       flags, has_attachments, body_state, snippet, received_utc
 			FROM messages
 			WHERE folder_id = $folderId
 			ORDER BY date_utc DESC
@@ -64,7 +64,7 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
             messages.Add(new MessageListItem(
                 reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3),
                 GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7),
-                reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+                reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10), GetNullableInt64(reader, 11)));
         }
 
         return messages;
@@ -74,19 +74,23 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
         if (limit is < 1 or > 500 || offset < 0) throw new ArgumentOutOfRangeException(nameof(limit));
         var order = query.Sort switch
         {
+            App.Core.Mail.MailSort.DateOldest => "COALESCE(received_utc,date_utc) ASC",
+            App.Core.Mail.MailSort.SenderDescending => "from_addr COLLATE NOCASE DESC",
+            App.Core.Mail.MailSort.SubjectDescending => "subject COLLATE NOCASE DESC",
+            App.Core.Mail.MailSort.SizeSmallest => "size ASC",
             App.Core.Mail.MailSort.Sender => "from_addr COLLATE NOCASE ASC",
             App.Core.Mail.MailSort.Subject => "subject COLLATE NOCASE ASC",
             App.Core.Mail.MailSort.Size => "size DESC",
-            _ => "date_utc DESC"
+            _ => "COALESCE(received_utc,date_utc) DESC"
         };
         await using var connection = await connectionFactory.OpenAsync(token);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id,folder_id,subject,from_addr,from_name,date_utc,size,flags,has_attachments,body_state,snippet
+            SELECT id,folder_id,subject,from_addr,from_name,date_utc,size,flags,has_attachments,body_state,snippet,received_utc
             FROM messages WHERE folder_id=$folder
             AND ($text IS NULL OR id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH $text))
             AND ($sender IS NULL OR instr(lower(COALESCE(from_addr,'') || ' ' || COALESCE(from_name,'')),lower($sender))>0)
-            AND ($from IS NULL OR date_utc >= $from) AND ($before IS NULL OR date_utc < $before)
+            AND ($from IS NULL OR COALESCE(received_utc,date_utc) >= $from) AND ($before IS NULL OR COALESCE(received_utc,date_utc) < $before)
             AND ($attachments=0 OR has_attachments=1)
             ORDER BY
             """ + " " + (query.UnreadFirst ? "(flags & 1) ASC," : "") + order + ",id DESC LIMIT $limit OFFSET $offset";
@@ -99,16 +103,16 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
         command.Parameters.AddWithValue("$limit", limit); command.Parameters.AddWithValue("$offset", offset);
         await using var reader = await command.ExecuteReaderAsync(token);
         var result = new List<MessageListItem>();
-        while (await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3), GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7), reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+        while (await reader.ReadAsync(token)) result.Add(new(reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3), GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7), reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10), GetNullableInt64(reader, 11)));
         return result;
     }
 
     public async Task<MessageListItem?> FindForAccountAsync(long accountId, long id, CancellationToken token = default)
     {
         await using var connection = await connectionFactory.OpenAsync(token); await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT m.id,m.folder_id,m.subject,m.from_addr,m.from_name,m.date_utc,m.size,m.flags,m.has_attachments,m.body_state,m.snippet FROM messages m JOIN folders f ON f.id=m.folder_id WHERE m.id=$id AND f.account_id=$account";
+        command.CommandText = "SELECT m.id,m.folder_id,m.subject,m.from_addr,m.from_name,m.date_utc,m.size,m.flags,m.has_attachments,m.body_state,m.snippet,m.received_utc FROM messages m JOIN folders f ON f.id=m.folder_id WHERE m.id=$id AND f.account_id=$account";
         command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$account", accountId); await using var reader = await command.ExecuteReaderAsync(token);
-        return await reader.ReadAsync(token) ? new(reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3), GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7), reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)) : null;
+        return await reader.ReadAsync(token) ? new(reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3), GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7), reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10), GetNullableInt64(reader, 11)) : null;
     }
 
     public async Task<IReadOnlyList<MessageListItem>> SearchAsync(string query, int limit = 100, CancellationToken cancellationToken = default, long? accountId = null)
@@ -123,7 +127,7 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
         await using var command = connection.CreateCommand();
         command.CommandText = """
 			SELECT m.id, m.folder_id, m.subject, m.from_addr, m.from_name, m.date_utc, m.size,
-				   m.flags, m.has_attachments, m.body_state, m.snippet
+				   m.flags, m.has_attachments, m.body_state, m.snippet, m.received_utc
 			FROM messages_fts f
 			INNER JOIN messages m ON m.id = f.rowid
 			WHERE messages_fts MATCH $query AND ($accountId IS NULL OR m.folder_id IN (SELECT id FROM folders WHERE account_id=$accountId))
@@ -140,7 +144,7 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
             messages.Add(new MessageListItem(
                 reader.GetInt64(0), reader.GetInt64(1), GetNullableString(reader, 2), GetNullableString(reader, 3),
                 GetNullableString(reader, 4), GetNullableInt64(reader, 5), GetNullableInt64(reader, 6), reader.GetInt32(7),
-                reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10)));
+                reader.GetInt32(8) != 0, reader.GetString(9), GetNullableString(reader, 10), GetNullableInt64(reader, 11)));
         }
 
         return messages;

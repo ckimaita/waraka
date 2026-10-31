@@ -8,6 +8,9 @@
   <ScrollViewer><Border Classes="card" MaxWidth="900" HorizontalAlignment="Stretch">
 	<StackPanel Spacing="12">
 	  <TextBlock Text="{loc:Loc Compose}" FontSize="24" FontWeight="SemiBold" />
+      <TextBlock Text="{loc:Loc ComposeFrom}" FontWeight="SemiBold" />
+      <TextBox x:Name="ComposeFromIdentity" Text="{Binding FromIdentity, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="{loc:Loc ComposeFrom}" />
+      <TextBlock Text="{loc:Loc ComposeFromExplanation}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" />
       <TextBlock Text="{Binding ReplyNotice}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ReplyNotice}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding To, Mode=TwoWay}" PlaceholderText="{loc:Loc To}" AutomationProperties.Name="{loc:Loc To}" />
 	  <TextBox IsReadOnly="{Binding !IsEditingEnabled}" Text="{Binding Cc, Mode=TwoWay}" PlaceholderText="{loc:Loc Cc}" AutomationProperties.Name="{loc:Loc Cc}" />

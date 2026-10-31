@@ -1,9 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			 x:Class="App.UI.Mail.MessageHtmlView">
-  <Grid x:Name="RenderHost" MinHeight="240">
-    <ScrollViewer x:Name="PlainHost" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <TextBlock x:Name="ContentText" TextWrapping="Wrap" />
+			 x:Class="App.UI.Mail.MessageHtmlView" x:CompileBindings="False">
+  <Grid x:Name="RenderHost">
+    <ScrollViewer x:Name="PlainHost" Background="{DynamicResource BgSurfaceBrush}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="8">
+        <SelectableTextBlock x:Name="ContentText" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+        <ItemsControl x:Name="PlainLinks"><ItemsControl.ItemTemplate><DataTemplate>
+          <HyperlinkButton Click="OnPlainLink" AutomationProperties.Name="{Binding AbsoluteUri}" ToolTip.Tip="{Binding AbsoluteUri}"><TextBlock Text="{Binding AbsoluteUri}" TextWrapping="Wrap" MaxLines="2" /></HyperlinkButton>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel>
     </ScrollViewer>
   </Grid>
 </UserControl>

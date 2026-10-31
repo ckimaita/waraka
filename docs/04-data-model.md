@@ -25,7 +25,7 @@ CREATE TABLE folders(
 CREATE TABLE messages(
   id INTEGER PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
   server_uid INTEGER, server_id TEXT, message_id TEXT, in_reply_to TEXT, thread_key TEXT,
-  subject TEXT, from_addr TEXT, from_name TEXT, date_utc INTEGER, size INTEGER,
+  subject TEXT, from_addr TEXT, from_name TEXT, date_utc INTEGER, received_utc INTEGER, size INTEGER,
   flags INTEGER NOT NULL DEFAULT 0, has_attachments INTEGER NOT NULL DEFAULT 0,
   body_state TEXT NOT NULL DEFAULT 'none',                                 -- none|partial|cached
   snippet TEXT, smime_state TEXT, is_invite INTEGER NOT NULL DEFAULT 0);
@@ -121,3 +121,12 @@ The existing `messages.smime_state` now stores the enum name of the verification
 Encrypted drafts use `local_only` while awaiting usable personal-certificate encryption, then `protected_dirty` and `protected_clean` after upload acknowledgement. Only dirty/protected_dirty/deleting rows enter server sync. Account/revision checks prevent stale encryption completion from replacing newer edits. These are values of the existing TEXT state column, requiring no migration. Local compose JSON remains readable; server MIME bodies and attachments are encrypted to self. Reply-context JSON includes optional `WasEncrypted` so offline replies and forwards inherit protection. Recovery draft creation and outgoing cancellation share one transaction; an existing edited recovery draft is preserved.
 
 Presentation preference (ADR 0016): the existing settings table stores `ui.theme` as `system`, `light` or `dark`. Missing/unrecognized values follow the OS appearance. This is non-secret app configuration and requires no schema migration.
+
+
+UI completeness (2026-10-31): incoming header display names now populate the existing messages.from_name column. Attachment query DTOs optionally carry SenderDisplayName, SenderGroupKey and SenderMatchCount; no new columns/migration are needed. Grouped queries compute per-sender counts over the account/filter-scoped result before pagination; the key uses SQLite lower/coalesce consistently with that partition, and UI groups by the returned key. Counts are omitted for ordinary list/grid queries. These correctness additions are not PERF-1/S14 index tuning. Existing zero received timestamps represent unavailable dates in presentation; no synthetic epoch date is shown.
+
+## Message receipt time (migration 4)
+
+`messages.received_utc` is nullable Unix milliseconds from IMAP `INTERNALDATE`, separate from sender-supplied `date_utc`. The provider requests the summary field and sync persists it on header upsert; missing metadata on a later response does not erase a known value. Existing rows migrate without fabricated backfill and acquire receipt time when their headers are next refreshed. IMAP imports/appends can preserve a chosen INTERNALDATE, so this is server metadata, not a verified delivery audit trail. Folder/filter/FTS/account-owned message lookups project both dates and the stored sender name. Date sorting and date filters use `COALESCE(received_utc,date_utc)` to match the timestamp shown in the list, with deterministic ID tie-breaking. Full production-query timing/index tuning for this expression remains PERF-1 / S14; this UI correction does not claim new large-store acceptance. No index is added for this display-only field. Upgrade tests preserve existing mail, FTS and policy state; normal migration backup/transaction protections apply.
+
+Attachment header indexing now sets `messages.has_attachments` when non-inline parts exist, including cached-message repair on the next header/index refresh. The message-scoped attachment query constrains message ID together with the owning account. No new index or schema change beyond migration 4 is introduced by the reader follow-up.

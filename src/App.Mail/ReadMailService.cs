@@ -71,7 +71,9 @@ public sealed class ReadMailService(
 
     private static MailMessage Project(MessageListItem m) => new(m.Id.ToString(), m.FolderId.ToString(), null, m.Subject, m.FromAddress,
         m.DateUtc is { } date ? Instant.FromUnixTimeMilliseconds(date) : null, m.Size,
-        (m.Flags & 1) != 0 ? new HashSet<string> { "Seen" } : new HashSet<string>(), m.HasAttachments, m.Snippet);
+        new[] { (1, "Seen"), (2, "Flagged"), (4, "Answered"), (8, "Draft"), (16, "Deleted") }
+            .Where(flag => (m.Flags & flag.Item1) != 0).Select(flag => flag.Item2).ToHashSet(StringComparer.OrdinalIgnoreCase),
+        m.HasAttachments, m.Snippet, m.FromName, m.ReceivedUtc is { } received ? Instant.FromUnixTimeMilliseconds(received) : null);
     private static MailReplyContext? ReplyContext(string? value)
     {
         if (value is null || value.Length > 65536) return null;

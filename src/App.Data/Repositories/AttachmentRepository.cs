@@ -25,6 +25,9 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
             command.Parameters.AddWithValue("$mime", (object?)part.ContentType ?? DBNull.Value); command.Parameters.AddWithValue("$type", AttachmentNames.TypeGroup(part.ContentType, name));
             command.Parameters.AddWithValue("$size", (object?)part.Size ?? DBNull.Value); await command.ExecuteNonQueryAsync(ct);
         }
+        await using var marker = connection.CreateCommand(); marker.Transaction = transaction;
+        marker.CommandText = "UPDATE messages SET has_attachments=1 WHERE id=$id AND EXISTS(SELECT 1 FROM attachments WHERE message_id=$id AND is_inline=0)";
+        marker.Parameters.AddWithValue("$id", messageId); await marker.ExecuteNonQueryAsync(ct);
     }, token);
 
     public async Task<IReadOnlyList<AttachmentInfo>> GetForMessageAsync(long account, long messageId, CancellationToken token = default)
@@ -43,6 +46,7 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         var where = "f.account_id=$account AND a.is_inline=0 AND instr(lower(a.filename),lower($search))>0";
         command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$search", query.Search);
         void Filter(string sql, string key, object? value) { if (value is null) return; where += " AND " + sql; command.Parameters.AddWithValue(key, value); }
+        Filter("m.id=$message", "$message", query.MessageId);
         Filter("a.direction=$direction", "$direction", query.Direction); Filter("a.sender_addr=$sender COLLATE NOCASE", "$sender", query.Sender);
         Filter("a.received_utc >= $since", "$since", query.Since?.ToUnixTimeMilliseconds()); Filter("a.received_utc < $before", "$before", query.Before?.ToUnixTimeMilliseconds());
         Filter("a.size >= $min", "$min", query.MinimumBytes); Filter("a.size <= $max", "$max", query.MaximumBytes);
@@ -55,10 +59,27 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         command.CommandText = "SELECT count(*)" + from; var total = Convert.ToInt64(await command.ExecuteScalarAsync(token));
         var order = query.Sort switch { "name" => "a.filename COLLATE NOCASE", "size" => "a.size DESC", "type" => "a.type_group,a.filename COLLATE NOCASE", _ => "a.received_utc DESC" };
         if (query.BySender) order = "a.sender_addr COLLATE NOCASE," + order;
-        command.CommandText = "SELECT a.id,m.id,f.id,a.filename,a.mime_type,a.type_group,a.size,a.direction,a.sender_addr,m.subject,a.received_utc,a.content_hash IS NOT NULL" + from + " ORDER BY " + order + ",a.id LIMIT $limit OFFSET $offset";
+        var senderCounts = query.BySender ? ",count(*) OVER (PARTITION BY COALESCE(lower(a.sender_addr),'')),COALESCE(lower(a.sender_addr),'')" : ",NULL,NULL";
+        command.CommandText = "SELECT a.id,m.id,f.id,a.filename,a.mime_type,a.type_group,a.size,a.direction,a.sender_addr,m.subject,a.received_utc,a.content_hash IS NOT NULL" + senderCounts + ",m.from_name" + from + " ORDER BY " + order + ",a.id LIMIT $limit OFFSET $offset";
         command.Parameters.AddWithValue("$limit", query.Limit); command.Parameters.AddWithValue("$offset", query.Offset);
         await using var reader = await command.ExecuteReaderAsync(token); var items = new List<AttachmentOccurrence>();
-        while (await reader.ReadAsync(token)) items.Add(new(reader.GetInt64(0), reader.GetInt64(1).ToString(), reader.GetInt64(2).ToString(), reader.GetString(3), String(reader, 4), reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.GetString(7), String(reader, 8), String(reader, 9), Instant.FromUnixTimeMilliseconds(reader.GetInt64(10)), reader.GetBoolean(11)));
+        while (await reader.ReadAsync(token))
+            items.Add(new AttachmentOccurrence(
+                Id: reader.GetInt64(0),
+                MessageId: reader.GetInt64(1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                FolderId: reader.GetInt64(2).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                FileName: reader.GetString(3),
+                MimeType: String(reader, 4),
+                TypeGroup: reader.GetString(5),
+                Size: reader.IsDBNull(6) ? null : reader.GetInt64(6),
+                Direction: reader.GetString(7),
+                Sender: String(reader, 8),
+                Subject: String(reader, 9),
+                Received: Instant.FromUnixTimeMilliseconds(reader.GetInt64(10)),
+                IsCached: reader.GetBoolean(11),
+                SenderMatchCount: reader.IsDBNull(12) ? null : reader.GetInt64(12),
+                SenderGroupKey: String(reader, 13),
+                SenderDisplayName: String(reader, 14)));
         return new(items, total);
     }
     private static string? String(SqliteDataReader r, int index) => r.IsDBNull(index) ? null : r.GetString(index);

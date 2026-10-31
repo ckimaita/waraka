@@ -5,9 +5,25 @@ using App.Core.Mail;
 
 namespace App.UI.Compose;
 
-public sealed class ComposeViewModel(IComposeService composeService, IActiveAccountScope accountScope, App.Core.Storage.IAppPreferences? preferences = null, IRecipientSuggestions? suggestions = null, App.Core.Security.ISmimeService? smime = null) : INotifyPropertyChanged
+public sealed class ComposeViewModel(IComposeService composeService, IActiveAccountScope accountScope, App.Core.Storage.IAppPreferences? preferences = null, IRecipientSuggestions? suggestions = null, App.Core.Security.ISmimeService? smime = null, IAccountSetupService? accounts = null) : INotifyPropertyChanged
 {
     private long? composeAccountId = accountScope.AccountId;
+    private AccountSummary? originatingAccount;
+    public string FromIdentity => originatingAccount is { } account && account.Id == composeAccountId
+        ? Localization.ResourceLocalizationService.Shared.Format("ComposeFromIdentity", account.DisplayName, account.Email)
+        : Localization.ResourceLocalizationService.Shared.GetString("ComposeAccountUnavailable");
+    public async Task LoadIdentityAsync()
+    {
+        var account = composeAccountId;
+        try
+        {
+            var available = accounts is not null ? await accounts.ListAsync() : [];
+            if (composeAccountId != account) return;
+            originatingAccount = available.FirstOrDefault(a => a.Id == account);
+        }
+        catch { if (composeAccountId == account) originatingAccount = null; }
+        PropertyChanged?.Invoke(this, new(nameof(FromIdentity)));
+    }
     private string to = "";
     private string cc = "";
     private string bcc = "";
@@ -174,6 +190,7 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         PropertyChanged?.Invoke(this, new(nameof(FlowDirection)));
         PropertyChanged?.Invoke(this, new(nameof(ReplyNotice)));
         PropertyChanged?.Invoke(this, new(nameof(SendLabel)));
+        PropertyChanged?.Invoke(this, new(nameof(FromIdentity)));
     }
     public bool IsEditingEnabled => !queued && !IsBusy;
     public bool CanSend => !IsBusy && !queued;
@@ -186,6 +203,8 @@ public sealed class ComposeViewModel(IComposeService composeService, IActiveAcco
         restoring = true;
         try { composeAccountId = saved.Draft.AccountId; UndoSeconds = saved.Draft.UndoSeconds; SignMessage = saved.Draft.Smime?.Sign ?? false; EncryptMessage = saved.Draft.Smime?.Encrypt ?? false; certificateThumbprint = saved.Draft.Smime?.CertificateThumbprint; inReplyTo = saved.Draft.InReplyTo; references = saved.Draft.References; Attachments.Clear(); foreach (var item in saved.Draft.Attachments ?? []) Attachments.Add(item); draftId = saved.Id; To = saved.Draft.To; Cc = saved.Draft.Cc; Bcc = saved.Draft.Bcc; Subject = saved.Draft.Subject; Body = saved.Draft.Body; }
         finally { restoring = false; }
+        PropertyChanged?.Invoke(this, new(nameof(FromIdentity)));
+        _ = LoadIdentityAsync();
     }
 
     public string To { get => to; set => Set(ref to, value); }

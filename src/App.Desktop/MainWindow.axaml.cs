@@ -42,6 +42,7 @@ public partial class MainWindow : Window
             if (activeAccount.AccountId is not { } id) { await viewModel.ReadMail.LoadFoldersAsync(); return; }
             var key = $"account:{id}";
             await failures.ResetAccountAsync(id, CancellationToken.None);
+            viewModel.UpdateSyncStatus("queued");
             await jobs.EnqueueAsync(new(key, id, global::App.Sync.SyncJobKind.Account));
         });
         var lifetime = new CancellationTokenSource();
@@ -58,7 +59,7 @@ public partial class MainWindow : Window
                     if (update.Stage is "completed" or "folders")
                     {
                         await viewModel.ReadMail.LoadFoldersAsync(lifetime.Token);
-                        if (update.Stage == "completed" && viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token);
+                        if (update.Stage == "completed" && viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token, preferredMessageId: viewModel.ReadMail.SelectedMessage?.Id);
                     }
                 }
             }

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using App.UI.Mail;
 
@@ -7,6 +8,8 @@ namespace App.UI.Shell;
 
 public partial class MailPlaceholderView : UserControl
 {
+    public static readonly Avalonia.StyledProperty<QuickReplyViewModel?> QuickReplyProperty = Avalonia.AvaloniaProperty.Register<MailPlaceholderView, QuickReplyViewModel?>(nameof(QuickReply));
+    public QuickReplyViewModel? QuickReply { get => GetValue(QuickReplyProperty); set => SetValue(QuickReplyProperty, value); }
     public MailPlaceholderView()
     {
         InitializeComponent();
@@ -64,6 +67,16 @@ public partial class MailPlaceholderView : UserControl
         {
             await shellViewModel.Commands.ExecuteAsync("compose.open");
         }
+    }
+
+    public Task OpenPendingLinkAsync() => MessageReader.OpenPendingLinkAsync();
+    public void FocusQuickReply() { MessageAttachments.IsExpanded = false; QuickReplyEditor.Focus(); }
+    public async Task CopySenderAsync(bool name)
+    {
+        if (DataContext is not ReadMailViewModel model) return;
+        var text = name ? model.SenderName : model.SenderAddress;
+        if (!string.IsNullOrWhiteSpace(text) && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(text);
     }
 
     private async Task ExecuteAsync(string id)

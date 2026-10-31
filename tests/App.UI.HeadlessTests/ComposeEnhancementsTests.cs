@@ -6,6 +6,28 @@ namespace App.UI.HeadlessTests;
 
 public sealed class ComposeEnhancementsTests
 {
+    [Fact]
+    public async Task FromIdentityFollowsTheDraftAccountRatherThanLaterGlobalSelection()
+    {
+        var service = new Composer(); var scope = new ActiveAccountScope(); scope.Select(1);
+        var model = new ComposeViewModel(service, scope, accounts: new Accounts());
+        await model.LoadIdentityAsync(); Assert.Contains("first@example.test", model.FromIdentity);
+        scope.Select(2);
+        Assert.Contains("first@example.test", model.FromIdentity);
+        model.Restore(new("second", new(2, "to@example.test", "", "", "", "")));
+        await model.LoadIdentityAsync(); Assert.Contains("second@example.test", model.FromIdentity);
+        await model.SaveDraftAsync(); Assert.Equal(2, service.Saved!.AccountId);
+        model.Restore(new("removed", new(99, "to@example.test", "", "", "", "")));
+        await model.LoadIdentityAsync(); Assert.DoesNotContain("second@example.test", model.FromIdentity);
+    }
+
+    private sealed class Accounts : IAccountSetupService
+    {
+        public Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken token = default) => Task.FromResult<IReadOnlyList<AccountSummary>>([new(1, "First", "imap", "first@example.test"), new(2, "Second", "imap", "second@example.test")]);
+        public Task TestAsync(ImapAccountConfig config, string secret, CancellationToken token = default) => Task.CompletedTask;
+        public Task<long> SaveAsync(string name, string email, ImapAccountConfig config, string secret, AccountSyncPolicy policy, CancellationToken token = default) => throw new NotSupportedException();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -38,7 +38,13 @@ public sealed record MailMessage(
     long? Size,
     IReadOnlySet<string> Flags,
     bool HasAttachments,
-    string? Snippet);
+    string? Snippet,
+    string? FromName = null,
+    Instant? Received = null)
+{
+    public bool IsUnread => !Flags.Any(flag => string.Equals(flag, "Seen", StringComparison.OrdinalIgnoreCase));
+    public bool IsFlagged => Flags.Any(flag => string.Equals(flag, "Flagged", StringComparison.OrdinalIgnoreCase));
+}
 
 public sealed record MailMessageBody(
     string Id,
@@ -48,7 +54,7 @@ public sealed record MailMessageBody(
 
 public sealed record MailAttachment(string Id, string? FileName, string? ContentType, long? Size);
 
-public enum MailSort { Date, Sender, Subject, Size }
+public enum MailSort { Date, Sender, Subject, Size, DateOldest, SenderDescending, SubjectDescending, SizeSmallest }
 public sealed record MailQuery(string? Text = null, string? Sender = null, Instant? From = null,
     Instant? Before = null, bool HasAttachment = false, MailSort Sort = MailSort.Date, bool UnreadFirst = false);
 

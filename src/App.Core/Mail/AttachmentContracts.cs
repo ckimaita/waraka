@@ -4,9 +4,10 @@ namespace App.Core.Mail;
 
 public sealed record AttachmentQuery(string Search = "", string? Direction = null, IReadOnlyList<string>? Types = null,
     string? Sender = null, Instant? Since = null, Instant? Before = null, long? MinimumBytes = null, long? MaximumBytes = null,
-    string Sort = "newest", int Offset = 0, int Limit = 100, bool BySender = false);
+    string Sort = "newest", int Offset = 0, int Limit = 100, bool BySender = false, string? MessageId = null);
 public sealed record AttachmentOccurrence(long Id, string MessageId, string FolderId, string FileName, string? MimeType, string TypeGroup,
-    long? Size, string Direction, string? Sender, string? Subject, Instant Received, bool IsCached, byte[]? Thumbnail = null);
+    long? Size, string Direction, string? Sender, string? Subject, Instant Received, bool IsCached, byte[]? Thumbnail = null,
+    long? SenderMatchCount = null, string? SenderGroupKey = null, string? SenderDisplayName = null);
 public sealed record AttachmentPage(IReadOnlyList<AttachmentOccurrence> Items, long Total);
 public interface IAttachmentService
 {

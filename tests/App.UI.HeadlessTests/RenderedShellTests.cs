@@ -147,11 +147,13 @@ public sealed class RenderedShellTests
                     await shell.Commands.ExecuteAsync("theme.dark"); Dispatcher.UIThread.RunJobs();
                     Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
                     Assert.Equal("dark", await preferences.GetThemeAsync());
+                    Assert.True(view.FindControl<ToggleSwitch>("AppearanceSwitch")!.IsChecked);
                     Assert.Same(activeView, shell.ActiveView);
                     var darkBackground = window.Background;
                     await shell.Commands.ExecuteAsync("theme.light"); Dispatcher.UIThread.RunJobs();
                     Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current.RequestedThemeVariant);
                     Assert.NotEqual(darkBackground, window.Background);
+                    Assert.False(view.FindControl<ToggleSwitch>("AppearanceSwitch")!.IsChecked);
                     Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("current"));
                     Assert.All(view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("nav")), b =>
                     {
@@ -163,11 +165,24 @@ public sealed class RenderedShellTests
                     var content = view.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content is MailPlaceholderView);
                     Assert.True(shell.Commands.CanExecute("att.view.grid"));
                     await shell.Commands.ExecuteAsync("att.view.grid"); Dispatcher.UIThread.RunJobs();
-                    Assert.IsType<AttachmentsPlaceholderView>(content.Content);
+                    Assert.IsType<AttachmentsPlaceholderView>(shell.SecondaryView);
+                    Assert.Same(activeView, content.Content); Assert.False(content.IsVisible);
+                    var attachments = (AttachmentsPlaceholderView)shell.SecondaryView!;
+                    var splitter = attachments.FindControl<GridSplitter>("FilterSplitter")!;
+                    var grid = (Grid)splitter.Parent!;
+                    var before = grid.ColumnDefinitions[0].ActualWidth;
+                    await shell.Commands.ExecuteAsync("att.layout.filters");
+                    window.KeyPress(Avalonia.Input.Key.Right, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.ArrowRight, null);
+                    window.KeyRelease(Avalonia.Input.Key.Right, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.ArrowRight, null);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(grid.ColumnDefinitions[0].ActualWidth > before);
+                    Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 240);
                     await shell.Commands.ExecuteAsync("nav.attachments"); Dispatcher.UIThread.RunJobs();
-                    Assert.IsType<AttachmentsPlaceholderView>(content.Content);
+                    Assert.IsType<AttachmentsPlaceholderView>(shell.SecondaryView);
+                    Assert.Same(activeView, content.Content); Assert.False(content.IsVisible);
                     await shell.Commands.ExecuteAsync("storage.integrity"); Dispatcher.UIThread.RunJobs();
-                    Assert.IsType<global::App.UI.Storage.StorageView>(content.Content);
+                    Assert.IsType<global::App.UI.Storage.StorageView>(shell.SecondaryView);
+                    Assert.Same(activeView, content.Content);
                     await shell.Commands.ExecuteAsync("nav.mail"); Dispatcher.UIThread.RunJobs();
                     Assert.IsType<MailPlaceholderView>(content.Content);
                     ComposeView? compose = null; shell.ComposeRequested += c => compose = c;

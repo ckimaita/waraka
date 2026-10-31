@@ -39,7 +39,7 @@ public sealed record ProviderCapabilities(ProviderCapability Flags)
 public sealed record AccountAuthentication(string AccessToken, Instant? ExpiresAt = null);
 public sealed record AccountConnection(string AccountId, string DisplayName, string Address);
 public sealed record FolderInfo(string Id, string Name, string? Role, bool IsSelectable);
-public sealed record MessageHeader(string Id, string? ThreadId, string? Subject, string? From, Instant? Date, long? Size, IReadOnlySet<string> Flags, IReadOnlyList<AttachmentInfo>? Attachments = null);
+public sealed record MessageHeader(string Id, string? ThreadId, string? Subject, string? From, Instant? Date, long? Size, IReadOnlySet<string> Flags, IReadOnlyList<AttachmentInfo>? Attachments = null, string? FromName = null, Instant? Received = null);
 public sealed record MailReplyContext(IReadOnlyList<string> ReplyTo, IReadOnlyList<string> To, IReadOnlyList<string> Cc, string? MessageId, IReadOnlyList<string>? References = null, bool WasEncrypted = false);
 public sealed record MessageContent(string Id, string? Text, string? Html, IReadOnlyList<AttachmentInfo> Attachments, MailReplyContext? ReplyContext = null, App.Core.Security.SmimeState Smime = App.Core.Security.SmimeState.None);
 public sealed record AttachmentInfo(string Id, string? FileName, string? ContentType, long? Size);

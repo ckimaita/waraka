@@ -8,6 +8,8 @@ public partial class ShellView : UserControl
     public ShellView()
     {
         InitializeComponent();
+        AttachedToVisualTree += (_, _) => SyncAppearance();
+        PropertyChanged += (_, args) => { if (args.Property.Name == nameof(ActualThemeVariant)) SyncAppearance(); };
         SizeChanged += (_, args) =>
         {
             if (DataContext is ShellViewModel viewModel)
@@ -17,9 +19,11 @@ public partial class ShellView : UserControl
         };
     }
 
-    private async void OnShellCommand(object? sender, RoutedEventArgs e)
+    private void SyncAppearance() => AppearanceSwitch.IsChecked = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+    private async void OnAppearanceClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is ShellViewModel model && sender is Avalonia.Controls.Primitives.TemplatedControl { Tag: string id }) await model.Commands.ExecuteAsync(id);
+        if (DataContext is ShellViewModel model)
+            await model.Commands.ExecuteAsync(AppearanceSwitch.IsChecked == true ? "theme.dark" : "theme.light");
     }
     private async void OnNavigationClick(object? sender, RoutedEventArgs e)
     {

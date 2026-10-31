@@ -85,7 +85,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         }
         var selected = uids.Where(uid => beforeUid is null || uid.Id < beforeUid.Value).OrderByDescending(uid => uid.Id).Take(limit).ToArray();
         if (selected.Length == 0) return [];
-        var summaries = await folder.FetchAsync(selected, MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
+        var summaries = await folder.FetchAsync(selected, MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
         return summaries
             .OrderByDescending(summary => summary.Index)
             .Select(summary => new MessageHeader(
@@ -96,7 +96,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 summary.Envelope?.Date is { } date ? Instant.FromDateTimeOffset(date) : null,
                 summary.Size,
                 (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase),
-                Parts(summary)))
+                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null))
             .ToArray();
     }
 

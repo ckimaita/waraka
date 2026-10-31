@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<ISchemaMigration, InitialSchemaMigration>();
         services.AddSingleton<ISchemaMigration, MailIntegrityMigration>();
         services.AddSingleton<ISchemaMigration, MailFeatureMigration>();
+        services.AddSingleton<ISchemaMigration, MessageReceivedMigration>();
         services.AddSingleton<SchemaMigrationRunner>();
         services.AddSingleton<SqliteDatabase>();
         services.AddSingleton<SqliteWriteQueue>();

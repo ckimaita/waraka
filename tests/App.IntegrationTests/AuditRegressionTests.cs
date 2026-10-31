@@ -18,6 +18,28 @@ namespace App.IntegrationTests;
 
 public sealed class AuditRegressionTests : IAsyncLifetime
 {
+    [Fact]
+    public async Task ReaderProjectsSenderReceiptTimeAndFlagsAcrossQueriesAndPendingUnstar()
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
+        var repo = Get<MailReadRepository>();
+        var id = await repo.UpsertMessageAsync(folder, "flagged-id", "receipt fixture", "sender@example.test", "Sender Name", 1000, 10, 3, false, "none", null, receivedUtc: 2000);
+        var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(new Provider()), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), repo, Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active);
+        var projected = Assert.Single(await reader.LoadWindowAsync(new(folder.ToString())));
+        Assert.True(projected.IsFlagged); Assert.Contains("Seen", projected.Flags);
+        Assert.Equal("Sender Name", projected.FromName); Assert.Equal(Instant.FromUnixTimeMilliseconds(1000), projected.Date);
+        Assert.Equal(Instant.FromUnixTimeMilliseconds(2000), projected.Received);
+        Assert.True((await reader.FindMessageAsync(id.ToString()))!.IsFlagged);
+        Assert.Equal(projected.Received, Assert.Single(await reader.SearchAsync("receipt")).Received);
+        await new MailActionService(Get<SqliteWriteQueue>(), active, clock).ApplyAsync([id.ToString()], MailAction.Unflag);
+        // A stale server flag snapshot must not undo the pending local unstar or erase receipt time.
+        await repo.UpsertMessageAsync(folder, "flagged-id", "receipt fixture", "sender@example.test", "Sender Name", 1000, 10, 3, false, "none", null);
+        projected = (await reader.FindMessageAsync(id.ToString()))!;
+        Assert.False(projected.IsFlagged); Assert.Contains("Seen", projected.Flags);
+        Assert.Equal(Instant.FromUnixTimeMilliseconds(2000), projected.Received);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(30)]
@@ -269,12 +291,13 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     {
         var provider = new Provider();
         var first = Enumerable.Range(0, 100).Select(i => new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, (uint)(1000 - i)), null, "page one", "sender@example.test", i == 0 ? clock.Now.Minus(Duration.FromDays(120)) : clock.Now, 100, new HashSet<string>())).ToArray();
-        var last = new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, 1), null, "late page", "sender@example.test", clock.Now, 100, new HashSet<string>());
+        var last = new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, 1), null, "late page", "sender@example.test", clock.Now, 100, new HashSet<string>(), FromName: "Fixture Sender");
         provider.Pages = new() { ["start"] = first, [first[^1].Id] = [last] };
         await Handler(new Factory(provider), new()).ExecuteAsync(new("account:paging", accountId, SyncJobKind.Account), CancellationToken.None);
         var folder = Assert.Single(await Get<MailFolderRepository>().GetForAccountAsync(accountId));
         var stored = await Get<MessageRepository>().GetByFolderAsync(folder.Id, 500);
         Assert.Equal(100, stored.Count); Assert.Contains(stored, m => m.Subject == "late page");
+        Assert.Equal("Fixture Sender", stored.Single(m => m.Subject == "late page").FromName);
     }
 
     [Fact]

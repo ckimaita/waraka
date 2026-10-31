@@ -217,8 +217,8 @@
   <data name="MailFilters" xml:space="preserve"><value>Sort and filters</value></data>
   <data name="MailSort" xml:space="preserve"><value>Sort messages</value></data>
   <data name="MailSortDate" xml:space="preserve"><value>Newest first</value></data>
-  <data name="MailSortSender" xml:space="preserve"><value>Sender</value></data>
-  <data name="MailSortSubject" xml:space="preserve"><value>Subject</value></data>
+  <data name="MailSortSender" xml:space="preserve"><value>Sender A–Z</value></data>
+  <data name="MailSortSubject" xml:space="preserve"><value>Subject A–Z</value></data>
   <data name="MailSortSize" xml:space="preserve"><value>Largest first</value></data>
   <data name="MailUnreadFirst" xml:space="preserve"><value>Unread first</value></data>
   <data name="MailHasAttachment" xml:space="preserve"><value>Has attachments</value></data>
@@ -273,4 +273,57 @@
   <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
   <data name="ThemeCycle" xml:space="preserve"><value>Change appearance</value></data>
   <data name="MailMoreActions" xml:space="preserve"><value>More actions</value></data>
+  <data name="FolderUnreadCount" xml:space="preserve"><value>{0:N0} {0:plural:unread message|unread messages}</value></data>
+  <data name="AttachmentSizeUnknown" xml:space="preserve"><value>Size unavailable</value></data>
+  <data name="AttachmentBytes" xml:space="preserve"><value>{0:N0} B</value></data>
+  <data name="AttachmentKiB" xml:space="preserve"><value>{0:N1} KiB</value></data>
+  <data name="AttachmentMiB" xml:space="preserve"><value>{0:N1} MiB</value></data>
+  <data name="AttachmentGiB" xml:space="preserve"><value>{0:N1} GiB</value></data>
+  <data name="AttachmentTiB" xml:space="preserve"><value>{0:N1} TiB</value></data>
+  <data name="AttachmentDateUnknown" xml:space="preserve"><value>Received date unavailable</value></data>
+  <data name="AttachmentReceivedAt" xml:space="preserve"><value>Received: {0} ({1})</value></data>
+  <data name="AttachmentUnknownSender" xml:space="preserve"><value>Unknown sender</value></data>
+  <data name="AttachmentUnknownInitials" xml:space="preserve"><value>?</value></data>
+  <data name="AttachmentGroupCounts" xml:space="preserve"><value>This page: {0:N0} · Files matching filters: {1:N0}</value></data>
+  <data name="AttachmentGroupPageCount" xml:space="preserve"><value>Files on this page: {0:N0}</value></data>
+  <data name="ComposeFrom" xml:space="preserve"><value>From</value></data>
+  <data name="ComposeFromIdentity" xml:space="preserve"><value>{0} &lt;{1}&gt;</value></data>
+  <data name="ComposeAccountUnavailable" xml:space="preserve"><value>Sending account unavailable</value></data>
+  <data name="ComposeFromExplanation" xml:space="preserve"><value>Choose an account in Settings before starting a new message. Reopened drafts keep their original account.</value></data>
+  <data name="AttachmentSentAt" xml:space="preserve"><value>Sent: {0} ({1})</value></data>
+  <data name="AttachmentPageRange" xml:space="preserve"><value>Files {0:N0}–{1:N0} of {2:N0}</value></data>
+  <data name="AttachmentPageEmpty" xml:space="preserve"><value>No files on this page. Refresh or go to the previous page.</value></data>
+  <data name="FolderAccessibleName" xml:space="preserve"><value>{0}, {1:N0} {1:plural:unread message|unread messages}</value></data>
+  <data name="MessageAccessibleName" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="MailNoSubject" xml:space="preserve"><value>No subject</value></data>
+  <data name="AttachmentResizeFilters" xml:space="preserve"><value>Resize attachment filters</value></data>
+  <data name="MailStar" xml:space="preserve"><value>Star</value></data>
+  <data name="MailUnstar" xml:space="preserve"><value>Unstar</value></data>
+  <data name="MailToggleStar" xml:space="preserve"><value>Star or unstar message</value></data>
+  <data name="MailStarred" xml:space="preserve"><value>Starred message</value></data>
+  <data name="MailSenderDetails" xml:space="preserve"><value>Sender details</value></data>
+  <data name="MailCopySenderName" xml:space="preserve"><value>Copy name</value></data>
+  <data name="MailCopySenderAddress" xml:space="preserve"><value>Copy email address</value></data>
+  <data name="MailMessageDate" xml:space="preserve"><value>Message date {0} ({1})</value></data>
+  <data name="MailReceivedUnknown" xml:space="preserve"><value>Received date unavailable</value></data>
+  <data name="MailSortOldest" xml:space="preserve"><value>Oldest first</value></data>
+  <data name="MailSortSenderDescending" xml:space="preserve"><value>Sender Z–A</value></data>
+  <data name="MailSortSubjectDescending" xml:space="preserve"><value>Subject Z–A</value></data>
+  <data name="MailSortSmallest" xml:space="preserve"><value>Smallest first</value></data>
+  <data name="MailSyncNow" xml:space="preserve"><value>Sync now</value></data>
+  <data name="MailUnread" xml:space="preserve"><value>Unread message</value></data>
+  <data name="MailRecipientsTo" xml:space="preserve"><value>To</value></data>
+  <data name="MailRecipientsCc" xml:space="preserve"><value>Cc</value></data>
+  <data name="MailViewAttachments" xml:space="preserve"><value>Message attachments</value></data>
+  <data name="MailAllAttachments" xml:space="preserve"><value>Show all attachments</value></data>
+  <data name="QuickReply" xml:space="preserve"><value>Quick reply</value></data>
+  <data name="QuickReplyPlain" xml:space="preserve"><value>Plain-text reply with the quoted original. No autosave or encryption. Unsent text stays in memory only.</value></data>
+  <data name="QuickReplyDiscard" xml:space="preserve"><value>Discard</value></data>
+  <data name="QuickReplyUndo" xml:space="preserve"><value>Undo send</value></data>
+  <data name="QuickReplyAccountChanged" xml:space="preserve"><value>Return to the original account before sending this reply.</value></data>
+  <data name="QuickReplyUndone" xml:space="preserve"><value>Send cancelled; reply restored.</value></data>
+  <data name="QuickReplyUndoExpired" xml:space="preserve"><value>The undo-send window has expired.</value></data>
+  <data name="QuickReplyQuoteSubject" xml:space="preserve"><value>Subject: {0}</value></data>
+  <data name="QuickReplyProtectedQuote" xml:space="preserve"><value>Use full Reply to quote an encrypted message with protection.</value></data>
+  <data name="QuickReplyLoading" xml:space="preserve"><value>Waiting for the selected message to load.</value></data>
 </root>

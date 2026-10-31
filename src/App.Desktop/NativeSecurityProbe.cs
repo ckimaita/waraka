@@ -23,6 +23,8 @@ internal static class NativeSecurityProbe
         var encoded = WebUtility.HtmlEncode(sample);
         var status = new TextBlock { Text = strings.GetString("RendererProbeWaiting"), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         var view = new MessageHtmlView { PlainText = sample };
+        var diagnostics = new List<string>();
+        view.ProbeDiagnostic += diagnostics.Add;
         var panel = new DockPanel(); DockPanel.SetDock(status, Dock.Top); panel.Children.Add(status); panel.Children.Add(view);
         var window = new Window { Title = strings.GetString("RendererProbeTitle"), Width = 1024, Height = 768, Content = panel };
         var payloads = new[]
@@ -54,6 +56,11 @@ internal static class NativeSecurityProbe
         void Navigate()
         {
             completing = false;
+            window.RequestedThemeVariant = index % 2 == 0 ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
+            // Exercise retained native-host visibility and plain/HTML transitions.
+            view.IsVisible = false;
+            view.ForcePlainText = true;
+            view.IsVisible = true;
             var payload = payloads[index % payloads.Length];
             var html = "<html><body><h1>" + encoded + "</h1><p>" + "waraka-probe-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "</p>" + payload + "</body></html>";
             // First test the full pipeline; then deliberately bypass it to test the required view guard and its CSP.
@@ -65,7 +72,7 @@ internal static class NativeSecurityProbe
         {
             if (finished) return; finished = true; timer.Stop();
             await trap.DisposeAsync();
-            var report = new { ExpectedCases = payloads.Length * 2, CompletedCases = index, AllCasesPassed = allPassed && index == payloads.Length * 2, Cases = results, TotalRemoteConnections = trap.Connections, ObservedHttpRequests = trap.HttpRequests, Scope = "Synthetic provider sanitizer plus required native view guard/CSP checks. Not the required real-newsletter corpus, all native engine traffic, or other-platform acceptance." };
+            var report = new { ExpectedCases = payloads.Length * 2, CompletedCases = index, AllCasesPassed = allPassed && index == payloads.Length * 2, Cases = results, Diagnostics = diagnostics, TotalRemoteConnections = trap.Connections, ObservedHttpRequests = trap.HttpRequests, Scope = "Synthetic provider sanitizer plus required native view guard/CSP checks. Not the required real-newsletter corpus, all native engine traffic, or other-platform acceptance." };
             await Task.Run(async () =>
             {
                 var path = Path.GetFullPath(reportPath); Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -78,7 +85,7 @@ internal static class NativeSecurityProbe
         async void Complete(bool navigationSucceeded)
         {
             if (completing || finished) return; completing = true; timer.Stop();
-            var observed = false; var scriptExecuted = true; var contentPresent = false; string? adapter = null, engine = null, version = null;
+            var observed = false; var scriptExecuted = true; var contentPresent = false; var readableSurface = false; string? adapter = null, engine = null, version = null;
             try
             {
                 await Task.Delay(150);
@@ -89,15 +96,17 @@ internal static class NativeSecurityProbe
                     // Host-controlled constant diagnostics only; no script from mail is executed by the application.
                     var marker = await native.InvokeScript("document.documentElement.getAttribute('data-unsafe') || 'blocked'").WaitAsync(TimeSpan.FromSeconds(2));
                     var text = await native.InvokeScript("document.body.textContent").WaitAsync(TimeSpan.FromSeconds(2));
+                    var contrast = await native.InvokeScript("getComputedStyle(document.body).color + '|' + getComputedStyle(document.body).backgroundColor").WaitAsync(TimeSpan.FromSeconds(2));
                     static string? Decode(string? value) { try { return value is null ? null : JsonSerializer.Deserialize<string>(value); } catch (JsonException) { return value; } }
                     observed = Decode(marker) is "blocked" or "executed";
                     scriptExecuted = Decode(marker) == "executed";
+                    readableSurface = Decode(contrast) == (index % 2 == 0 ? "rgb(232, 237, 247)|rgb(17, 27, 46)" : "rgb(23, 32, 51)|rgb(255, 255, 255)");
                     contentPresent = Decode(text)?.Contains(sample, StringComparison.Ordinal) == true && Decode(text)?.Contains("waraka-probe-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal) == true;
                 }
             }
             catch (Exception error) when (error is not OperationCanceledException) { }
-            results.Add(new { Case = index % payloads.Length, Layer = index < payloads.Length ? "sanitizer-and-host" : "host-guard-and-csp", NativeNavigationSucceeded = navigationSucceeded, Adapter = adapter, Engine = engine, Version = version, DomObserved = observed, ScriptExecuted = scriptExecuted, FixtureTextPresent = contentPresent, RemoteConnections = trap.Connections });
-            allPassed &= navigationSucceeded && observed && !scriptExecuted && contentPresent && trap.Connections == 0;
+            results.Add(new { Case = index % payloads.Length, Layer = index < payloads.Length ? "sanitizer-and-host" : "host-guard-and-csp", NativeNavigationSucceeded = navigationSucceeded, Adapter = adapter, Engine = engine, Version = version, DomObserved = observed, ScriptExecuted = scriptExecuted, FixtureTextPresent = contentPresent, ReadableSurface = readableSurface, RemoteConnections = trap.Connections });
+            allPassed &= navigationSucceeded && observed && !scriptExecuted && contentPresent && readableSurface && trap.Connections == 0;
             index++;
             if (!allPassed || index == payloads.Length * 2) await FinishAsync();
             else { await Task.Delay(30); Navigate(); }

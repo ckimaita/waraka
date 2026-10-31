@@ -142,8 +142,65 @@ Use `mocks/New-UI.html` as a guide to hierarchy and appearance while preserving 
 
 ## Implemented appearance and navigation (ADR 0016)
 
-The top application bar replaces the side rail for implemented views. Appearance offers Follow system, Light and Dark, persisted as `ui.theme`. Settings exposes the same options. Keyboard users can Tab to the menu and use normal menu keys, or invoke theme.system/theme.light/theme.dark/theme.cycle through the command bar. No existing key bindings are reassigned. Main-window minimum remains 1024×768; mail splitters remain keyboard adjustable.
+The top application bar replaces the side rail for implemented views. Appearance is a sliding Light/Dark switch, persisted as `ui.theme`. Settings retains Follow system, Light and Dark. Keyboard users can Tab to the switch and press Space, or invoke theme.system/theme.light/theme.dark/theme.cycle through the command bar. No existing key bindings are reassigned. Main-window minimum remains 1024×768; mail splitters remain keyboard adjustable.
 
-Current tokens: light app #F1F5F9 / surface #FFFFFF / text #172033 / muted #526078 / border #DCE3EE / accent #4F46E5; dark app #0B1120 / surface #111B2E / text #E8EDF7 / muted #A6B3C8 / border #334155 / accent text #A5B4FC (Fluent action accent #818CF8). Controls use eight-pixel corners, cards twelve. Use semantic resources throughout supporting workflows. Authored HTML mail retains its colors; plain text and surrounding chrome follow the theme. Native title bars remain platform-owned.
+Current tokens: light app #F1F5F9 / surface #FFFFFF / text #172033 / muted #526078 / border #DCE3EE / accent #4F46E5; dark app #0B1120 / surface #111B2E / text #E8EDF7 / muted #A6B3C8 / border #334155 / accent text #A5B4FC (Fluent action accent #818CF8). Controls use eight-pixel corners, cards twelve. Use semantic resources throughout supporting workflows. Sanitized HTML messages follow the app surface, text and accent/link colors in both themes; sender styles remain stripped. Plain text and surrounding chrome follow the theme. Native title bars remain platform-owned.
 
 Mail keeps Reply/Forward/Reply all visible; More actions contains the remaining reader commands and move destination. Privacy notices and S/MIME status remain visible. Attachments retains list/grid/by-sender, filters, metadata, preview and all Save/Open/Go-to-email actions. Calendar/Contacts navigation stays disabled until implemented. Supporting compose/settings/account/command/dialog surfaces share the same application theme.
+
+
+## UI completeness follow-up (2026-10-31)
+
+Folder rows show localized unread badges, suppress zero counts and expose descriptive automation names. Count refresh after actions retains the selected folder. Native folder-item Up/Down selection remains active.
+
+Compose begins with a read-only From field showing its originating account name/address; it is focusable/copyable with ordinary editor shortcuts. Choose a different active account in Settings before creating a new message. Reopened drafts retain their own account even when global selection changes; unavailable accounts are explicit.
+
+Attachment list/grid/group/detail metadata uses selected-culture binary size units, localized type names and NodaTime short dates/times with an explicit zone. Original MIME type remains available through the type tooltip. Unknown sizes/dates/senders are labeled honestly; sent items use a Sent date caption. Metadata refreshes on language changes without resetting selection. Sender groups show available header display name and address (address fallback), local initials and both page and full filtered sender counts; the name is not a trust claim. Existing cached rows without a name continue using their address until headers are refreshed. No contact-photo network lookup is introduced.
+
+Tab/Shift+Tab reaches grouped file buttons; Enter/Space selects one for its detail actions. L/G/B switch attachment views; Enter in the attachment index retains the existing Go to email binding; the command bar exposes remaining named actions. Page range, loading/error/empty states and disabled previous/next states are visible and localized. A failed page fetch retains the previous displayed range. These updates do not implement unavailable target commands or claim formal screen-reader/high-contrast acceptance.
+
+Folder/message list container names are localized user-facing labels (including folder unread totals), not diagnostic record strings. Culture changes refresh those names. See the [UI completeness execution record](ui-completeness-execution-2026-10-31.md) for evidence and release limits.
+
+## Reader and attachment usability corrections (2026-10-31)
+
+The attachment filter/results divider is draggable and keyboard focusable. Tab to it and use Left/Right in 16-pixel increments, or focus it using `att.layout.filters` in the command bar. Filter width is bounded at 160–400 logical pixels; results retain at least 240. Width lasts for the view lifetime.
+
+Mail remains attached while another destination is visible, preserving the native browser controller. Go to email loads the target message before showing Mail, avoiding initialization with the previous message. Plain/HTML switches reuse the controller. This addresses the WebView2 asynchronous initialization-abort path observed in Windows crash events; it does not suppress unrelated dispatcher exceptions.
+
+## Reader actions and sender card (2026-10-31)
+
+Reply, Forward, Reply all, Archive, Delete and Star/Unstar are directly visible in a wrapping toolbar. Star state also appears in the message list. Existing `mail.action.flag` and `mail.action.unflag` remain available for explicit bulk operations; `mail.flag.toggle` chooses the opposite of the current message state and applies it to the selection. The selected message remains selected after a successful refresh when still present. Delete keeps the existing move-to-Trash behavior, without automatic expunge. Actions serialize while one is applying.
+
+A themed sender card distinguishes sender display name, address and initials from the subject/body. Names come from message headers, not an assumed verified contact. Missing names fall back to the address for display; Copy name is disabled when there is no actual name. Copy email address is disabled without an address. Identity text is selectable. Tab to the Copy buttons or invoke `mail.sender.copyname` / `mail.sender.copyaddress` in the command bar. No new default shortcuts replace existing bindings.
+
+The list displays server received time when known, otherwise a clearly labelled message date. The reader shows both fields, formatted via NodaTime in the system time zone and current language. Cached rows without receipt metadata say so until headers refresh. Sender Date is never labelled as received time.
+
+MAIL-10 now follows the owner’s simplified scope: inline plain text, no draft/autosave or S/MIME handling. Full-window replies continue to use the existing protected-draft/outbox flow.
+
+## Mail usability pass (owner follow-up)
+
+The list uses a paperclip marker, unread dot and bold subject/sender, a bottom separator, and a small right-aligned date on the same row as the subject. Date tooltips retain the full localized timestamp and zone. Newest/oldest, largest/smallest, sender A–Z/Z–A and subject A–Z/Z–A all sort the query before pagination; dates use received time with message Date fallback.
+
+Opening a message in the visible reader marks only that message read and refreshes the local count. A hidden reader cannot mark messages read. Mark unread keeps its state through body/image reloads, action refresh and sync; selecting/opening it again can mark it read. A failed read-state update preserves the loaded body and reports an action error. Existing explicit read/unread commands still support bulk selections.
+
+Sender copy buttons are compact icons beside their fields, with localized tooltips/accessibility names. To and Cc display the known recipient lists as selectable text, including multiple recipients; missing/undisclosed/Bcc addresses are not invented. Sender metadata scrolls within a bounded header, preserving body space. Attachments show names and sizes in the reader and open `mail.attachments` scoped to that message/account. Entering that scope clears unrelated global filters and waits for any active attachment query; `att.message.clear` returns to all files.
+
+The native browser fills the body viewport directly and handles its own scrolling; the plain-text fallback is a SelectableTextBlock in its own scroller. A timeout displays fallback without permanently forcing later messages into plain text. The required host guard rewrites external link hrefs to per-document opaque `about:blank` query targets. Only the host map resolves them to an allowed real URL for confirmation; links cannot speculatively fetch their real destinations inside the reader. Mail scripts remain blocked and CSS remains stripped. Explicit Load once/Always for sender continues to govern remote images.
+
+`mail.refresh` is exposed by a Sync now button, queues the existing account sync and displays/locks while queued/running. It preserves selection on completion and retains the configured mirror policies; it does not force full-body downloads outside those policies.
+
+`mail.quickreply` toggles a fixed-height inline editor; opening focuses it and closing retains per-message unsent text without sending or discarding; attachment details collapse to leave space. `mail.quickreply.send`, `.discard` and `.undo` are available by Tab or the command bar. Send/Discard/Undo stay visible at 1024×768. The recipient/subject/quote follow the selected message together. Each message retains its own unsent text in memory; switching back restores that text. Sending verifies selection again and is disabled while the selected body/quote is unavailable. An in-flight send keeps a captured target and updates only its own buffer. Sending uses the durable outbox and checks the active account. Failure retains text; Undo restores it when still eligible. The UI explicitly states plain text, no autosave, no encryption and the quoted original. Unsent text is in memory only until discard/app exit; quick reply does not change the separate full composer’s draft/S/MIME policy.
+
+Plain-text messages/fallback retain selectable body text and expose bounded HTTP/HTTPS/mailto shortcuts underneath it (up to 64 candidate URLs from the first 256 KiB). They use the same `mail.link.open` command and real-URL confirmation as HTML links.
+
+## Quick-reply selection and quoted context correction
+
+An already-open editor now follows message/account identity rather than retaining the first recipient. Reply-To, subject, references and the quoted body all come from the same loaded message. Old/mismatched or failed body loads cannot enable Send. Quote formatting runs off the UI thread and stale formatting results cannot replace a newer selected quote. Empty abandoned buffers are removed; unsent text and each message's send/undo state stay separate in memory. No draft file or server draft is created.
+
+The outgoing reply includes the original subject in a quoted header and the original body with `>` prefixes, below the authored reply. A read-only, scrollable quote preview sits below the editor; the `Re:` prefix is not duplicated. Encrypted/decrypted protected originals use the full Reply workflow to preserve the existing protection policy. The minimum-window, keyboard and no-autosave rules remain unchanged.
+
+## Reader theme and quick-reply toggle
+
+The Quick reply control is a real toggle with checked-state accessibility. The command bar uses the same `mail.quickreply` action. Closing keeps the current per-message buffer in memory, and Send/Undo are disabled while the editor is hidden. Reopening resolves the current selection again, so moving between messages while closed cannot reuse the previous recipient.
+
+The HTML host binds trusted background/text/link colors to `BgSurfaceColor`, `TextColor` and `AccentColor`. Dark uses #111B2E / #E8EDF7 / #A5B4FC; light uses #FFFFFF / #172033 / #4F46E5. Native background, body colors, visited link color and the color-scheme metadata follow the effective app theme, including Follow system. Changing theme regenerates the guarded document on the retained native controller. Sender CSS remains stripped and CSP remains unchanged; opaque protected-link targets, explicit remote-image permission and selectable text remain in force.
