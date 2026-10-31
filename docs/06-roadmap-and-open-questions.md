@@ -12,16 +12,9 @@ Current requirement/backlog status and the only ordered work queue live in [the 
 **M6: Microsoft Graph.** Mail, calendar, contacts, free/busy for attendees via Graph.
 **M7: Polish.** Languages, RTL pass, performance against 100k-message store, and accessibility audit. Distribution, signing, and auto-update remain deferred; packaging policy requires that later decision. Mock-guided light/dark appearance is implemented under ADR 0016; full visual, scaling and accessibility acceptance remains open.
 
-## 2. Spikes (each produces an ADR with evidence)
-| ID | Question | Done when |
-|---|---|---|
-| S1 | Which webview control renders sanitized HTML on Windows, macOS and Linux with remote content blocked and scripts off? | A prototype renders 20 real-world newsletters on all OSes; limits and licensing recorded. |
-| S2 | CalDAV/CardDAV: existing library or custom client? Discovery and sync-token behavior on iCloud, Fastmail, Nextcloud, and (limited) Google. | Round-trip create/update/delete works against at least two servers. |
-| S3 | Cross-platform secret store and S/MIME key/cert storage. | Store/retrieve works on all OSes, including a headless Linux fallback story. |
-| S4 | Accepted: plain text + optional HTML (ADR 0005/0008). | Validate v1 draft round trips, MIME output, RTL, and accessibility. Rich editor evaluation is future work, not a v1 prerequisite. |
-| S5 | Plural-capable localization formatter and translator workflow. | Chosen formatter handles plurals in en, ru, ar; resx workflow documented. |
-| S6 | Performance: FTS5 and list virtualization at 100k messages. | Targets in section 5 of the product spec are met or revised. |
-| S7 | PDF preview backend for ATT-5/ATT-8; PdfLibCore is a candidate, not selected. | Write an ADR with a maintained, explicitly pinned PDFium/native-ABI and Windows/macOS/Linux RID result; malformed/encrypted/large-page fixtures; bounded input/pixel/memory work and crash/timeout-isolation evidence; no document scripts/actions/external fetches; native license inventory; keyboard/localized/a11y viewer prototype. Do not adopt the old default native baseline without this evidence. See [library evaluation](library-evaluation-2026-10-30.md). |
+## 2. Spikes
+
+The canonical [spike register is product spec section 9](01-product-spec.md#9-spikes-needed-and-remaining-validation-gates). It preserves S1–S7, records their existing evidence and remaining gates, and adds S8–S16 for attachment handoff/scanning/isolation, task/to-do/note models, entry inference, travel reminders, query tuning, hostile calendar input and provider capability mapping. Each entry defines its exit evidence and dependencies. Do not maintain another spike-status table here. Deferred work stays deferred; an investigation is not implementation or release acceptance.
 
 ## 3. Risks
 - **R1: HTML rendering** is the largest technical risk (webview availability and behavior differ per OS).
@@ -63,6 +56,8 @@ Owner follow-up: Linux Radicale transport investigation is deferred. Its optiona
 
 M0 foundations are implemented, with native/release evidence still open. M1–M3 have substantial implementations and explicit gaps; none is blanket release-accepted. M4 has a codec foundation only. M5/M6 production functionality is not built; the DAV harness is a spike. M7 has theme/localization/performance/keyboard foundations, not a complete polish/accessibility pass. See the per-ID register for exact status.
 
-S1: 40 synthetic Windows native cases pass, but real newsletters and normal-window lifecycle remain open. S2: controlled Nextcloud/Radicale protocol evidence exists; production DAV is absent and Linux Radicale investigation deferred. S3: secret adapters and Windows software certificates exist; lifecycle/real chains/current trust and later-OS keys remain open. S4: plain-text compose/MIME/drafts exist; full native RTL/a11y/provider acceptance remains. S5: formatter/resources/workflow exist; human launch-language sign-off pending. S6: query/virtualization probes exist; startup target and full workload acceptance remain open. S7 is post-launch and unadopted.
+Current S1–S16 status and exit criteria are maintained only in product spec section 9.
 
 Do not add a second ordered queue here. Next deliveries and all security/query backlog acceptance criteria are in [product spec section 8](01-product-spec.md#8-concrete-next-deliveries).
+
+Calendar expansion CAL-5–9 (tasks/to-dos, personal notes, per-entry type/color and travel planning) is queued in the canonical register. Run its data-model/provider/privacy design spike before extending the Calendar schema; first-release phasing and optional routing/location integrations remain OPEN. See the product spec for the actual requirements and travel options.

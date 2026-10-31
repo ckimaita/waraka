@@ -30,6 +30,8 @@ Last reconciled: 2026-10-30. **The single source of truth for requirements, back
 
 The account removal service and unread-count query already exist; their missing UI is explicitly recorded rather than counted as complete. Attachment Open currently confirms and launches through the OS; it has no integrated scan verdict/origin handoff. Calendar/Contacts navigation stays disabled. `App.Dav` and `App.Graph` are project shells; their existence and a successful DAV spike do not establish production functionality.
 
+The owner also requested tasks, to-dos, Keep-style personal notes, per-entry colors/type inference and travel buffers/time-to-leave notices. These are queued as CAL-5–9 in the canonical register, with delivery phase, task/note models and any routing/location integration explicitly OPEN. The product spec contains the travel brainstorming; no external service or location collection has been enabled.
+
 ## Evidence
 
 Latest local quality run: **186 passed, one Windows-skipped Linux-specific test** (Core 11, Data 9, Sync 4, Integration 111 passed/1 skipped, UI 51); audited restore, Release build, whitespace and redacted history/worktree Gitleaks pass. Non-gating analyzer warnings remain. This is local evidence for the redesign, not fresh remote CI or complete v1 acceptance.
@@ -37,3 +39,6 @@ Latest local quality run: **186 passed, one Windows-skipped Linux-specific test*
 Older commits d2b255a/20e082a passed active Windows/macOS/Linux, secret scanning and Nextcloud CI. Their results do not certify the current revision. Linux Radicale investigation remains owner-deferred/manual. Windows 11 x64 ships first; macOS/Linux native acceptance gates their later releases. The owner keeps the real-newsletter corpus pending and controlled Google/mailbox tests in use.
 
 Historical detail: [mail/native/performance execution](remaining-work-execution-2026-10-30.md), [redesign execution](ui-redesign-execution-2026-10-30.md), [initial audit](code-audit-2026-10-29.md), [quality policy](code-quality-and-security.md), [ADR 0015](adr/0015-windows-smime-idle-and-local-calendar-foundations.md), [ADR 0016](adr/0016-mock-guided-desktop-redesign-and-appearance.md). Canonical deferred/non-goal scope and next deliveries are sections 7.5 and 8 of the product spec.
+
+
+Required design experiments and remaining original spike acceptance are in [product spec section 9](01-product-spec.md#9-spikes-needed-and-remaining-validation-gates), with requirement links, exit evidence and delivery dependencies.
