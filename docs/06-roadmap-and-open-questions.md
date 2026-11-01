@@ -56,8 +56,14 @@ Owner follow-up: Linux Radicale transport investigation is deferred. Its optiona
 
 M0 foundations are implemented, with native/release evidence still open. M1–M3 have substantial implementations and explicit gaps; none is blanket release-accepted. M4 has a codec foundation only. M5/M6 production functionality is not built; the DAV harness is a spike. M7 has theme/localization/performance/keyboard foundations, not a complete polish/accessibility pass. See the per-ID register for exact status.
 
-Current S1–S16 status and exit criteria are maintained only in product spec section 9.
+Current S1–S19 status and exit criteria are maintained only in product spec section 9.
 
 Do not add a second ordered queue here. Next deliveries and all security/query backlog acceptance criteria are in [product spec section 8](01-product-spec.md#8-concrete-next-deliveries).
 
 Calendar expansion CAL-5–9 (tasks/to-dos, personal notes, per-entry type/color and travel planning) is queued in the canonical register. Run its data-model/provider/privacy design spike before extending the Calendar schema; first-release phasing and optional routing/location integrations remain OPEN. See the product spec for the actual requirements and travel options.
+
+## Operational backlog links
+
+[Waraka Build](https://github.com/users/ckimaita/projects/2) tracks execution of the canonical delivery order. [The requirement/issue map](github-project-backlog.md) links all recorded spikes, implementation/acceptance slices and explicit deferrals. Use issue prerequisites and requirement IDs; this does not add a second roadmap or approve the separate JMAP proposal.
+
+Owner-requested printing (MAIL-11), offline link lists (SEC-7), tracking cleanup (SEC-8) and conditional YARA-compatible rules (SEC-9) are planned with phase undecided. S17–S19 gate feed/matcher policy, safe cleanup and rule-engine adoption respectively; they complement S9 and preserve the current delivery order. See the canonical register and issue map for acceptance/dependencies.

@@ -53,3 +53,13 @@ The mail usability follow-up adds attachment/unread markers, separators and righ
 Quick-reply correction: an open editor follows the selected message, including recipient, subject, references and quote; unsent text and send/undo state are kept per message in memory. The reply quotes the original subject/body with a visible preview. Selection and body readiness are rechecked before send, and completion of an earlier send cannot mutate the next editor. Encrypted quoting remains in full Reply. See the updated MAIL-10 and execution record.
 
 Appearance follow-up: Quick reply is now an open/close toggle that retains in-memory text; HTML reader background/text/links follow light/dark semantic tokens and update when the theme changes, using the retained browser and existing content/link safeguards.
+
+## GitHub execution tracking
+
+[Waraka Build](https://github.com/users/ckimaita/projects/2) now tracks actionable backlog slices, original/additional spikes and explicitly deferred/proposed work. See [the issue/requirement map](github-project-backlog.md) for stable links. Requirements, acceptance and ordered deliveries remain canonical in the product spec; board fields are operational status, not a second specification. S8 is the next Ready investigation; estimates, iterations and assignees were not invented. The existing JMAP issue remains an unscheduled proposal.
+
+Printing (MAIL-11), offline link lists (SEC-7), tracking-parameter cleanup (SEC-8) and evaluation of curated YARA-compatible scanning (SEC-9) were added to the canonical backlog and GitHub execution board on 2026-10-31. None is implemented; S17–S19 require evidence/ADRs and launch phase remains undecided. No feed updates, new network permissions or scanner dependency were enabled.
+
+S8 workshop: attachment category policy is owner-decided in [ADR 0017](adr/0017-attachment-handoff-category-policy.md). Confirmation on every Open, blocked Open/warned Save for unavailable origin protection, eligible Open with scanner-unavailable notice and no native-rejection override are also owner-decided. Native implementation/validation has not started.
+
+YARA local scanning direction is owner-decided in [ADR 0018](adr/0018-yara-scanning-direction.md). S9 [#12](https://github.com/ckimaita/waraka/issues/12) is closed as superseded; its uncompleted behavior/platform validation transfers to S19 [#70](https://github.com/ckimaita/waraka/issues/70) and scanner implementation [#30](https://github.com/ckimaita/waraka/issues/30). This is not implemented protection or completed validation; runtime/binding/ruleset details remain pending.

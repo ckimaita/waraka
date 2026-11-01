@@ -58,3 +58,9 @@ Current stable version and release date; maintenance activity; license; supporte
 ## Mock-guided appearance update (2026-10-30)
 
 The owner requested the whole implemented UI follow `mocks/New-UI.html` as a guide, retaining existing features, with light and dark themes. [ADR 0016](adr/0016-mock-guided-desktop-redesign-and-appearance.md) records the top-navigation/default styling and persisted System/Light/Dark implementation. Avalonia Fluent remains selected; no new UI dependency is added. Attachment handoff, database tuning and remaining security recommendations are queued in [the backlog](backlog.md).
+
+## Attachment handoff category policy
+
+[ADR 0017](adr/0017-attachment-handoff-category-policy.md) records the owner-decided eligible Open versus Save-only categories, no in-app launch bypass and native security rejection handling. The owner also decided confirmation on every Open, warned Save when origin protection is unavailable (Open blocked), eligible Open with an explicit scanner-unavailable notice, and no native-rejection override. S8 remains open for native technical decisions and prototype evidence. This is not implemented protection.
+
+YARA local scanning direction is owner-decided in [ADR 0018](adr/0018-yara-scanning-direction.md). S9 [#12](https://github.com/ckimaita/waraka/issues/12) is closed as superseded; its uncompleted behavior/platform validation transfers to S19 [#70](https://github.com/ckimaita/waraka/issues/70) and scanner implementation [#30](https://github.com/ckimaita/waraka/issues/30). This is not implemented protection or completed validation; runtime/binding/ruleset details remain pending.
