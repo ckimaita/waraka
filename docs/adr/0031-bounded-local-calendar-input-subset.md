@@ -1,0 +1,9 @@
+# ADR 0031: Bounded local Calendar input subset
+
+Date: 2026-11-01. Status: DEFAULT for explicit local-file input; partial S15 result, not full spike closure. Evidence: [controlled S15 report](../spikes/s15-local-calendar-input-2026-11-01.md).
+
+Apply a bounded linear lexical preflight before iCal.NET parsing. Accept only Calendar/VEVENT/VALARM components and one master per UID, unambiguous single-instance exceptions, known IANA/Windows zone IDs resolved through Tzdb and bounded basic daily/weekly/monthly/yearly recurrence. Reject VTIMEZONE blocks, unsupported frequencies/combinatorial filters, excessive counts/lists, duplicate rule keys/masters and malformed nesting. Folded properties have the same aggregate limits. Existing structured event/unknown-property preservation remains within the accepted subset; refusal leaves the source untouched and returns an actionable localized format-limit message.
+
+The accepted subset and numeric bounds are recorded in the spike report, replacing an implicit general-iCalendar import promise. It is appropriate for the first local Calendar iteration and Library booking-to-event creation. Do not silently loosen these limits to accommodate a fixture. A broader recurrence/custom-zone design needs new evidence and a superseding ADR. This does not change the owner's explicit IANA zones, local-first or lean-v1 priorities.
+
+Existing cancellation/elapsed/yield limits still do not interrupt a library call in progress. Hard process containment/native hostile-input acceptance stays in the essential Windows release floor; S15 remains partial and #18 stays open. Production DAV/Graph and automatic invite ingestion remain deferred. This scoped result supports continued controlled local-workspace development without claiming the release safety gate is complete.

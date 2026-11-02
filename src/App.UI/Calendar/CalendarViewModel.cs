@@ -243,7 +243,7 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     {
         if (busy) return; busy = true; idle = new(TaskCreationOptions.RunContinuationsAsynchronously); Changed(nameof(IsBusy)); Changed(nameof(CanBrowse)); Changed(nameof(CanEdit));
         try { await action(); }
-        catch (ArgumentException e) { status = e.Message == "CalendarExceptionEditUnsupported" ? "CalendarExceptionEditUnsupported" : "LocalCalendarInvalid"; }
+        catch (ArgumentException e) { status = e.Message == "CalendarExceptionEditUnsupported" ? "CalendarExceptionEditUnsupported" : e.Message == "CalendarUnsupportedInput" ? "CalendarUnsupportedInput" : "LocalCalendarInvalid"; }
         catch { status = "StatusError"; }
         finally { busy = false; idle.TrySetResult(); Changed(nameof(IsBusy)); Changed(nameof(CanBrowse)); Changed(nameof(CanEdit)); Changed(nameof(Status)); }
     }

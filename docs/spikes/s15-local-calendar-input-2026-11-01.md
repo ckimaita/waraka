@@ -1,0 +1,11 @@
+# S15 controlled result: local Calendar input subset
+
+Revision context: after abe23e1; pinned iCal.NET 5.2.3. Synthetic input only; no mailbox or external calendar was used.
+
+The controlled Calendar suite now has 36 passing cases, including 16 S15 cases. Supported daily/weekly/monthly/yearly rules repeat deterministically; existing DST, all-day, EXDATE, moved/cancelled exception and reminder fixtures pass. Preflight refuses second/minute/hour frequencies, time-combination/BYSETPOS rules, excessive/invalid counts, conflicting COUNT/UNTIL, duplicate fields, invalid ordinal weekdays, VTIMEZONE blocks, duplicate masters and mismatched nesting. Folded rules share the same bounds; excessive explicit date lists are refused. Original strings/files are not modified by refusal.
+
+Use a linear StringBuilder preflight before the third-party parser: 1 MiB, 20000 physical lines, 65536 characters per unfolded property, 1024-character header, 500 VEVENTs, eight VALARMs per event, one RRULE per event, 2048-character rule and 512 total RDATE/EXDATE values. Support basic frequency/interval/count/until/date-filter/weekday-start fields; finite numeric/list bounds reject combinatorial time filters. Calendar/VEVENT/VALARM are the only component types accepted. Resolve IANA/known Windows zone IDs with Tzdb; embedded VTIMEZONE definitions cannot shadow them. This is deliberately a limited v1 file-input format, not full RFC 5545 interoperability.
+
+Existing runtime expansion limits remain: maximum 366-day range, 1000 unmatched increments, 10000 yielded occurrences and a three-second check between yields. These checks and the preflight reduce the accepted work domain; they are not process isolation or a hard timeout inside a library call. Production containment remains an explicit essential-floor/release item and S15 is not fully closed. No normal DAV/invite ingestion is enabled by this result. Preserve unsupported source files/resources and report the supported limits rather than rebuilding them.
+
+Reproduce: dotnet test tests/App.IntegrationTests --no-restore -c Release --filter FullyQualifiedName~Calendar. The captured controlled run reported 36 passing tests in approximately one second; that is test-suite evidence, not a broad performance certification. See ADR 0031 for the implementation decision and remaining gate.

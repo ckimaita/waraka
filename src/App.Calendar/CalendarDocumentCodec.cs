@@ -15,12 +15,12 @@ namespace App.Calendar;
 /// <summary>Single-UID calendar resources, including recurrence exceptions. Imported source remains verbatim.</summary>
 public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
 {
-    private const int MaximumCharacters = 1_048_576;
     public CalendarDocument Read(string raw)
     {
         var calendar = Parse(raw);
         if (calendar.Events.Count is 0 or > 500 || calendar.Events.Any(e => string.IsNullOrWhiteSpace(e.Uid))) throw new ArgumentException("CalendarInvalidDocument");
         var uids = calendar.Events.Select(e => e.Uid).Distinct(StringComparer.Ordinal).ToArray();
+        if (calendar.Events.Count(e => e.RecurrenceIdentifier is null) != 1 || calendar.Events.Where(e => e.RecurrenceIdentifier is not null).GroupBy(e => e.RecurrenceIdentifier!.StartTime).Any(g => g.Count() > 1) || calendar.Events.Any(e => e.RecurrenceIdentifier is { } id && id.Range != RecurrenceRange.ThisInstance)) throw new ArgumentException("CalendarUnsupportedInput");
         if (uids.Length != 1) throw new ArgumentException("CalendarSingleResourceRequired");
         var master = calendar.Events.FirstOrDefault(e => e.RecurrenceIdentifier is null) ?? throw new ArgumentException("CalendarInvalidDocument");
         foreach (var item in calendar.Events)
@@ -213,16 +213,7 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
     }
     private static Ical.Net.Calendar Parse(string raw)
     {
-        if (raw.Length is 0 or > MaximumCharacters) throw new ArgumentException("CalendarInvalidDocument");
-        var depth = 0; var lines = 0;
-        using var reader = new StringReader(raw);
-        while (reader.ReadLine() is { } line)
-        {
-            if (++lines > 20_000 || line.Length > 65_536) throw new ArgumentException("CalendarEvaluationLimit");
-            if (line.StartsWith("BEGIN:", StringComparison.OrdinalIgnoreCase) && ++depth > 16) throw new ArgumentException("CalendarEvaluationLimit");
-            if (line.StartsWith("END:", StringComparison.OrdinalIgnoreCase) && --depth < 0) throw new ArgumentException("CalendarInvalidDocument");
-        }
-        if (depth != 0) throw new ArgumentException("CalendarInvalidDocument");
+        CalendarInputLimits.Validate(raw);
         return Ical.Net.Calendar.Load(raw) ?? throw new ArgumentException("CalendarInvalidDocument");
     }
 }

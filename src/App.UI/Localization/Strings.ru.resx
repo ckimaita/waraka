@@ -180,4 +180,5 @@
 <data name="CalendarReminderUncertain" xml:space="preserve"><value>Request outcome uncertain; not automatically repeated</value></data>
 <data name="CalendarReminderUnsupported" xml:space="preserve"><value>Unsupported reminder schedule</value></data>
 <data name="CalendarReminderMissed" xml:space="preserve"><value>Missed or expired reminder</value></data>
+<data name="CalendarUnsupportedInput" xml:space="preserve"><value>This calendar input is outside the supported limits. Use IANA/known Windows zones without VTIMEZONE blocks, and daily/weekly/monthly/yearly recurrence with basic date rules. The original source is unchanged.</value></data>
 </root>
