@@ -10,17 +10,17 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-namespace App.LibrarySpike;
+namespace App.Mail.Library;
 
-public static class LibraryPrototypeParser
+public static class LibraryMessageParser
 {
-    public static ParsedLibraryMessage Prepare(ParsedLibraryMessage input, string? originalHtml, IHtmlDocumentPolicy sanitizer)
+    public static ParsedLibraryMessage Prepare(ParsedLibraryMessage input, string? originalHtml, IHtmlDocumentPolicy sanitizer, bool captureStructured = true)
     {
         if (input.Text.Length > 1_048_576 || originalHtml?.Length > 1_048_576 || originalHtml?.Count(c => c == '<') > 10000) throw new ExtractionLimitException();
         if (originalHtml is null) return input;
         using var original = new HtmlParser().ParseDocument(originalHtml); var structured = input.StructuredData.ToList(); var index = 0; var characters = structured.Sum(s => s.Content.Length);
-        foreach (var element in original.QuerySelectorAll("script[type='application/ld+json']")) { var content = element.TextContent; characters += content.Length; if (structured.Count >= 32 || characters > 262144) throw new ExtractionLimitException(); structured.Add(new("jsonld", content, "jsonld:" + index++)); }
-        foreach (var item in original.QuerySelectorAll("[itemscope][itemtype]"))
+        foreach (var element in original.QuerySelectorAll("script[type='application/ld+json']").Where(_ => captureStructured)) { var content = element.TextContent; characters += content.Length; if (structured.Count >= 32 || characters > 262144) throw new ExtractionLimitException(); structured.Add(new("jsonld", content, "jsonld:" + index++)); }
+        foreach (var item in original.QuerySelectorAll("[itemscope][itemtype]").Where(_ => captureStructured))
         {
             var type = item.GetAttribute("itemtype"); if (type is null || !type.StartsWith("https://schema.org/", StringComparison.OrdinalIgnoreCase) && !type.StartsWith("http://schema.org/", StringComparison.OrdinalIgnoreCase)) continue;
             var values = new Dictionary<string, object?> { { "@context", "https://schema.org" }, { "@type", type } };
@@ -28,10 +28,10 @@ public static class LibraryPrototypeParser
             var content = JsonSerializer.Serialize(values); characters += content.Length; if (structured.Count >= 32 || characters > 262144) throw new ExtractionLimitException(); structured.Add(new("jsonld", content, "microdata:" + index++));
         }
         var clean = sanitizer.Sanitize(originalHtml, false) ?? throw new ExtractionLimitException(); using var document = new HtmlParser().ParseDocument(clean);
-        return input with { Text = string.IsNullOrWhiteSpace(input.Text) ? document.Body?.TextContent ?? "" : input.Text, SanitizedHtml = clean, StructuredData = structured, DocumentCulture = original.DocumentElement?.GetAttribute("lang"), TextDerivedFromHtml = string.IsNullOrWhiteSpace(input.Text) };
+        return input with { Text = string.IsNullOrWhiteSpace(input.Text) ? document.Body?.TextContent ?? "" : input.Text, SanitizedHtml = clean, StructuredData = structured, DocumentCulture = input.DocumentCulture ?? original.DocumentElement?.GetAttribute("lang"), TextDerivedFromHtml = string.IsNullOrWhiteSpace(input.Text) };
     }
 }
-public sealed class LibraryPrototype(ICalendarDocumentCodec calendar) : IExtractor
+public sealed class VersionedLibraryExtractor(ICalendarDocumentCodec calendar) : IExtractor
 {
     public string Id => "waraka.library"; public int Version => 10000 + RuleSet.Version;
     private static Regex Pattern(string value) => new(value, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(250));
@@ -44,7 +44,7 @@ public sealed class LibraryPrototype(ICalendarDocumentCodec calendar) : IExtract
     private static readonly (int Version, IReadOnlyList<(TrackingRule Data, Regex Pattern)> Rules) RuleSet = LoadRules();
     private static (int Version, IReadOnlyList<(TrackingRule Data, Regex Pattern)> Rules) LoadRules()
     {
-        var assembly = typeof(LibraryPrototype).Assembly; var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(".tracking-rules.json", StringComparison.Ordinal)); using var stream = assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException("LibraryRulesUnavailable"); var source = JsonSerializer.Deserialize<TrackingRuleSet>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? throw new InvalidOperationException("LibraryRulesUnavailable");
+        var assembly = typeof(VersionedLibraryExtractor).Assembly; var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(".tracking-rules.json", StringComparison.Ordinal)); using var stream = assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException("LibraryRulesUnavailable"); var source = JsonSerializer.Deserialize<TrackingRuleSet>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? throw new InvalidOperationException("LibraryRulesUnavailable");
         if (source.Version is < 1 or > 9999 || source.Rules.Count is 0 or > 32 || source.Rules.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != source.Rules.Count) throw new InvalidOperationException("LibraryRulesUnavailable");
         foreach (var rule in source.Rules) if (rule.Id.Length is 0 or > 32 || rule.Pattern.Length > 256 || !Uri.TryCreate(rule.UrlPrefix, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !(uri.Host.Equals(rule.Domain, StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith("." + rule.Domain, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("LibraryRulesUnavailable");
         return (source.Version, source.Rules.Select(r => (r, Pattern(r.Pattern))).ToArray());
@@ -99,7 +99,7 @@ public sealed class LibraryPrototype(ICalendarDocumentCodec calendar) : IExtract
                     if (type is "Order" or "Invoice")
                     {
                         var money = Object(element, "totalPaymentDue"); var amount = Number(element, "totalPrice") ?? Number(money, "value"); var currency = Text(element, "priceCurrency") ?? Text(money, "currency"); var merchant = Name(element, "seller") ?? Name(element, "provider") ?? message.SenderName ?? SenderDomain(message.Sender); var identifier = Text(element, "orderNumber") ?? Text(element, "confirmationNumber") ?? Text(element, "identifier") ?? Text(element, "invoiceNumber"); var date = Date(Text(element, "orderDate") ?? Text(element, "dateCreated"));
-                        Add(LibraryKind.Receipt, "receipt:" + Key(type + "|" + (identifier ?? path)), new(Title: merchant, Provider: merchant, Identifier: identifier, Category: type.ToLowerInvariant(), Date: date, Amount: amount, Currency: Currency(currency), AttachmentId: ReceiptAttachment(message)?.Id, NeedsReview: date is null, AmountUncertain: amount is null || Currency(currency) is null, DateInferred: date is null), 0.95, range, ExtractionSourceKind.Structured);
+                        Add(LibraryKind.Receipt, "receipt:" + Key(type + "|" + (identifier ?? source.Locator + path)), new(Title: merchant, Provider: merchant, Identifier: identifier, Category: type.ToLowerInvariant(), Date: date, Amount: amount, Currency: Currency(currency), AttachmentId: ReceiptAttachment(message)?.Id, NeedsReview: date is null, AmountUncertain: amount is null || Currency(currency) is null, DateInferred: date is null), 0.95, range, ExtractionSourceKind.Structured);
                     }
                     if (type is "FlightReservation" or "LodgingReservation" or "HotelReservation" or "RentalCarReservation" or "FoodEstablishmentReservation" or "EventReservation")
                     {
@@ -110,7 +110,7 @@ public sealed class LibraryPrototype(ICalendarDocumentCodec calendar) : IExtract
                         if (allDay && zone is null) { zone = "UTC"; timeUncertain = false; }
                         timeUncertain |= unsupportedZone; if (!allDay && zone is not null && end is { } localEnd) { try { _ = DateTimeZoneProviders.Tzdb[zone].AtStrictly(localEnd); } catch (ArgumentException) { timeUncertain = true; } }
                         var place = Name(reservation, "departureAirport") ?? Name(reservation, "location") ?? Text(reservation, "address") ?? Text(element, "location"); var url = SafeUrl(Text(element, "url") ?? Text(reservation, "url"));
-                        Add(LibraryKind.Booking, "booking:" + Key(type + "|" + (identifier ?? path)), new(Title: Text(reservation, "name") ?? provider, Provider: provider, Identifier: identifier, Category: type switch { "FlightReservation" => "flight", "LodgingReservation" or "HotelReservation" => "hotel", "RentalCarReservation" => "car", "FoodEstablishmentReservation" => "restaurant", _ => "event" }, Start: start, End: end, TimeZoneId: zone, SourceOffset: offset, Place: place, Url: url, NeedsReview: start is null || end is null || zone is null || end <= start || timeUncertain, AllDay: allDay, SourceStartText: Clean(startText, 128), SourceEndText: Clean(endText, 128), EndSourceOffset: endOffset, SourceTimeZoneId: sourceZone), 0.95, range, ExtractionSourceKind.Structured);
+                        Add(LibraryKind.Booking, "booking:" + Key(type + "|" + (identifier ?? source.Locator + path)), new(Title: Text(reservation, "name") ?? provider, Provider: provider, Identifier: identifier, Category: type switch { "FlightReservation" => "flight", "LodgingReservation" or "HotelReservation" => "hotel", "RentalCarReservation" => "car", "FoodEstablishmentReservation" => "restaurant", _ => "event" }, Start: start, End: end, TimeZoneId: zone, SourceOffset: offset, Place: place, Url: url, NeedsReview: start is null || end is null || zone is null || end <= start || timeUncertain, AllDay: allDay, SourceStartText: Clean(startText, 128), SourceEndText: Clean(endText, 128), EndSourceOffset: endOffset, SourceTimeZoneId: sourceZone), 0.95, range, ExtractionSourceKind.Structured);
                     }
                     foreach (var property in element.EnumerateObject()) if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array) Visit(property.Value, path + "/" + property.Name, depth + 1);
                 }

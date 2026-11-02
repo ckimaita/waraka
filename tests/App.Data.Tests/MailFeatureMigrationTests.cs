@@ -24,7 +24,7 @@ public sealed class MailFeatureMigrationTests
                     INSERT INTO attachments(message_id,part_id,filename,type_group,direction,received_utc) VALUES(1,'mime:2','kept.pdf','pdf','received',0);
                     """; await seed.ExecuteNonQueryAsync();
             }
-            await new SqliteDatabase(factory, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()])).InitializeAsync();
+            await new SqliteDatabase(factory, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration(), new LibraryExtractionMigration()])).InitializeAsync();
             Assert.Single(Directory.GetFiles(directory, "*.pre-v2-*.backup"));
             await using var upgraded = await factory.OpenAsync(); await using var check = upgraded.CreateCommand();
             check.CommandText = "SELECT group_concat(sync_mode,',') FROM (SELECT sync_mode FROM folders ORDER BY id)"; Assert.Equal("inherit,window,full", await check.ExecuteScalarAsync());
@@ -32,7 +32,7 @@ public sealed class MailFeatureMigrationTests
             check.CommandText = "SELECT count(*) FROM messages_fts WHERE messages_fts MATCH 'preserved'"; Assert.Equal(1L, await check.ExecuteScalarAsync());
             check.CommandText = "SELECT received_utc FROM messages WHERE id=1"; Assert.Equal(DBNull.Value, await check.ExecuteScalarAsync());
             check.CommandText = "SELECT provider_labels_json FROM messages WHERE id=1"; Assert.Equal(DBNull.Value, await check.ExecuteScalarAsync());
-            check.CommandText = "SELECT max(version) FROM schema_migrations"; Assert.Equal(9L, await check.ExecuteScalarAsync());
+            check.CommandText = "SELECT max(version) FROM schema_migrations"; Assert.Equal(10L, await check.ExecuteScalarAsync());
         }
         finally { SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
     }

@@ -97,6 +97,7 @@ public static class Program
         builder.Services.AddSingleton<global::App.UI.Calendar.CalendarViewModel>();
         builder.Services.AddSingleton<global::App.UI.Calendar.CalendarView>();
         builder.Services.AddSingleton<Func<global::App.UI.Calendar.CalendarView>>(sp => () => sp.GetRequiredService<global::App.UI.Calendar.CalendarView>());
+        builder.Services.AddSingleton<global::App.Core.Library.ILibraryExtractionWorker, global::App.Mail.Library.LibraryExtractionWorker>();
         builder.Services.AddSingleton<global::App.Core.Contacts.IAutomaticContactWorker, global::App.Mail.Contacts.AutomaticContactWorker>();
         builder.Services.AddSingleton<global::App.Core.Contacts.IContactDocumentCodec, global::App.Mail.Contacts.VCardDocumentCodec>();
         builder.Services.AddSingleton<global::App.UI.Contacts.ContactsViewModel>();

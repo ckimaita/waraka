@@ -46,17 +46,20 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             return id;
         }, cancellationToken);
 
-    public Task SaveBodyAsync(long messageId, string? textBody, string? htmlBody, string? sanitizedHtml, string? rawHeaders, CancellationToken cancellationToken = default, App.Core.Security.SmimeState smime = App.Core.Security.SmimeState.None) =>
+    public Task SaveBodyAsync(long messageId, string? textBody, string? htmlBody, string? sanitizedHtml, string? rawHeaders, CancellationToken cancellationToken = default, App.Core.Security.SmimeState smime = App.Core.Security.SmimeState.None, IReadOnlyList<App.Core.Library.StructuredMailData>? structuredData = null, string? structuredStatus = null, string? documentCulture = null) =>
         writeQueue.ExecuteAsync(async (connection, transaction, token) =>
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO message_bodies(message_id, text_body, html_body, sanitized_html, raw_headers) VALUES ($messageId, $textBody, $htmlBody, $sanitizedHtml, $rawHeaders) ON CONFLICT(message_id) DO UPDATE SET text_body = excluded.text_body, html_body = excluded.html_body, sanitized_html = excluded.sanitized_html, raw_headers = excluded.raw_headers; UPDATE messages SET smime_state=$smime, body_state = 'cached', snippet = COALESCE($textBody, snippet) WHERE id = $messageId;";
+            command.CommandText = "INSERT INTO message_bodies(message_id, text_body, html_body, sanitized_html, raw_headers,library_hash,library_eligible,library_data,library_data_status,library_culture) VALUES ($messageId, $textBody, $htmlBody, $sanitizedHtml, $rawHeaders,$libraryHash,$libraryEligible,$libraryData,$libraryStatus,$libraryCulture) ON CONFLICT(message_id) DO UPDATE SET text_body = excluded.text_body, html_body = excluded.html_body, sanitized_html = excluded.sanitized_html, raw_headers = excluded.raw_headers,library_hash=excluded.library_hash,library_eligible=excluded.library_eligible,library_data=excluded.library_data,library_data_status=excluded.library_data_status,library_culture=excluded.library_culture; UPDATE messages SET smime_state=$smime, body_state = 'cached', snippet = COALESCE($textBody, snippet) WHERE id = $messageId;";
             command.Parameters.AddWithValue("$messageId", messageId);
             command.Parameters.AddWithValue("$textBody", (object?)textBody ?? DBNull.Value);
             command.Parameters.AddWithValue("$htmlBody", (object?)htmlBody ?? DBNull.Value);
             command.Parameters.AddWithValue("$sanitizedHtml", (object?)sanitizedHtml ?? DBNull.Value);
             command.Parameters.AddWithValue("$rawHeaders", (object?)rawHeaders ?? DBNull.Value);
+            if (structuredData is not null && (structuredData.Count > 32 || structuredData.Sum(s => (long)s.Content.Length) > 262144)) { structuredData = null; structuredStatus = "limited"; }
+            var libraryData = structuredData is null ? null : App.Data.Library.LibraryJson.Write(structuredData); var libraryPolicy = App.Data.Library.LibraryBodyPolicy.Classify(textBody, htmlBody, libraryData, rawHeaders, smime, structuredStatus ?? (structuredData is null ? "unknown" : "known"));
+            command.Parameters.AddWithValue("$libraryHash", (object?)libraryPolicy.Hash ?? DBNull.Value); command.Parameters.AddWithValue("$libraryEligible", libraryPolicy.Eligible ? 1 : 0); command.Parameters.AddWithValue("$libraryData", libraryPolicy.Eligible ? (object?)libraryData ?? DBNull.Value : DBNull.Value); command.Parameters.AddWithValue("$libraryStatus", libraryPolicy.Status); command.Parameters.AddWithValue("$libraryCulture", documentCulture is { Length: <= 64 } ? (object)documentCulture : DBNull.Value);
             command.Parameters.AddWithValue("$smime", smime.ToString());
             await command.ExecuteNonQueryAsync(token);
             if (rawHeaders is { Length: <= 65536 })

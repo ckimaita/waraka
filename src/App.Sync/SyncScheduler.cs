@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace App.Sync;
 
-public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock, AutomaticContactRepository? capture = null, App.Core.Calendar.ICalendarReminderWorker? reminders = null) : BackgroundService
+public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock, AutomaticContactRepository? capture = null, App.Core.Calendar.ICalendarReminderWorker? reminders = null, App.Core.Library.ILibraryExtractionWorker? library = null) : BackgroundService
 {
     private long lastReminderCheck = long.MinValue;
     public Task EnqueueAsync(SyncJob job, CancellationToken cancellationToken = default) => jobQueue.EnqueueAsync(job, cancellationToken);
@@ -27,6 +27,7 @@ public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts
         if (capture is not null) await capture.GetAsync(cancellationToken);
         foreach (var account in await accounts.ListAsync(cancellationToken))
         {
+            if (library is not null) foreach (var work in await library.FindPendingAsync(account.Id, cancellationToken)) await EnqueueAsync(new(work.Key, account.Id, SyncJobKind.LibraryExtraction, System.Text.Json.JsonSerializer.Serialize(work)), cancellationToken);
             if (account.Kind != AccountKinds.Imap) continue;
             var policy = AccountConfigSerializer.DeserializeSyncPolicy(account.SyncPolicyJson) ?? new AccountSyncPolicy();
             var last = await state.GetAsync(account.Id, "account", cancellationToken);

@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Accounts/Resources/public_suffix_list.dat" />
+    <EmbeddedResource Include="Library/tracking-rules.json" />
   </ItemGroup>
 
   <PropertyGroup>

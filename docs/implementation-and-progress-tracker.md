@@ -159,3 +159,10 @@ Full quality gate: **384 passed / one Linux-only skip**, audited restore/Release
 ## S20 Library design snapshot — 2026-11-02
 
 [ADR 0032](adr/0032-item-first-library-extraction-and-reconciliation.md) and the [S20 report](spikes/s20-library-extraction-2026-11-02.md) record the selected bounded design, owner privacy/retention/quality choices and a reusable 39-case synthetic harness. Field-aware synthetic precision/recall is 100% for these fixtures; this is not representative-mail accuracy. Determinism, resource limits, no URL fetching, decimal storage and correction/dismissal retention experiments pass. Full gate: **401 passed / one Linux-only skip**, restore audit/build/whitespace/Gitleaks. Production extraction storage, background jobs and Library tabs remain next; no LIB-1–5 completion is claimed.
+
+
+## Production Library pipeline increment - 2026-11-02
+
+The S20 extractor has moved into App.Mail; the synthetic harness exercises that production engine. Schema 10, bounded snapshots, guarded transactional commits, local BusyBee jobs and upstream structured-data preservation are implemented. Focused Data tests verify idempotency/version reruns, account ownership, stale-result rejection, body eviction/state retention and exact decimals; an integration test executes the local worker. No new dependency or external fetch was introduced. Library query/review service and item-first tabs/actions remain next; no end-to-end LIB acceptance or representative-mail quality claim is made.
+
+Validation for this increment: **412 passed / one Linux-only skip**; audited restore, Release build, whitespace verification and Gitleaks history/worktree scans passed. Existing analyzer warnings remain.

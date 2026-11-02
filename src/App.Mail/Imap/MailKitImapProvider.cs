@@ -151,6 +151,24 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var smime = WindowsSmimeService.Inspect(message, cancellationToken, out var wasEncrypted);
         var text = message.TextBody;
         var html = message.HtmlBody;
+        IReadOnlyList<App.Core.Library.StructuredMailData>? libraryData = null; string? libraryCulture = null; var libraryStatus = "protected";
+        if (!wasEncrypted && smime is not (App.Core.Security.SmimeState.DecryptedUnsigned or App.Core.Security.SmimeState.CannotDecrypt or App.Core.Security.SmimeState.Unavailable))
+        {
+            try
+            {
+                var input = new App.Core.Library.ParsedLibraryMessage(0, 0, null, null, null, null, text ?? "", "", [], []);
+                var prepared = App.Mail.Library.LibraryMessageParser.Prepare(input, html, new App.Mail.Rendering.SafeMessageRenderer());
+                var blocks = prepared.StructuredData.ToList(); var totalCharacters = blocks.Sum(b => (long)b.Content.Length);
+                foreach (var part in message.BodyParts.OfType<TextPart>().Where(p => p.ContentType.MimeType.Equals("text/calendar", StringComparison.OrdinalIgnoreCase)).Take(9))
+                {
+                    var content = part.Text; totalCharacters += content.Length;
+                    if (blocks.Count >= 32 || totalCharacters > 262144) throw new App.Core.Library.ExtractionLimitException();
+                    blocks.Add(new("ical", content, "mime-calendar:" + blocks.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                libraryData = blocks; libraryCulture = prepared.DocumentCulture; libraryStatus = "known";
+            }
+            catch (App.Core.Library.ExtractionLimitException) { libraryStatus = "limited"; }
+        }
         if (html is not null)
         {
             using var document = await new AngleSharp.Html.Parser.HtmlParser().ParseDocumentAsync(html, cancellationToken);
@@ -177,7 +195,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var attachments = protectedContent
             ? message.Attachments.Take(500).Select((part, index) => new AttachmentInfo("smime:" + index.ToString(System.Globalization.CultureInfo.InvariantCulture), part.ContentDisposition?.FileName ?? part.ContentType.Name, part.ContentType.MimeType, null)).ToArray()
             : summary is null ? [] : Parts(summary);
-        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(), message.To.Mailboxes.Select(a => a.Address).ToArray(), message.Cc.Mailboxes.Select(a => a.Address).ToArray(), message.MessageId, message.References.TakeLast(100).ToArray(), wasEncrypted), smime);
+        return new MessageContent(messageId, text, html, attachments, new(message.ReplyTo.Mailboxes.Select(a => a.Address).ToArray(), message.To.Mailboxes.Select(a => a.Address).ToArray(), message.Cc.Mailboxes.Select(a => a.Address).ToArray(), message.MessageId, message.References.TakeLast(100).ToArray(), wasEncrypted), smime, libraryData, libraryCulture, libraryStatus);
     }
 
     public async Task SetFlagsAsync(string messageId, IReadOnlySet<string> flags, CancellationToken cancellationToken = default)

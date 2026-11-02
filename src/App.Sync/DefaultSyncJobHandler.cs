@@ -12,7 +12,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     MailFolderRepository folders, MailReadRepository messages, SyncStateRepository cursors,
     PendingOperationRepository operations, OutboxRepository outbox,
     DurableJobState failures, RetryPolicy retry, IProviderErrorClassifier classifier,
-    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null, App.Core.Contacts.IAutomaticContactWorker? contactCapture = null, App.Core.Calendar.ICalendarReminderWorker? calendarReminders = null) : ISyncJobHandler
+    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null, App.Core.Contacts.IAutomaticContactWorker? contactCapture = null, App.Core.Calendar.ICalendarReminderWorker? calendarReminders = null, App.Core.Library.ILibraryExtractionWorker? library = null) : ISyncJobHandler
 {
     public async Task ExecuteAsync(SyncJob job, CancellationToken cancellationToken)
     {
@@ -21,6 +21,11 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
         try
         {
             if (job.Kind == SyncJobKind.LocalCalendarReminders) { if (calendarReminders is not null) await calendarReminders.ProcessAsync(cancellationToken); await failures.CompleteAsync(job.Key, cancellationToken); await PublishAsync(job, "completed", cancellationToken); return; }
+            if (job.Kind == SyncJobKind.LibraryExtraction)
+            {
+                if (library is not null && job.CollectionKey is { } payload && JsonSerializer.Deserialize<App.Core.Library.LibraryWorkItem>(payload) is { } work && work.AccountId == job.AccountId && work.Key == job.Key) await library.ProcessAsync(work, cancellationToken);
+                await failures.CompleteAsync(job.Key, cancellationToken); return;
+            }
             if (job.Kind == SyncJobKind.ContactCapture)
             {
                 if (contactCapture is not null) await contactCapture.ProcessAsync(job.AccountId, cancellationToken);
@@ -140,7 +145,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                         try
                         {
                             var body = await provider.FetchContentAsync(header.Id, token);
-                            await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token, body.Smime);
+                            await messages.SaveBodyAsync(id, body.Text, body.Html, null, JsonSerializer.Serialize(body.ReplyContext), token, body.Smime, body.StructuredData, body.StructuredStatus, body.DocumentCulture);
                             if (attachments is not null) await attachments.IndexAsync(id, body.Attachments, token);
                         }
                         catch (InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }

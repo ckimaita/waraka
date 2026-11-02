@@ -60,7 +60,7 @@ public sealed class ReadMailService(
         await using var lifetime = provider as IAsyncDisposable;
         var content = await provider.FetchContentAsync(identity.ServerId, cancellationToken);
         var rendered = renderer.Render(content with { Id = messageId }, allowRemoteContent);
-        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, System.Text.Json.JsonSerializer.Serialize(content.ReplyContext), cancellationToken, content.Smime);
+        await bodies.SaveBodyAsync(id, content.Text, content.Html, rendered.SanitizedHtml, System.Text.Json.JsonSerializer.Serialize(content.ReplyContext), cancellationToken, content.Smime, content.StructuredData, content.StructuredStatus, content.DocumentCulture);
         if (attachments is not null) await attachments.IndexAsync(id, content.Attachments, cancellationToken);
         return rendered;
     }, cancellationToken);
