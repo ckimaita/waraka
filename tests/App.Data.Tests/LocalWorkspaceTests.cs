@@ -76,6 +76,15 @@ public sealed class LocalWorkspaceTests : IAsyncLifetime
         await using var read = await connections.OpenAsync(); await using var query = read.CreateCommand(); query.CommandText = "SELECT count(*) FROM contact_emails"; Assert.Equal(0L, await query.ExecuteScalarAsync());
         query.CommandText = "SELECT count(*) FROM contacts WHERE id=90"; Assert.Equal(1L, await query.ExecuteScalarAsync());
     }
+    [Fact]
+    public async Task CalendarImportIsAtomicRepeatSafeAndDoesNotOverwriteExistingEvents()
+    {
+        var store = new LocalCalendarStore(connections, writes); var calendar = await store.CreateCalendarAsync("Personal"); var one = new CalendarDocument("one", "raw-one", "Original", null, "UTC", false); var two = one with { Uid = "two", Raw = "raw-two" };
+        Assert.Equal(new CalendarImportResult(2, 0), await store.ImportAsync(calendar, [one, two])); Assert.Equal(new CalendarImportResult(0, 1), await store.ImportAsync(calendar, [one with { Summary = "Do not overwrite" }])); Assert.Equal("Original", (await store.ListEventsAsync(calendar)).First().Document.Summary);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => store.ImportAsync(999, [one]));
+        await using (var c = await connections.OpenAsync()) { await using var cmd = c.CreateCommand(); cmd.CommandText = "CREATE TRIGGER reject_calendar_fixture BEFORE INSERT ON events WHEN NEW.uid='reject' BEGIN SELECT RAISE(ABORT,'fixture'); END"; await cmd.ExecuteNonQueryAsync(); }
+        await Assert.ThrowsAsync<SqliteException>(() => store.ImportAsync(calendar, [one with { Uid = "new" }, one with { Uid = "reject" }])); Assert.Equal(2, (await store.ListEventsAsync(calendar)).Count);
+    }
     public Task DisposeAsync()
     {
         SqliteConnection.ClearAllPools(); foreach (var suffix in new[] { "", "-wal", "-shm" }) if (File.Exists(path + suffix)) File.Delete(path + suffix); return Task.CompletedTask;

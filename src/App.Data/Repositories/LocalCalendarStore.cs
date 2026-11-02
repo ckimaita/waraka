@@ -51,6 +51,21 @@ public sealed class LocalCalendarStore(SqliteConnectionFactory connections, Sqli
             return (long)(await command.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException());
         }, token);
     }
+    public Task<CalendarImportResult> ImportAsync(long calendarId, IReadOnlyList<CalendarDocument> documents, CancellationToken token = default)
+    {
+        if (documents.Count is 0 or > 500 || documents.Sum(d => (long)d.Raw.Length) > 8_388_608 || documents.Any(d => string.IsNullOrWhiteSpace(d.Uid) || d.Uid.Length > 1024 || d.Raw.Length is 0 or > 1_048_576 || d.Summary?.Length > 4096 || d.Location?.Length > 4096)) throw new ArgumentException(nameof(documents));
+        return writes.ExecuteAsync(async (c, t, ct) =>
+        {
+            await using var cmd = c.CreateCommand(); cmd.Transaction = t; cmd.CommandText = "SELECT count(*) FROM calendars WHERE id=$calendar AND is_local=1 AND account_id IS NULL"; cmd.Parameters.AddWithValue("$calendar", calendarId); if ((long)(await cmd.ExecuteScalarAsync(ct))! != 1) throw new InvalidOperationException();
+            var added = 0; var skipped = 0;
+            foreach (var document in documents)
+            {
+                cmd.Parameters.Clear(); cmd.CommandText = "SELECT count(*) FROM events WHERE calendar_id=$calendar AND uid=$uid"; cmd.Parameters.AddWithValue("$calendar", calendarId); cmd.Parameters.AddWithValue("$uid", document.Uid); if ((long)(await cmd.ExecuteScalarAsync(ct))! > 0) { skipped++; continue; }
+                cmd.CommandText = "INSERT INTO events(calendar_id,uid,ical_text,summary,location,tzid,all_day) VALUES($calendar,$uid,$raw,$summary,$location,$zone,$all)"; cmd.Parameters.AddWithValue("$raw", document.Raw); cmd.Parameters.AddWithValue("$summary", (object?)document.Summary ?? DBNull.Value); cmd.Parameters.AddWithValue("$location", (object?)document.Location ?? DBNull.Value); cmd.Parameters.AddWithValue("$zone", (object?)document.TimeZoneId ?? DBNull.Value); cmd.Parameters.AddWithValue("$all", document.AllDay ? 1 : 0); await cmd.ExecuteNonQueryAsync(ct); added++;
+            }
+            return new CalendarImportResult(added, skipped);
+        }, token);
+    }
     public Task DeleteEventAsync(long calendarId, long eventId, CancellationToken token = default) => writes.ExecuteAsync(async (connection, transaction, ct) =>
     {
         await using var command = connection.CreateCommand(); command.Transaction = transaction;

@@ -8,6 +8,34 @@ public sealed class CalendarDocumentTests
 {
     private readonly CalendarDocumentCodec codec = new();
     private static Instant Utc(int year, int month, int day) => Instant.FromUtc(year, month, day, 0, 0);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OccurrenceEditsAndCancellationKeepStableIdentityAndOtherDates(bool allDay)
+    {
+        var original = codec.Create(new("Series", null, null, new(2026, 11, 1, 9, 0), new(2026, 11, 2, 9, 0), "America/New_York", allDay, "FREQ=DAILY;COUNT=3"), "series");
+        var occurrences = codec.Expand(original, Utc(2026, 11, 1), Utc(2026, 11, 6), "UTC"); Assert.Equal(3, occurrences.Count); var target = occurrences[1]; Assert.NotNull(target.Recurrence);
+        var draft = codec.ReadOccurrenceDraft(original, target, "UTC"); var moved = codec.UpdateOccurrence(original, target, draft with { Summary = "Moved", Start = draft.Start.PlusHours(allDay ? 24 : 2), End = draft.End.PlusHours(allDay ? 24 : 2) });
+        var changed = codec.Expand(moved, Utc(2026, 11, 1), Utc(2026, 11, 7), "UTC"); Assert.True(changed.Count == 3, moved.Raw + "\n" + string.Join("\n", changed)); var item = changed.Single(i => i.Summary == "Moved"); Assert.Equal(target.Recurrence, item.Recurrence);
+        var again = codec.UpdateOccurrence(moved, item, codec.ReadOccurrenceDraft(moved, item, "UTC") with { Summary = "Changed again" }); Assert.Equal(3, codec.Expand(again, Utc(2026, 11, 1), Utc(2026, 11, 7), "UTC").Count);
+        var cancelled = codec.UpdateOccurrence(again, codec.Expand(again, Utc(2026, 11, 1), Utc(2026, 11, 7), "UTC").Single(i => i.Summary == "Changed again"), null); Assert.Equal(2, codec.Expand(cancelled, Utc(2026, 11, 1), Utc(2026, 11, 7), "UTC").Count); Assert.Contains("RECURRENCE-ID", cancelled.Raw); Assert.Contains("CANCELLED", cancelled.Raw);
+    }
+    [Fact]
+    public void MultiSeriesTransferKeepsExceptionsAndUnknownEventProperties()
+    {
+        var first = codec.Create(new("One", null, null, new(2026, 11, 1, 9, 0), new(2026, 11, 1, 10, 0), "UTC", Recurrence: "FREQ=DAILY;COUNT=2"), "one");
+        first = codec.Read(first.Raw.Replace("SUMMARY:One", "SUMMARY:One\r\nX-PRIVATE-FIXTURE:kept", StringComparison.Ordinal));
+        var second = codec.Create(new("Two", null, null, new(2026, 11, 2, 0, 0), new(2026, 11, 3, 0, 0), "Africa/Nairobi", true), "two");
+        var exported = codec.WriteMany([first, second]); var imported = codec.ReadMany(exported); Assert.Equal(2, imported.Count); Assert.Contains("X-PRIVATE-FIXTURE:kept", imported.Single(d => d.Uid == "one").Raw); Assert.Equal(2, codec.Expand(imported.Single(d => d.Uid == "one"), Utc(2026, 11, 1), Utc(2026, 11, 4), "UTC").Count); Assert.Equal(first.Raw, codec.WriteMany([first]));
+        Assert.Throws<ArgumentException>(() => codec.WriteMany([first, first])); Assert.Throws<ArgumentException>(() => codec.ReadMany("BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:task\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"));
+    }
+    [Fact]
+    public void EditingAnImportedSeriesPreservesUnknownPropertiesAndInertAlarms()
+    {
+        var document = codec.Create(new("One", null, null, new(2026, 11, 1, 9, 0), new(2026, 11, 1, 10, 0), "UTC"), "one");
+        var raw = document.Raw.Replace("END:VEVENT", "X-PRIVATE-FIXTURE:kept\r\nATTENDEE:mailto:friend@example.test\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Reminder\r\nEND:VALARM\r\nEND:VEVENT", StringComparison.Ordinal);
+        var original = codec.Read(raw); var edited = codec.Update(original, codec.ReadDraft(original, "UTC") with { Summary = "Changed" }); Assert.Equal("one", edited.Uid); Assert.Contains("X-PRIVATE-FIXTURE:kept", edited.Raw); Assert.Contains("ATTENDEE", edited.Raw); Assert.Contains("VALARM", edited.Raw); Assert.Equal("Changed", edited.Summary);
+    }
     [Fact]
     public void EditorDraftPreservesMasterWallTimeAndRecurrence()
     {

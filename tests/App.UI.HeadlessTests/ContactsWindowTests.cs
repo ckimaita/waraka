@@ -17,6 +17,22 @@ namespace App.UI.HeadlessTests;
 public sealed class ContactsWindowTests
 {
     [Fact]
+    public async Task UnsavedCalendarChangesUseTheSharedWindowCloseGuard()
+    {
+        var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "waraka-calendar-window-" + Guid.NewGuid().ToString("N")));
+        try
+        {
+            using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder)); await session.Dispatch(async () =>
+            {
+                using var host = App.Desktop.Program.CreateHost(new AppPaths(root), []); await Task.Run(() => host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync()); var model = host.Services.GetRequiredService<App.UI.Calendar.CalendarViewModel>(); await model.InitializeAsync(); var shell = host.Services.GetRequiredService<ShellViewModel>(); shell.Navigate(ShellDestination.Calendar); var window = host.Services.GetRequiredService<App.Desktop.MainWindow>(); window.Show(); await model.WaitForIdleAsync(); model.New(); model.Summary = "Unsaved appointment";
+                try { Assert.True(shell.HasUnsavedCalendar); window.Close(); Dispatcher.UIThread.RunJobs(); var prompt = Assert.Single(window.OwnedWindows); var discard = prompt.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, ResourceLocalizationService.Shared.GetString("ContactsDiscard"))); discard.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); for (var i = 0; i < 100 && window.IsVisible; i++) await Task.Delay(10); Assert.False(window.IsVisible); Assert.False(model.IsDirty); }
+                finally { foreach (var owned in window.OwnedWindows.ToArray()) owned.Close(); model.DiscardEdit(); window.Close(); }
+                return true;
+            }, CancellationToken.None);
+        }
+        finally { SqliteConnection.ClearAllPools(); if (Path.GetDirectoryName(root) == Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) && Path.GetFileName(root).StartsWith("waraka-calendar-window-", StringComparison.Ordinal) && Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+    [Fact]
     public async Task ContactCardsFitMinimumWindowAndUnsavedEditsRequireExplicitDiscardOnClose()
     {
         var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "waraka-contact-window-" + Guid.NewGuid().ToString("N")));

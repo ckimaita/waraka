@@ -81,27 +81,29 @@ public partial class MainWindow : Window
         var checkingContactClose = false; var waitingForContacts = false;
         Closing += async (_, args) =>
         {
-            if (viewModel.HasActiveContactWork)
+            if (viewModel.HasActiveContactWork || viewModel.HasActiveCalendarWork)
             {
                 args.Cancel = true; if (waitingForContacts) return; waitingForContacts = true;
-                try { await viewModel.WaitForContactWorkAsync(); } finally { waitingForContacts = false; }
+                try { await viewModel.WaitForContactWorkAsync(); await viewModel.WaitForCalendarWorkAsync(); } finally { waitingForContacts = false; }
                 Close(); return;
             }
-            if (!viewModel.HasUnsavedContacts) return;
-            args.Cancel = true; if (checkingContactClose) return; checkingContactClose = true;
+            if (!viewModel.HasUnsavedContacts && !viewModel.HasUnsavedCalendar) return;
+            var calendarEdit = !viewModel.HasUnsavedContacts && viewModel.HasUnsavedCalendar;
+            args.Cancel = true; if (checkingContactClose) return; checkingContactClose = true; var closeAgain = false;
             try
             {
                 var strings = global::App.UI.Localization.ResourceLocalizationService.Shared;
                 var keep = new Button { Content = strings.GetString("ContactsKeepEditing"), IsCancel = true, IsDefault = true };
                 var discard = new Button { Content = strings.GetString("ContactsDiscard") };
                 var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12 }; buttons.Children.Add(keep); buttons.Children.Add(discard);
-                var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 }; panel.Children.Add(new TextBlock { Text = strings.GetString("ContactsDiscardPrompt"), TextWrapping = Avalonia.Media.TextWrapping.Wrap }); panel.Children.Add(buttons);
-                var dialog = new Window { Title = strings.GetString("ContactsUnsavedTitle"), Width = 440, Height = 190, CanResize = false, Content = panel };
-                keep.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync("contacts.edit.keep"); dialog.Close(false); };
-                discard.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync("contacts.edit.discard"); dialog.Close(true); };
-                if (await dialog.ShowDialog<bool>(this) && !viewModel.HasUnsavedContacts) Close(); else viewModel.Navigate(ShellDestination.Contacts);
+                var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 }; panel.Children.Add(new TextBlock { Text = strings.GetString(calendarEdit ? "CalendarDiscardPrompt" : "ContactsDiscardPrompt"), TextWrapping = Avalonia.Media.TextWrapping.Wrap }); panel.Children.Add(buttons);
+                var dialog = new Window { Title = strings.GetString(calendarEdit ? "CalendarUnsavedTitle" : "ContactsUnsavedTitle"), Width = 440, Height = 190, CanResize = false, Content = panel };
+                keep.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync(calendarEdit ? "calendar.edit.keep" : "contacts.edit.keep"); dialog.Close(false); };
+                discard.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync(calendarEdit ? "calendar.edit.discard" : "contacts.edit.discard"); dialog.Close(true); };
+                if (await dialog.ShowDialog<bool>(this)) closeAgain = true; else viewModel.Navigate(calendarEdit ? ShellDestination.Calendar : ShellDestination.Contacts);
             }
             finally { checkingContactClose = false; }
+            if (closeAgain) Close();
         };
         viewModel.ComposeRequested += view =>
         {

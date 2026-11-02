@@ -22,7 +22,7 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
         if (calendar.Events.Count is 0 or > 500 || calendar.Events.Any(e => string.IsNullOrWhiteSpace(e.Uid))) throw new ArgumentException("CalendarInvalidDocument");
         var uids = calendar.Events.Select(e => e.Uid).Distinct(StringComparer.Ordinal).ToArray();
         if (uids.Length != 1) throw new ArgumentException("CalendarSingleResourceRequired");
-        var master = calendar.Events.FirstOrDefault(e => e.RecurrenceId is null) ?? throw new ArgumentException("CalendarInvalidDocument");
+        var master = calendar.Events.FirstOrDefault(e => e.RecurrenceIdentifier is null) ?? throw new ArgumentException("CalendarInvalidDocument");
         foreach (var item in calendar.Events)
         {
             if (item.DtStart is null) throw new ArgumentException("CalendarInvalidDocument");
@@ -31,6 +31,69 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
             if (item.RecurrenceRules.Count > 8 || item.RecurrenceRules.Any(r => r.Frequency == FrequencyType.Secondly)) throw new ArgumentException("CalendarEvaluationLimit");
         }
         return new(uids[0]!, raw, master.Summary, master.Location, master.DtStart!.HasTime && master.DtStart.TzId is { } zone ? Zone(zone).Id : null, !master.DtStart.HasTime);
+    }
+    public IReadOnlyList<CalendarDocument> ReadMany(string raw)
+    {
+        var calendar = Parse(raw); if (calendar.Events.Count is 0 or > 500 || calendar.Todos.Count > 0 || calendar.Journals.Count > 0 || calendar.FreeBusy.Count > 0) throw new ArgumentException("CalendarInvalidDocument");
+        var groups = calendar.Events.Select(e => e.Uid).Distinct(StringComparer.Ordinal).ToArray(); if (groups.Length > 100 || groups.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("CalendarInvalidDocument");
+        var result = new List<CalendarDocument>(); long characters = 0; var watch = Stopwatch.StartNew(); foreach (var uid in groups)
+        {
+            var resource = Parse(raw); foreach (var item in resource.Events.Where(e => e.Uid != uid).ToArray()) resource.Events.Remove(item);
+            var document = Read(Serialize(resource)); characters += document.Raw.Length; if (characters > 8_388_608 || watch.Elapsed > TimeSpan.FromSeconds(5)) throw new ArgumentException("CalendarEvaluationLimit"); result.Add(document);
+        }
+        return result;
+    }
+    private static string Serialize(Ical.Net.Calendar calendar) => new CalendarSerializer().SerializeToString(calendar) ?? throw new ArgumentException("CalendarInvalidDocument");
+    public string WriteMany(IReadOnlyList<CalendarDocument> documents)
+    {
+        if (documents.Count is 0 or > 100 || documents.Sum(d => (long)d.Raw.Length) > 8_388_608) throw new ArgumentException("CalendarEvaluationLimit");
+        if (documents.Count == 1) return Read(documents[0].Raw).Raw;
+        var calendar = new Ical.Net.Calendar { ProductId = "-//Byte10//Waraka//EN" }; var uids = new HashSet<string>(StringComparer.Ordinal); var zones = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var document in documents)
+        {
+            var verified = Read(document.Raw); if (!uids.Add(verified.Uid)) throw new ArgumentException("CalendarInvalidDocument"); var source = Parse(verified.Raw);
+            foreach (var tz in source.TimeZones.ToArray())
+            {
+                var wrapper = new Ical.Net.Calendar(); wrapper.TimeZones.Add(tz); var serialized = Serialize(wrapper);
+                var id = tz.TzId ?? throw new ArgumentException("CalendarUnsupportedTimeZone"); if (zones.TryGetValue(id, out var previous)) { if (previous != serialized) throw new ArgumentException("CalendarUnsupportedTimeZone"); } else { zones.Add(id, serialized); calendar.TimeZones.Add(tz); }
+            }
+            foreach (var item in source.Events.ToArray()) calendar.Events.Add(item);
+        }
+        var result = Serialize(calendar); if (result.Length > 1_048_576) throw new ArgumentException("CalendarEvaluationLimit"); return result;
+    }
+    public CalendarDocument Update(CalendarDocument original, CalendarEventDraft draft)
+    {
+        // Validate editor fields through the same creation boundary, then replace only owned fields.
+        var changed = Parse(Create(draft, original.Uid).Raw).Events[0] ?? throw new ArgumentException("CalendarInvalidDocument"); var calendar = Parse(Read(original.Raw).Raw);
+        if (calendar.Events.Count != 1) throw new ArgumentException("CalendarExceptionEditUnsupported"); var item = calendar.Events[0] ?? throw new ArgumentException("CalendarInvalidDocument");
+        item.Summary = changed.Summary; item.Location = changed.Location; item.Description = changed.Description; item.Properties.Remove("DURATION"); item.DtStart = changed.DtStart; item.DtEnd = changed.DtEnd; item.RecurrenceRules = changed.RecurrenceRules;
+        return Read(Serialize(calendar));
+    }
+    private static CalDateTime RecurrenceDate(CalendarRecurrenceIdentity key) => key.HasTime ? new(key.Value.ToDateTimeUnspecified(), key.TimeZoneId) : new(key.Value.Year, key.Value.Month, key.Value.Day);
+    private static bool MatchesIdentity(CalendarEvent item, CalDateTime identity) => item.RecurrenceIdentifier?.StartTime.Equals(identity) == true;
+    public CalendarEventDraft ReadOccurrenceDraft(CalendarDocument document, CalendarInstance instance, string floatingTimeZoneId)
+    {
+        if (instance.Uid != document.Uid) throw new ArgumentException("CalendarInvalidEvent");
+        if (instance.Recurrence is null) return ReadDraft(document, floatingTimeZoneId);
+        var calendar = Parse(Read(document.Raw).Raw); var key = RecurrenceDate(instance.Recurrence); var source = calendar.Events.FirstOrDefault(e => MatchesIdentity(e, key)) ?? calendar.Events.First(e => e.RecurrenceIdentifier is null);
+        if (calendar.Events.Any(e => e.RecurrenceIdentifier is { } r && r.Range != RecurrenceRange.ThisInstance)) throw new ArgumentException("CalendarExceptionEditUnsupported");
+        var zone = Zone(instance.TimeZoneId); var from = instance.Start is { } start ? start.InZone(zone).LocalDateTime : instance.StartDate!.Value.AtMidnight(); var until = instance.End is { } end ? end.InZone(zone).LocalDateTime : instance.EndDate!.Value.AtMidnight();
+        return new(instance.Summary ?? "", instance.Location, source.Description, from, until, zone.Id, instance.StartDate is not null);
+    }
+    public CalendarDocument UpdateOccurrence(CalendarDocument original, CalendarInstance instance, CalendarEventDraft? draft)
+    {
+        if (instance.Uid != original.Uid) throw new ArgumentException("CalendarInvalidEvent");
+        if (instance.Recurrence is null) return draft is null ? throw new ArgumentException("CalendarInvalidEvent") : Update(original, draft);
+        var calendar = Parse(Read(original.Raw).Raw); if (calendar.Events.Any(e => e.RecurrenceIdentifier is { } r && r.Range != RecurrenceRange.ThisInstance)) throw new ArgumentException("CalendarExceptionEditUnsupported");
+        var key = RecurrenceDate(instance.Recurrence); var existing = calendar.Events.FirstOrDefault(e => MatchesIdentity(e, key));
+        var item = existing ?? Parse(original.Raw).Events.First(e => e.RecurrenceIdentifier is null);
+        foreach (var property in new[] { "RRULE", "RDATE", "EXDATE", "EXRULE" }) item.Properties.Remove(property);
+        item.RecurrenceIdentifier = new(key, RecurrenceRange.ThisInstance);
+        var fields = draft ?? ReadOccurrenceDraft(original, instance, instance.TimeZoneId);
+        if (fields.AllDay != !instance.Recurrence.HasTime || fields.Recurrence is not null) throw new ArgumentException("CalendarInvalidEvent");
+        var changed = Parse(Create(fields, original.Uid).Raw).Events[0] ?? throw new ArgumentException("CalendarInvalidEvent");
+        item.Properties.Remove("DURATION"); item.DtStart = changed.DtStart; item.DtEnd = changed.DtEnd; item.Summary = changed.Summary; item.Location = changed.Location; item.Description = changed.Description; item.Status = draft is null ? "CANCELLED" : null;
+        if (existing is null) calendar.Events.Add(item); return Read(Serialize(calendar));
     }
     public CalendarEventDraft ReadDraft(CalendarDocument document, string floatingTimeZoneId)
     {
@@ -60,8 +123,12 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
         if (before <= from || before - from > Duration.FromDays(366)) throw new ArgumentException("CalendarInvalidRange");
         token.ThrowIfCancellationRequested();
         var verified = Read(document.Raw); var calendar = Parse(verified.Raw);
-        var master = calendar.Events.First(e => e.RecurrenceId is null);
+        var master = calendar.Events.First(e => e.RecurrenceIdentifier is null);
         var zone = Zone(master.DtStart!.TzId ?? floatingTimeZoneId);
+        var overrides = calendar.Events.Where(e => e.RecurrenceIdentifier is not null).ToArray();
+        var separateOverrides = overrides.Length > 0 && overrides.All(e => e.RecurrenceIdentifier!.Range == RecurrenceRange.ThisInstance);
+        var evaluationCalendar = calendar;
+        if (separateOverrides) { evaluationCalendar = new Ical.Net.Calendar(); evaluationCalendar.Events.Add(master); foreach (var tz in calendar.TimeZones.ToArray()) evaluationCalendar.TimeZones.Add(tz); foreach (var item in overrides) master.ExceptionDates.Add(item.RecurrenceIdentifier!.StartTime); }
         var floating = master.DtStart.IsFloating;
         var beforeLocal = before.InZone(zone).LocalDateTime;
         var dateBefore = beforeLocal.TimeOfDay == LocalTime.Midnight ? beforeLocal.Date : beforeLocal.Date.PlusDays(1);
@@ -75,27 +142,41 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
             return floating ? new(value.InZone(zone).LocalDateTime.ToDateTimeUnspecified(), null) : new(value.ToDateTimeUtc());
         }
         var watch = Stopwatch.StartNew(); var result = new List<CalendarInstance>(); var evaluated = 0;
-        foreach (var occurrence in calendar.GetOccurrences<CalendarEvent>(Boundary(from), new EvaluationOptions { MaxUnmatchedIncrementsLimit = 1000 }).TakeWhileBefore(Boundary(before, true)))
+        foreach (var occurrence in evaluationCalendar.GetOccurrences<CalendarEvent>(Boundary(from), new EvaluationOptions { MaxUnmatchedIncrementsLimit = 1000 }).TakeWhileBefore(Boundary(before, true)))
         {
             token.ThrowIfCancellationRequested();
             if (++evaluated > 10_000 || watch.Elapsed > TimeSpan.FromSeconds(3)) throw new ArgumentException("CalendarEvaluationLimit");
             var source = (CalendarEvent)occurrence.Source;
             if (string.Equals(source.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)) continue;
             var start = occurrence.Period.StartTime;
+            var recurring = master.RecurrenceRules.Count > 0 || calendar.Events.Count > 1 || master.RecurrenceDates.GetAllDates().Any() || master.RecurrenceDates.GetAllPeriods().Any();
+            var original = source.RecurrenceIdentifier?.StartTime ?? start;
+            var identity = recurring ? new CalendarRecurrenceIdentity(LocalDateTime.FromDateTime(original.Value), original.TzId, original.HasTime) : null;
             var end = occurrence.Period.EffectiveEndTime;
             if (!start.HasTime)
             {
                 var first = LocalDate.FromDateTime(start.Value); var last = end is null ? first.PlusDays(1) : LocalDate.FromDateTime(end.Value);
-                if (first < dateBefore && last > from.InZone(zone).Date) result.Add(new(verified.Uid, source.Summary, source.Location, zone.Id, null, null, first, last));
+                if (first < dateBefore && last > from.InZone(zone).Date) result.Add(new(verified.Uid, source.Summary, source.Location, zone.Id, null, null, first, last, identity));
             }
             else
             {
                 Instant At(CalDateTime time) => time.IsFloating ? zone.AtLeniently(LocalDateTime.FromDateTime(time.Value)).ToInstant() : Instant.FromDateTimeUtc(time.AsUtc);
                 var first = At(start); var last = end is null ? first : At(end);
-                if (first < before && (last > from || last == first && first >= from)) result.Add(new(verified.Uid, source.Summary, source.Location, Zone(start.TzId ?? zone.Id).Id, first, last));
+                if (first < before && (last > from || last == first && first >= from)) result.Add(new(verified.Uid, source.Summary, source.Location, Zone(start.TzId ?? zone.Id).Id, first, last, Recurrence: identity));
             }
         }
-        return result;
+        if (separateOverrides)
+        {
+            foreach (var item in overrides)
+            {
+                token.ThrowIfCancellationRequested(); if (watch.Elapsed > TimeSpan.FromSeconds(3)) throw new ArgumentException("CalendarEvaluationLimit"); if (string.Equals(item.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)) continue;
+                var key = item.RecurrenceIdentifier!.StartTime; var identity = new CalendarRecurrenceIdentity(LocalDateTime.FromDateTime(key.Value), key.TzId, key.HasTime);
+                item.RecurrenceIdentifier = null; item.RecurrenceRules.Clear(); item.RecurrenceDates.Clear(); item.ExceptionDates.Clear();
+                var resource = new Ical.Net.Calendar(); resource.Events.Add(item);
+                foreach (var instance in Expand(Read(Serialize(resource)), from, before, zone.Id, token)) { if (result.Count >= 10_000) throw new ArgumentException("CalendarEvaluationLimit"); result.Add(instance with { Recurrence = identity }); }
+            }
+        }
+        return result.OrderBy(i => i.StartDate ?? i.Start!.Value.InZone(zone).Date).ThenBy(i => i.Start).ToArray();
     }
     private static DateTimeZone Zone(string id)
     {

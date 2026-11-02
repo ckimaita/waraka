@@ -11,7 +11,7 @@ public sealed class LocalCalendarTests
     [Fact]
     public async Task AppointmentWorkflowPreservesZoneAndEditsWholeSeriesBeforeConfirmedDeletion()
     {
-        var store = new Store(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock()) { Zone = "Africa/Nairobi" };
+        var store = new Store(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock()) { Zone = "Africa/Nairobi", ViewerZone = "Africa/Nairobi" };
         await model.InitializeAsync(); Assert.Single(model.Calendars); model.Date = "2026-11-02"; model.Mode = 1; model.New(); model.Summary = "Appointment"; model.Recurrence = "FREQ=DAILY;COUNT=3";
         await model.SaveAsync(); Assert.Equal(3, model.Items.Count); Assert.Single(store.Events); Assert.All(model.Items, row => Assert.Equal(6, row.Instance.Start!.Value.InUtc().Hour));
         model.Selected = model.Items[1]; await model.EditAsync(); Assert.Equal("2026-11-02 09:00", model.Start); model.Summary = "Changed"; await model.SaveAsync(); Assert.Single(store.Events); Assert.All(model.Items, row => Assert.Equal("Changed", row.Instance.Summary));
@@ -30,7 +30,7 @@ public sealed class LocalCalendarTests
         try
         {
             strings.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-            var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; model.Date = "2026-11-02"; await model.RefreshAsync();
+            var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; model.Date = "2026-11-02"; await model.RefreshAsync();
             Assert.Equal(42, model.Days.Count); Assert.Equal(new LocalDate(2026, 10, 26), model.Days[0].Date); Assert.Equal(IsoDayOfWeek.Monday, model.Days[0].Date.DayOfWeek); Assert.Equal(0.55, model.Days[0].Emphasis); Assert.Single(model.Days.Where(x => x.IsToday));
             await model.NextAsync(); Assert.StartsWith("2026-12", model.Date); await model.PreviousAsync(); Assert.StartsWith("2026-11", model.Date);
             model.Mode = 1; await model.RefreshAsync(); Assert.Equal(7, model.Days.Count); await model.NextAsync(); Assert.Equal("2026-11-09", model.Date); await model.TodayAsync(); Assert.Equal("2026-11-02", model.Date);
@@ -40,16 +40,28 @@ public sealed class LocalCalendarTests
     [Fact]
     public async Task MidnightEndIsExclusiveAndChangingSelectionCancelsPendingDeletion()
     {
-        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 1; model.Date = "2026-11-02"; model.New(); model.Summary = "Overnight"; model.Start = "2026-11-02 23:00"; model.End = "2026-11-04 00:00"; await model.SaveAsync();
+        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); model.Mode = 1; model.Date = "2026-11-02"; model.New(); model.Summary = "Overnight"; model.Start = "2026-11-02 23:00"; model.End = "2026-11-04 00:00"; await model.SaveAsync();
         Assert.Single(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 2)).Events); Assert.Single(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 3)).Events); Assert.Empty(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 4)).Events);
         model.Selected = Assert.Single(model.Items); model.RequestDelete(); Assert.True(model.ConfirmDelete); model.Selected = null; Assert.False(model.ConfirmDelete);
     }
     [Fact]
     public async Task IncompleteDateInputDoesNotBreakCultureRefreshOrReplaceTheDisplayedGrid()
     {
-        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; await model.RefreshAsync();
+        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; await model.RefreshAsync();
         Assert.Equal(42, model.Days.Count); model.Date = "2026-"; model.Mode = 0; await model.RefreshAsync(); model.RefreshCulture();
         Assert.Equal(42, model.Days.Count); Assert.Equal(7, model.ViewColumns); Assert.True(model.CanEdit);
+    }
+    [Fact]
+    public async Task ExplicitEditingKeepsSelectionAndDirtyFieldsUntilSaveOrDiscard()
+    {
+        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); Assert.False(model.IsEditing); model.New(); Assert.True(model.IsEditing); model.Summary = "Do not lose"; var start = model.Start;
+        await model.RefreshAsync(); await model.InitializeAsync(); model.New(); Assert.Equal("Do not lose", model.Summary); Assert.Equal(start, model.Start); Assert.True(model.ConfirmDiscard); Assert.False(model.CanBrowse); model.KeepEditing(); Assert.True(model.IsDirty); model.DiscardEdit(); Assert.False(model.IsEditing); Assert.False(model.IsDirty); Assert.True(model.CanBrowse);
+    }
+    [Fact]
+    public async Task OccurrenceEditorUpdatesOnlyTheCapturedInstanceAndRequiresCancelConfirmation()
+    {
+        var store = new Store(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); model.New(); model.Summary = "Series"; model.Recurrence = "FREQ=DAILY;COUNT=3"; model.Mode = 1; model.Date = "2026-11-02"; await model.SaveAsync(); model.Selected = model.Items[1]; var target = model.Selected; await model.EditOccurrenceAsync(); Assert.False(model.CanEditRecurrence); model.Selected = model.Items[0]; Assert.Equal(target, model.Selected); model.Summary = "Changed"; await model.SaveAsync(); Assert.Equal(3, model.Items.Count); Assert.Single(model.Items.Where(r => r.Instance.Summary == "Changed"));
+        model.Selected = model.Items.Single(r => r.Instance.Summary == "Changed"); await model.CancelOccurrenceAsync(); Assert.Equal(3, model.Items.Count); model.RequestCancelOccurrence(); await model.CancelOccurrenceAsync(); Assert.Equal(2, model.Items.Count); Assert.Single(store.Events);
     }
     private sealed class Clock : IAppClock { public Instant GetCurrentInstant() => Instant.FromUtc(2026, 11, 2, 0, 0); }
     private sealed class Store : ILocalCalendarStore

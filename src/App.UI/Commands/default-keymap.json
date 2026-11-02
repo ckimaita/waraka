@@ -26,6 +26,7 @@
     {"key":"Ctrl+O","commandId":"compose.draft.save"}
   ]},
   {"context":"account","bindings":[{"key":"Escape","commandId":"account.cancel"}]},
+  {"context":"calendar","bindings":[{"key":"Ctrl+N","commandId":"calendar.new"},{"key":"F2","commandId":"calendar.edit"},{"key":"Ctrl+S","commandId":"calendar.save"},{"key":"Ctrl+Shift+I","commandId":"calendar.import"},{"key":"Ctrl+Shift+E","commandId":"calendar.export"}]},
   {"context":"contacts","bindings":[{"key":"Ctrl+N","commandId":"contacts.new"},{"key":"F2","commandId":"contacts.edit"},{"key":"Ctrl+S","commandId":"contacts.save"}]},
   {"context":"attachments","bindings":[{"key":"L","commandId":"att.view.list"},{"key":"G","commandId":"att.view.grid"},{"key":"B","commandId":"att.view.sender"},{"key":"Enter","commandId":"att.email"}]}
 ]

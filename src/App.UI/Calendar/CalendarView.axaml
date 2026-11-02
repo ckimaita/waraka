@@ -1,10 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Calendar.CalendarView" x:CompileBindings="False">
- <UserControl.Styles><Style Selector="Border.today"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Style></UserControl.Styles>
+ <UserControl.Styles>
+ <Style Selector="Border.calendar-day"><Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/></Style>
+ <Style Selector="Border.calendar-day.today"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter Property="BorderThickness" Value="2"/></Style>
+ <Style Selector="WrapPanel.calendar-tools > Button"><Setter Property="Margin" Value="0,3,6,3"/></Style><Style Selector="WrapPanel.calendar-tools > TextBox"><Setter Property="Margin" Value="0,3,6,3"/></Style><Style Selector="WrapPanel.calendar-tools > ComboBox"><Setter Property="Margin" Value="0,3,6,3"/></Style>
+ </UserControl.Styles>
  <Grid IsEnabled="{Binding CanEdit}" Margin="16" RowDefinitions="Auto,Auto,*" RowSpacing="12">
-  <TextBlock Text="{loc:Loc LocalWorkspaceNotice}" TextWrapping="Wrap"/>
-  <WrapPanel Grid.Row="1">
+  <StackPanel Spacing="4"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="{loc:Loc NavCalendar}" Classes="section-title"/><TextBlock Text="{loc:Loc LocalWorkspaceNotice}" TextWrapping="Wrap"/></StackPanel><WrapPanel Grid.Column="1"><Button Content="{loc:Loc CalendarImport}" Click="OnImport"/><Button Content="{loc:Loc CalendarExport}" Click="OnExport"/></WrapPanel></Grid><TextBlock Text="{Binding TransferResult}" TextWrapping="Wrap"/></StackPanel>
+  <WrapPanel Classes="calendar-tools" Grid.Row="1" IsEnabled="{Binding CanBrowse}">
    <ComboBox MinWidth="140" ItemsSource="{Binding Calendars}" SelectedItem="{Binding SelectedCalendar}" AutomationProperties.Name="{loc:Loc NavCalendar}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-   <TextBox Width="130" Text="{Binding Date}" PlaceholderText="{loc:Loc LocalCalendarDate}" AutomationProperties.Name="{loc:Loc LocalCalendarDate}"/>
+   <TextBox Width="160" Text="{Binding ViewerZone}" AutomationProperties.Name="{loc:Loc CalendarViewerZone}" ToolTip.Tip="{loc:Loc CalendarViewerZone}"/><TextBox Width="130" Text="{Binding Date}" PlaceholderText="{loc:Loc LocalCalendarDate}" AutomationProperties.Name="{loc:Loc LocalCalendarDate}"/>
    <ComboBox SelectionChanged="OnRangeChanged" SelectedIndex="{Binding Mode}" AutomationProperties.Name="{loc:Loc LocalCalendarRange}"><ComboBoxItem Content="{loc:Loc LocalCalendarDay}"/><ComboBoxItem Content="{loc:Loc LocalCalendarWeek}"/><ComboBoxItem Content="{loc:Loc LocalCalendarMonth}"/></ComboBox>
    <Button Content="{loc:Loc LocalCalendarPrevious}" Click="OnPrevious"/>
    <Button Content="{loc:Loc LocalCalendarToday}" Click="OnToday"/>
@@ -15,13 +19,13 @@
    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
     <TextBlock Text="{Binding RangeTitle}" TextWrapping="Wrap" FontWeight="SemiBold"/>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-     <ItemsControl ItemsSource="{Binding Days}" AutomationProperties.Name="{loc:Loc NavCalendar}">
+     <ItemsControl IsEnabled="{Binding CanBrowse}" ItemsSource="{Binding Days}" AutomationProperties.Name="{loc:Loc NavCalendar}">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding ViewColumns}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Border Classes.today="{Binding IsToday}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="5" MinHeight="100" Margin="1" Opacity="{Binding Emphasis}" AutomationProperties.Name="{Binding AccessibleName}">
+       <Border Classes="calendar-day" Classes.today="{Binding IsToday}" Padding="5" MinHeight="100" Margin="1" Opacity="{Binding Emphasis}" AutomationProperties.Name="{Binding AccessibleName}">
         <StackPanel Spacing="4">
          <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" ToolTip.Tip="{Binding AccessibleName}"/>
-         <ItemsControl ItemsSource="{Binding Events}"><ItemsControl.ItemTemplate><DataTemplate>
+         <TextBlock IsVisible="{Binding !HasEvents}" Text="{loc:Loc CalendarNoAppointments}" Classes="muted" TextWrapping="Wrap" FontSize="11"/><ItemsControl ItemsSource="{Binding Events}"><ItemsControl.ItemTemplate><DataTemplate>
           <Button HorizontalAlignment="Stretch" Padding="3" Tag="{Binding}" Click="OnSelectOccurrence" AutomationProperties.Name="{Binding Caption}" ToolTip.Tip="{Binding Caption}"><TextBlock Text="{Binding Caption}" TextWrapping="Wrap" FontSize="11"/></Button>
          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
         </StackPanel>
@@ -31,22 +35,23 @@
     </ScrollViewer>
     <StackPanel Grid.Row="2" Spacing="6">
      <TextBlock Text="{Binding SelectedCaption}" TextWrapping="Wrap"/>
-     <WrapPanel><Button Content="{loc:Loc LocalCalendarEdit}" IsEnabled="{Binding HasSelection}" Click="OnEdit"/><Button Content="{loc:Loc LocalWorkspaceDelete}" IsEnabled="{Binding HasSelection}" Click="OnDelete"/></WrapPanel>
+     <WrapPanel><Button Content="{loc:Loc CalendarEditSeries}" IsEnabled="{Binding HasSelection}" Click="OnEdit"/><Button Content="{loc:Loc CalendarDeleteSeries}" IsEnabled="{Binding HasSelection}" Click="OnDelete"/></WrapPanel>
+     <WrapPanel IsVisible="{Binding HasRecurringSelection}"><Button Content="{loc:Loc CalendarEditOccurrence}" Click="OnEditOccurrence"/><Button Content="{loc:Loc CalendarCancelOccurrence}" Click="OnCancelOccurrence"/></WrapPanel><StackPanel IsVisible="{Binding ConfirmCancelOccurrence}"><TextBlock Text="{loc:Loc CalendarCancelOccurrencePrompt}" TextWrapping="Wrap"/><WrapPanel><Button Content="{loc:Loc CalendarCancelOccurrence}" Click="OnConfirmOccurrence"/><Button Content="{loc:Loc Cancel}" Click="OnKeepOccurrence"/></WrapPanel></StackPanel>
      <StackPanel IsVisible="{Binding ConfirmDelete}"><TextBlock Text="{loc:Loc LocalCalendarDeletePrompt}" TextWrapping="Wrap"/><Button Content="{loc:Loc LocalWorkspaceConfirmDelete}" Click="OnConfirmDelete"/><Button Content="{loc:Loc Cancel}" Click="OnCancelDelete"/></StackPanel>
     </StackPanel>
    </Grid>
    <GridSplitter Grid.Column="1" Width="6"/>
-   <ScrollViewer Grid.Column="2"><StackPanel Spacing="8" Margin="12,0,0,0">
-    <TextBlock Text="{loc:Loc Subject}"/><TextBox Text="{Binding Summary}" AutomationProperties.Name="{loc:Loc Subject}"/>
+   <ScrollViewer Grid.Column="2"><Grid Margin="12,0,0,0"><Border Classes="card" IsVisible="{Binding !IsEditing}"><StackPanel Spacing="12"><TextBlock Text="{loc:Loc CalendarDetailHint}" TextWrapping="Wrap"/><SelectableTextBlock Text="{Binding SelectedCaption}" TextWrapping="Wrap"/><SelectableTextBlock Text="{Binding Selected.Instance.Location}" TextWrapping="Wrap"/></StackPanel></Border><StackPanel IsVisible="{Binding IsEditing}" Spacing="8">
+    <TextBlock Text="{loc:Loc Subject}"/><TextBox x:Name="CalendarSummary" Text="{Binding Summary}" AutomationProperties.Name="{loc:Loc Subject}"/>
     <TextBlock Text="{loc:Loc LocalCalendarStart}"/><TextBox Text="{Binding Start}" AutomationProperties.Name="{loc:Loc LocalCalendarStart}"/>
     <TextBlock Text="{loc:Loc LocalCalendarEnd}"/><TextBox Text="{Binding End}" AutomationProperties.Name="{loc:Loc LocalCalendarEnd}"/>
     <TextBlock Text="{loc:Loc LocalCalendarZone}"/><TextBox Text="{Binding Zone}" AutomationProperties.Name="{loc:Loc LocalCalendarZone}"/>
     <CheckBox Content="{loc:Loc LocalCalendarAllDay}" IsChecked="{Binding AllDay}"/>
     <TextBlock Text="{loc:Loc LocalCalendarLocation}"/><TextBox Text="{Binding Location}" AutomationProperties.Name="{loc:Loc LocalCalendarLocation}"/>
     <TextBlock Text="{loc:Loc LocalContactNotes}"/><TextBox Text="{Binding Description}" AcceptsReturn="True" MinHeight="70" AutomationProperties.Name="{loc:Loc LocalContactNotes}"/>
-    <TextBlock Text="{loc:Loc LocalCalendarRecurrence}"/><TextBox Text="{Binding Recurrence}" AutomationProperties.Name="{loc:Loc LocalCalendarRecurrence}"/>
-    <Button Content="{loc:Loc LocalWorkspaceSave}" Click="OnSave"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
-   </StackPanel></ScrollViewer>
+    <TextBlock Text="{loc:Loc LocalCalendarRecurrence}"/><ComboBox IsEnabled="{Binding CanEditRecurrence}" SelectedIndex="{Binding RecurrencePresetIndex}" AutomationProperties.Name="{loc:Loc LocalCalendarRecurrence}"><ComboBoxItem Content="{loc:Loc CalendarRepeatNone}"/><ComboBoxItem Content="{loc:Loc CalendarRepeatDaily}"/><ComboBoxItem Content="{loc:Loc CalendarRepeatWeekly}"/><ComboBoxItem Content="{loc:Loc CalendarRepeatMonthly}"/><ComboBoxItem Content="{loc:Loc CalendarRepeatYearly}"/><ComboBoxItem Content="{loc:Loc CalendarRepeatCustom}"/></ComboBox><TextBox IsEnabled="{Binding CanEditRecurrence}" Text="{Binding Recurrence}" AutomationProperties.Name="{loc:Loc LocalCalendarRecurrence}"/>
+    <WrapPanel><Button Content="{loc:Loc LocalWorkspaceSave}" Click="OnSave"/><Button Content="{loc:Loc Cancel}" Click="OnCancelEdit"/></WrapPanel><StackPanel IsVisible="{Binding ConfirmDiscard}"><TextBlock Text="{loc:Loc CalendarDiscardPrompt}" TextWrapping="Wrap"/><WrapPanel><Button Content="{loc:Loc ContactsDiscard}" Click="OnDiscardEdit"/><Button Content="{loc:Loc ContactsKeepEditing}" Click="OnKeepEditing"/></WrapPanel></StackPanel><TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+   </StackPanel></Grid></ScrollViewer>
   </Grid>
  </Grid>
 </UserControl>

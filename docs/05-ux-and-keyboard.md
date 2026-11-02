@@ -234,3 +234,6 @@ Contacts origin badges and the origin filter distinguish automatic, manual, impo
 
 
 Contact cards show up to ten local recent messages and five Files for the selected mail account, side by side. Source-email buttons and View all files are named commands `contacts.activity.message`, `contacts.activity.file`, `contacts.activity.files`, reachable with Tab/command bar. The latter resolves current contact addresses rather than pinning stale strings. Files exclude Sent/Drafts/Junk/Trash. Empty/no-account/loading/failure states disclose scope. See ADR 0028 for controlled and native review limits.
+
+
+Calendar uses explicit New/Edit and read-only detail states. Ctrl+N creates, F2 edits the selected series, Ctrl+S saves, Ctrl+Shift+I imports ICS and Ctrl+Shift+E exports the selected saved calendar. Tab/command search reaches single-occurrence edit/cancel and edit cancel/discard/keep. Browsing is locked during editing; dirty cancel/window close asks before discard. Viewer and event zones are separate. Imported exception-set whole-series schedule edits are refused with guidance to individual occurrences; no silent reconstruction. See ADR 0029 for transfer/resource bounds and remaining reminder/native work.

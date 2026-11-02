@@ -150,4 +150,28 @@
 <data name="ContactsNoRecentMessages" xml:space="preserve"><value>No matching local messages.</value></data>
 <data name="ContactsNoRecentFiles" xml:space="preserve"><value>No matching files in eligible folders.</value></data>
 <data name="ContactsActivityNoAccount" xml:space="preserve"><value>Select a mail account in Settings to see this contact’s recent messages and files.</value></data>
+<data name="CalendarImport" xml:space="preserve"><value>Import ICS…</value></data>
+<data name="CalendarExport" xml:space="preserve"><value>Export calendar…</value></data>
+<data name="CalendarIcsFormat" xml:space="preserve"><value>iCalendar files</value></data>
+<data name="CalendarImported" xml:space="preserve"><value>Calendar import completed. Existing event IDs were kept.</value></data>
+<data name="CalendarImportedCounts" xml:space="preserve"><value>Added {0} events; skipped {1} existing IDs.</value></data>
+<data name="CalendarTransferFailed" xml:space="preserve"><value>Calendar transfer could not complete. Use a UTF-8 ICS file up to 1 MiB, with at most 100 event series. Unsupported or invalid input is kept unchanged.</value></data>
+<data name="CalendarExported" xml:space="preserve"><value>Calendar exported.</value></data>
+<data name="CalendarEditOccurrence" xml:space="preserve"><value>Edit this occurrence</value></data>
+<data name="CalendarCancelOccurrence" xml:space="preserve"><value>Cancel this occurrence</value></data>
+<data name="CalendarCancelOccurrencePrompt" xml:space="preserve"><value>Cancel only this occurrence? Other occurrences will remain.</value></data>
+<data name="CalendarEditSeries" xml:space="preserve"><value>Edit series</value></data>
+<data name="CalendarDeleteSeries" xml:space="preserve"><value>Delete series</value></data>
+<data name="CalendarRepeatNone" xml:space="preserve"><value>Does not repeat</value></data>
+<data name="CalendarRepeatDaily" xml:space="preserve"><value>Daily</value></data>
+<data name="CalendarRepeatWeekly" xml:space="preserve"><value>Weekly</value></data>
+<data name="CalendarRepeatMonthly" xml:space="preserve"><value>Monthly</value></data>
+<data name="CalendarRepeatYearly" xml:space="preserve"><value>Yearly</value></data>
+<data name="CalendarRepeatCustom" xml:space="preserve"><value>Custom rule</value></data>
+<data name="CalendarDiscardPrompt" xml:space="preserve"><value>Discard your unsaved appointment changes?</value></data>
+<data name="CalendarUnsavedTitle" xml:space="preserve"><value>Unsaved appointment</value></data>
+<data name="CalendarExceptionEditUnsupported" xml:space="preserve"><value>This series has exceptions or an unsupported exception range. Edit one occurrence, or keep the original series unchanged.</value></data>
+<data name="CalendarDetailHint" xml:space="preserve"><value>Choose an appointment to see its details. Use New appointment to create one, or Edit to change the selected appointment.</value></data>
+<data name="CalendarViewerZone" xml:space="preserve"><value>View time zone (IANA)</value></data>
+<data name="CalendarNoAppointments" xml:space="preserve"><value>No appointments</value></data>
 </root>

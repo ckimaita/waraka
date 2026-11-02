@@ -229,9 +229,9 @@ Status meanings: **Implemented** = the named behavior exists with local evidence
 | INV-4 | Not built | Provider interfaces | Own-day panel, supported attendee free/busy, explicit Unknown and data-backed suggestions |
 | INV-5 | Not built | Compose/reply foundation | Suggested-time reply workflow; protocol counter-proposals remain deferred |
 | CAL-1 | Partial | Local day/week/month day-cell grids, culture-aligned weeks and date navigation; adjacent days/today, explicit occurrence selection (ADR 0025) | Multi-calendar color controls/mini navigator and focused native acceptance; no hour-positioned timeline/drag-drop claim |
-| CAL-2 | Partial | Local appointment create/edit/delete-series with confirmation; explicit notes/location and codec recurrence expansion | Exception editor, persisted reminders/notifications, import-preserving editing and shipped workflow acceptance |
-| CAL-3 | Partial | Explicit IANA editing, localized viewer/event-zone captions, strict gap/ambiguity rejection and NodaTime recurrence/all-day boundaries | Focused native timezone/locale acceptance; broader custom-zone/provider work post-v1 |
-| CAL-4 | Partial | Local calendar/event persistence and raw iCalendar codec | ICS import/export UI required v1; production CalDAV/Graph post-v1 (ADR 0023) |
+| CAL-2 | Partial | Local series CRUD, common recurrence presets/custom rules, preserving single-resource edits, selected-occurrence edits/cancellation and dirty/close safeguards (ADR 0029) | Persisted desktop reminders, remaining Calendar visual polish; exception-set whole-series schedule changes remain refused rather than reconstructed |
+| CAL-3 | Implemented / acceptance pending | Explicit independent viewer/event IANA zones, source-zone captions, NodaTime strict creation and DST/all-day fixtures | Focused native zone/locale workflow acceptance |
+| CAL-4 | Partial | Local calendars and bounded, transactional repeat-safe ICS import/export with retained event metadata/overrides (ADR 0029) | Native picker acceptance; production DAV/Graph post-v1 |
 | CAL-5 | Queued | Requirements recorded only | Task model/phase/provider spike, offline persistence, task list/calendar presentation, completion and reminder/recurrence behavior |
 | CAL-6 | Queued | Working task/to-do distinction proposed only | Shared checklist model, quick capture/order/complete/reopen and safe promotion to tasks; confirm semantics |
 | CAL-7 | Queued | Keep-style concept recorded only | Personal notes workspace, storage/search/checklists/organization, local-only/sync decision and linked-item UX; no Keep integration selected |
@@ -405,3 +405,8 @@ ADR 0023 supersedes broader release gates and phase statements in historical sec
 ## Contacts-first batch checkpoint
 
 [Current execution](contacts-first-execution-2026-11-01.md) and ADR 0026 record Contacts cards/edit safety/compose actions and ATT-9 role-scoped Files. Contact-linked activity remains next before the Calendar pass. No new provider or later-platform gate is added.
+
+
+### Library privacy and code defaults — owner decisions, 2026-11-01
+
+S20 / LIB-1–3: first-release extraction skips S/MIME-encrypted messages, including locally decrypted copies. Codes remain masked until explicitly revealed/copied; after ten minutes show “likely expired” as a heuristic, never verified expiry. Optional clipboard clearing defaults off. These owner decisions constrain the upcoming extraction spike/implementation; they do not claim extraction is built or close its remaining corpus, reconciliation, resource-budget and quality-threshold work.
