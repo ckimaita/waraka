@@ -247,6 +247,10 @@ Owner clarification: first use is personal email. Finish Contacts #41 usability 
 
 [ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.
 
-## Save sender to Contacts — Ready
+## Initial save-sender scope — historical, superseded below
 
 [#75](https://github.com/ckimaita/waraka/issues/75) / CON-6: Phase 1 adds a sender-card action to prefill the local contact editor, review duplicates and require explicit Save without losing current edits. Ready/P1, first Windows release, Contacts-first batch. Phase 2 parses already-local signatures for reviewed additional details; its release timing is not assigned and it does not block Phase 1 or authorize external services. The prior implementation batch is committed locally as f1d4d31, not pushed.
+
+## Revised #75 scope and separate signature follow-up
+
+Owner selected both outgoing recipients and filtered incoming senders. [#75](https://github.com/ckimaita/waraka/issues/75) / CON-6 remains Ready/P1 for Windows v1, replacing the prior manual sender action: automatic capture with provenance, bulk/generic filtering, duplicate/correction protection and persistent suppression. Initial outgoing scope is To/Cc after acknowledged submission; no silent historical backfill. [#76](https://github.com/ckimaita/waraka/issues/76) / CON-7 now owns signature suggestions separately (Backlog, phase undecided). Provenance is distinct from ownership/trust; contact creation does not whitelist mail or enable remote content. No implementation is claimed by this scope update.
