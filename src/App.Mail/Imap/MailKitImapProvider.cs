@@ -134,7 +134,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 summary.Envelope?.Date is { } date ? Instant.FromDateTimeOffset(date) : null,
                 summary.Size,
                 (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase),
-                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null, labelFields != MessageSummaryItems.None ? summary.GMailLabels?.ToArray() : null, Contacts.ContactHeaderClassifier.Classify(summary.Fields.HasFlag(MessageSummaryItems.Headers) ? summary.Headers : null, summary.Envelope?.From?.Count == 1 && summary.Envelope.From[0] is MimeKit.MailboxAddress)))
+                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null, labelFields != MessageSummaryItems.None ? summary.GMailLabels?.ToArray() : null, Contacts.ContactHeaderClassifier.Classify(summary.Fields.HasFlag(MessageSummaryItems.Headers) ? summary.Headers : null, summary.Envelope?.From?.Count == 1 && summary.Envelope.From[0] is MimeKit.MailboxAddress), summary.Envelope?.To?.Mailboxes.Take(256).Select(m => m.Address).ToArray(), summary.Envelope?.Cc?.Mailboxes.Take(256).Select(m => m.Address).ToArray()))
             .ToArray();
     }
 

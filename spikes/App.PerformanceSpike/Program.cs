@@ -13,7 +13,7 @@ if (keepFixture && Directory.Exists(directory) && Directory.EnumerateFileSystemE
 Directory.CreateDirectory(directory);
 var path = Path.Combine(directory, keepFixture ? "waraka.db" : "mail.db");
 var factory = new SqliteConnectionFactory(path); var writes = new SqliteWriteQueue(factory);
-var store = new SqliteDatabase(factory, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration()]));
+var store = new SqliteDatabase(factory, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()]));
 try
 {
     await store.InitializeAsync();

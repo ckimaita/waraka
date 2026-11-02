@@ -61,7 +61,7 @@ public partial class MainWindow : Window
                     if (update.Stage is "completed" or "folders")
                     {
                         await viewModel.ReadMail.LoadFoldersAsync(lifetime.Token);
-                        if (update.Stage == "completed") await viewModel.RefreshActiveAttachmentsAsync();
+                        if (update.Stage == "completed") { await viewModel.RefreshActiveAttachmentsAsync(); await viewModel.RefreshActiveContactsAsync(); }
                         if (update.Stage == "completed" && viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token, preferredMessageId: viewModel.ReadMail.SelectedMessage?.Id);
                     }
                 }

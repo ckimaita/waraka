@@ -11,11 +11,13 @@ public partial class ContactsView : UserControl
 {
     private readonly CommandRegistry commands = null!;
     private bool choosing;
+    private App.Core.Contacts.ContactMessage? pendingMessage; private App.Core.Mail.AttachmentOccurrence? pendingFile;
     private ContactField? pendingField; private string? pendingAddress;
     public ContactsView() { InitializeComponent(); IsEnabled = false; }
     public ContactsView(ContactsViewModel model, CommandRegistry commands) : this()
     {
         this.commands = commands; IsEnabled = true; DataContext = model;
+        commands.Bind("contacts.activity.message", () => model.OpenMessageAsync(pendingMessage)); commands.Bind("contacts.activity.file", () => model.OpenFileMessageAsync(pendingFile)); commands.Bind("contacts.activity.files", model.ViewFilesAsync);
         commands.Bind("contacts.capture.pause", () => model.SetCaptureEnabledAsync(false)); commands.Bind("contacts.capture.enable", () => model.SetCaptureEnabledAsync(true)); commands.Bind("contacts.capture.rules", model.SaveCaptureRulesAsync);
         commands.Bind("contacts.import", ImportAsync); commands.Bind("contacts.export", ExportAsync);
         commands.Bind("contacts.search", model.RefreshAsync); commands.Bind("contacts.save", model.SaveAsync);
@@ -68,6 +70,9 @@ public partial class ContactsView : UserControl
         try { if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(address); else model.ActionUnavailable(); }
         catch { model.ActionUnavailable(); }
     }
+    private async void OnActivityMessage(object? sender, RoutedEventArgs e) { pendingMessage = (sender as Button)?.Tag as App.Core.Contacts.ContactMessage; try { await commands.ExecuteAsync("contacts.activity.message"); } finally { pendingMessage = null; } }
+    private async void OnActivityFile(object? sender, RoutedEventArgs e) { pendingFile = (sender as Button)?.Tag as App.Core.Mail.AttachmentOccurrence; try { await commands.ExecuteAsync("contacts.activity.file"); } finally { pendingFile = null; } }
+    private async void OnViewFiles(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.activity.files");
     private async void OnOriginChanged(object? sender, SelectionChangedEventArgs e) { if (commands is not null && DataContext is ContactsViewModel { CanBrowse: true }) await commands.ExecuteAsync("contacts.search"); }
     private async void OnPauseCapture(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.capture.pause");
     private async void OnEnableCapture(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.capture.enable");

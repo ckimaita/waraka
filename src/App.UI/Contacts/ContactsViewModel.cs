@@ -29,7 +29,7 @@ public static class ContactOriginText
         var label = strings.GetString(key); return key == "ContactsOriginAutomatic" && contact.Reviewed ? strings.Format("ContactsOriginReviewed", label) : label;
     }
 }
-public sealed class ContactsViewModel(ILocalContactStore store, IContactDocumentCodec? documents = null, IAutomaticContactSettings? captureSettings = null) : INotifyPropertyChanged
+public sealed class ContactsViewModel(ILocalContactStore store, IContactDocumentCodec? documents = null, IAutomaticContactSettings? captureSettings = null, IContactActivityService? activityService = null) : INotifyPropertyChanged
 {
     private IReadOnlyList<LocalContact> items = []; private IReadOnlyList<ContactListRow> rows = []; private LocalContact? selected, editingContact, returnContact;
     private string name = "", notes = "", search = "", status = "LocalWorkspaceNotice"; private bool busy, editing, confirmDelete, confirmDiscard, hasMore;
@@ -45,9 +45,36 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
         {
             if (IsEditing) { Changed(nameof(SelectedRow)); return; }
             if (!Set(ref selected, value)) return;
-            ConfirmDelete = false; LoadFields(value); Changed(nameof(SelectedRow)); RefreshState();
+            ConfirmDelete = false; LoadFields(value); Changed(nameof(SelectedRow)); RefreshState(); ActivityTask = LoadActivityAsync();
         }
     }
+    private int activityVersion;
+    private ContactActivity activity = new([], [], 0); private bool activityLoading; private bool activityFailed;
+    public Task ActivityTask { get; private set; } = Task.CompletedTask;
+    public bool HasActivityService => activityService is not null;
+    public IReadOnlyList<ContactMessage> RecentMessages => activity.Messages;
+    public IReadOnlyList<App.Core.Mail.AttachmentOccurrence> RecentFiles => activity.Files;
+    public string FilesSummary => ResourceLocalizationService.Shared.Format("ContactsViewAllFiles", activity.FileCount);
+    public bool NoRecentMessages => !activityLoading && !activityFailed && RecentMessages.Count == 0;
+    public bool NoRecentFiles => !activityLoading && !activityFailed && RecentFiles.Count == 0;
+    public bool CanViewFiles => CanBrowse && activity.HasAccount && !activityLoading && !activityFailed;
+    public string ActivityNotice => ResourceLocalizationService.Shared.GetString(activityLoading ? "StatusLoading" : activityFailed ? "StatusError" : !activity.HasAccount ? "ContactsActivityNoAccount" : "ContactsActivityLocalNotice");
+    public event Func<ContactMessage, Task>? MessageRequested;
+    public event Func<long, Task>? FilesRequested;
+    public void InvalidateActivity() { activityVersion++; activity = new([], [], 0); activityLoading = false; activityFailed = false; NotifyActivity(); }
+    public Task RefreshActivityAsync() => ActivityTask = LoadActivityAsync();
+    private async Task LoadActivityAsync()
+    {
+        var version = ++activityVersion; var id = Selected?.Id; activity = new([], [], 0); activityLoading = id is not null && activityService is not null; activityFailed = false; NotifyActivity();
+        if (id is null || activityService is null) return;
+        try { var result = await Task.Run(() => activityService.LoadAsync(id.Value)); if (version == activityVersion && Selected?.Id == id) activity = result; }
+        catch { if (version == activityVersion) activityFailed = true; }
+        finally { if (version == activityVersion) { activityLoading = false; NotifyActivity(); } }
+    }
+    private void NotifyActivity() { foreach (var property in new[] { nameof(RecentMessages), nameof(RecentFiles), nameof(FilesSummary), nameof(ActivityNotice), nameof(NoRecentFiles), nameof(NoRecentMessages), nameof(CanViewFiles) }) Changed(property); }
+    public async Task OpenMessageAsync(ContactMessage? message) { if (CanBrowse && message is not null && RecentMessages.Contains(message) && MessageRequested is { } action) await action(message); }
+    public async Task OpenFileMessageAsync(App.Core.Mail.AttachmentOccurrence? file) { if (CanBrowse && file is not null && RecentFiles.Contains(file) && MessageRequested is { } action) await action(new(file.MessageId, file.FolderId, file.Subject, file.Received)); }
+    public async Task ViewFilesAsync() { if (CanViewFiles && Selected is { } contact && FilesRequested is { } action) await action(contact.Id); }
     public ObservableCollection<ContactField> EmailFields { get; } = [];
     public ObservableCollection<ContactField> PhoneFields { get; } = [];
     public string DisplayName { get => name; set { if (Set(ref name, value ?? "")) RefreshState(); } }
@@ -98,7 +125,7 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     });
     public string PageSummary => ResourceLocalizationService.Shared.Format(hasMore ? "ContactsFirstMatches" : "ContactsMatchCount", Items.Count);
     public string Status => ResourceLocalizationService.Shared.GetString(status);
-    public void RefreshCulture() { rows = items.Select(c => new ContactListRow(c)).ToArray(); Changed(nameof(Rows)); Changed(nameof(SelectedRow)); Changed(nameof(Status)); Changed(nameof(TransferResult)); Changed(nameof(CaptureStatus)); RefreshState(); }
+    public void RefreshCulture() { rows = items.Select(c => new ContactListRow(c)).ToArray(); Changed(nameof(Rows)); Changed(nameof(SelectedRow)); Changed(nameof(Status)); Changed(nameof(TransferResult)); Changed(nameof(CaptureStatus)); NotifyActivity(); RefreshState(); }
     private static string[] Lines(string value) => value.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     private void ReplaceFields(ObservableCollection<ContactField> fields, IEnumerable<string> values)
     {
@@ -128,7 +155,7 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     public void DiscardEdit() { if (IsBusy) return; IsEditing = false; ConfirmDiscard = false; editingContact = null; Selected = returnContact; LoadFields(Selected); RefreshState(); }
     public void RequestDelete() { if (CanBrowse) ConfirmDelete = Selected is not null; }
     public void CancelDelete() => ConfirmDelete = false;
-    public Task RefreshAsync() => IsEditing ? Task.CompletedTask : RunAsync(async () => { await ReloadAsync(Selected?.Id); await LoadCaptureSettingsAsync(false); });
+    public Task RefreshAsync() => IsEditing ? Task.CompletedTask : RunAsync(async () => { await ReloadAsync(Selected?.Id); await LoadCaptureSettingsAsync(false); await RefreshActivityAsync(); });
     private async Task ReloadAsync(long? preferred, bool keepSavedContact = false)
     {
         var query = Search; var filter = OriginFilter; var found = await Task.Run(() => store.ListByOriginAsync(query, filter, 201)); hasMore = found.Count > 200; Items = found.Take(200).ToArray(); Selected = Items.FirstOrDefault(c => c.Id == preferred);
@@ -190,7 +217,7 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     }
     private void RefreshState()
     {
-        foreach (var property in new[] { nameof(CanEdit), nameof(CanBrowse), nameof(HasContact), nameof(HasEmails), nameof(HasPhones), nameof(HasNotes), nameof(ShowEmptyDetail), nameof(IsDirty), nameof(CanSave), nameof(CanAddEmail), nameof(CanAddPhone), nameof(EditorTitle), nameof(Initials), nameof(OriginLabel) }) Changed(property);
+        foreach (var property in new[] { nameof(CanEdit), nameof(CanBrowse), nameof(HasContact), nameof(HasEmails), nameof(HasPhones), nameof(HasNotes), nameof(ShowEmptyDetail), nameof(IsDirty), nameof(CanSave), nameof(CanAddEmail), nameof(CanAddPhone), nameof(EditorTitle), nameof(Initials), nameof(OriginLabel), nameof(CanViewFiles) }) Changed(property);
     }
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? property = null) { if (EqualityComparer<T>.Default.Equals(field, value)) return false; field = value; Changed(property); return true; }
     private void Changed([CallerMemberName] string? property = null) => PropertyChanged?.Invoke(this, new(property));

@@ -49,6 +49,7 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$search", query.Search);
         void Filter(string sql, string key, object? value) { if (value is null) return; where += " AND " + sql; command.Parameters.AddWithValue(key, value); }
         Filter("m.id=$message", "$message", query.MessageId);
+        Filter(ContactActivitySql.Match, "$contact", query.ContactId);
         Filter("a.direction=$direction", "$direction", query.Direction); Filter("a.sender_addr=$sender COLLATE NOCASE", "$sender", query.Sender);
         Filter("a.received_utc >= $since", "$since", query.Since?.ToUnixTimeMilliseconds()); Filter("a.received_utc < $before", "$before", query.Before?.ToUnixTimeMilliseconds());
         Filter("a.size >= $min", "$min", query.MinimumBytes); Filter("a.size <= $max", "$max", query.MaximumBytes);

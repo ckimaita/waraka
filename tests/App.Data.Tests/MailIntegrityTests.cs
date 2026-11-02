@@ -30,7 +30,7 @@ public sealed class MailIntegrityTests
                     """;
                 await command.ExecuteNonQueryAsync();
             }
-            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration()])).InitializeAsync();
+            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()])).InitializeAsync();
             Assert.Single(Directory.GetFiles(directory, "*.backup"));
             var writes = new SqliteWriteQueue(connections);
             var reads = new MailReadRepository(writes, connections);
@@ -67,7 +67,7 @@ public sealed class MailIntegrityTests
         try
         {
             var connections = new SqliteConnectionFactory(Path.Combine(directory, "mail.db")); var clock = new SystemAppClock();
-            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration()])).InitializeAsync();
+            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()])).InitializeAsync();
             var writes = new SqliteWriteQueue(connections); var blobs = new AttachmentBlobRepository(writes, connections, 1024);
             var data = Enumerable.Range(0, 1000).Select(i => (byte)i).ToArray();
             var hash = await blobs.StoreAsync(new MemoryStream(data), data.Length);
@@ -93,7 +93,7 @@ public sealed class MailIntegrityTests
         try
         {
             var connections = new SqliteConnectionFactory(Path.Combine(directory, "mail.db")); var clock = new SystemAppClock();
-            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration()])).InitializeAsync();
+            await new SqliteDatabase(connections, new SchemaMigrationRunner(clock, [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()])).InitializeAsync();
             var writes = new SqliteWriteQueue(connections);
             await writes.ExecuteAsync(async (connection, transaction, ct) =>
             {

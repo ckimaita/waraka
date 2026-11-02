@@ -28,17 +28,6 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null, IComposeService? quickComposer = null, App.Core.Accounts.IActiveAccountScope? activeAccount = null, Func<Contacts.ContactsView>? createContacts = null, Func<Calendar.CalendarView>? createCalendar = null)
     {
         Navigation = new(enableContacts: createContacts is not null, enableCalendar: createCalendar is not null);
-        calendarView = createCalendar is null ? null : new(createCalendar);
-        contactsView = createContacts is null ? null : new(() =>
-        {
-            var view = createContacts();
-            if (view.DataContext is Contacts.ContactsViewModel contacts) contacts.ComposeRequested += address =>
-            {
-                var composer = createCompose(); if (composer.DataContext is ComposeViewModel model) model.To = address;
-                ComposeRequested?.Invoke(composer); return Task.CompletedTask;
-            };
-            return view;
-        });
         QuickReply = new(quickComposer, activeAccount, () => (readMailViewModel.SelectedMessage, readMailViewModel.HasLoadedBody ? readMailViewModel.SelectedMessageBody : null));
         this.localization = localization;
         this.setup = setup;
@@ -58,6 +47,22 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
             {
                 await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId);
                 Navigate(ShellDestination.Mail);
+            };
+            return view;
+        });
+        calendarView = createCalendar is null ? null : new(createCalendar);
+        contactsView = createContacts is null ? null : new(() =>
+        {
+            var view = createContacts();
+            if (view.DataContext is Contacts.ContactsViewModel activityContacts)
+            {
+                activityContacts.MessageRequested += async item => { await ReadMail.OpenMessageAsync(item.FolderId, item.Id); Navigate(ShellDestination.Mail); };
+                activityContacts.FilesRequested += async id => { if (attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel files) await files.ShowContactAsync(id); Navigate(ShellDestination.Attachments); };
+            }
+            if (view.DataContext is Contacts.ContactsViewModel contacts) contacts.ComposeRequested += address =>
+            {
+                var composer = createCompose(); if (composer.DataContext is ComposeViewModel model) model.To = address;
+                ComposeRequested?.Invoke(composer); return Task.CompletedTask;
             };
             return view;
         });
@@ -206,8 +211,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     }
     public Task RefreshActiveContactsAsync() => contactsView?.IsValueCreated == true && ReferenceEquals(ActiveView, contactsView.Value) && contactsView.Value.DataContext is Contacts.ContactsViewModel { CanBrowse: true } contacts ? contacts.RefreshAsync() : Task.CompletedTask;
     public Task RefreshActiveAttachmentsAsync() => attachmentsView.IsValueCreated && ReferenceEquals(ActiveView, attachmentsView.Value)
-        && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel { IsBusy: false, HasMessageFilter: false } files ? files.LoadAsync() : Task.CompletedTask;
-    private Task OnAccountChanged() => ReadMail.ReloadAccountAsync();
+        && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel { IsBusy: false, HasExplicitMessageFilter: false } files ? files.LoadAsync() : Task.CompletedTask;
+    private async Task OnAccountChanged() { if (contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel contacts) { contacts.InvalidateActivity(); await contacts.RefreshActivityAsync(); } await ReadMail.ReloadAccountAsync(); }
     private void OnExecutionFailed(string command) => UpdateSyncStatus("error");
     private void OnCultureChanged(object? sender, EventArgs e)
     {

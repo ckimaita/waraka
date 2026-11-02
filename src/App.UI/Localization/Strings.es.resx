@@ -454,4 +454,11 @@
   <data name="ContactsCaptureSaveRules" xml:space="preserve"><value>Save ignore rules</value></data>
   <data name="ContactsCaptureSettingsSaved" xml:space="preserve"><value>Automatic contact settings saved.</value></data>
   <data name="ContactsCaptureInvalidRules" xml:space="preserve"><value>Use up to 100 mailbox names without @, spaces or wildcards; letters, digits, dots, underscores and hyphens are allowed.</value></data>
+<data name="ContactsRecentMessages" xml:space="preserve"><value>Recent messages</value></data>
+<data name="ContactsRecentFiles" xml:space="preserve"><value>Recent files</value></data>
+<data name="ContactsViewAllFiles" xml:space="preserve"><value>View all {0} files</value></data>
+<data name="ContactsActivityLocalNotice" xml:space="preserve"><value>Up to 10 recent messages and 5 files in the selected mail account. Files exclude Sent, Drafts, Junk and Trash. Only locally indexed recipients are included.</value></data>
+<data name="ContactsNoRecentMessages" xml:space="preserve"><value>No matching local messages.</value></data>
+<data name="ContactsNoRecentFiles" xml:space="preserve"><value>No matching files in eligible folders.</value></data>
+<data name="ContactsActivityNoAccount" xml:space="preserve"><value>Select a mail account in Settings to see this contact’s recent messages and files.</value></data>
 </root>

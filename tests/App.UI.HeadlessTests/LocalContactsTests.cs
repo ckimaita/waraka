@@ -23,7 +23,7 @@ public sealed class LocalContactsTests
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
         await session.Dispatch(async () =>
         {
-            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "capture.pause", "capture.enable", "capture.rules", "edit", "edit.cancel", "edit.discard", "edit.keep", "email.add", "phone.add", "email.remove", "phone.remove", "email.send", "email.copy", "phone.copy", "search", "import", "export", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
+            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "activity.message", "activity.file", "activity.files", "capture.pause", "capture.enable", "capture.rules", "edit", "edit.cancel", "edit.discard", "edit.keep", "email.add", "phone.add", "email.remove", "phone.remove", "email.send", "email.copy", "phone.copy", "search", "import", "export", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
             var model = new ContactsViewModel(new Store()); var view = new ContactsView(model, commands); var window = new Window { Content = view }; window.Show(); for (var i = 0; i < 100 && model.IsBusy; i++) await Task.Delay(10); Assert.False(model.IsBusy); Assert.True(commands.CanExecute("contacts.save"));
             Assert.All(view.GetLogicalDescendants().OfType<TextBox>(), box => Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(box))));
             model.DisplayName = "Draft"; await commands.ExecuteAsync("contacts.new"); Assert.Empty(model.DisplayName);
@@ -79,6 +79,22 @@ public sealed class LocalContactsTests
         Assert.Contains("reviewed", model.OriginLabel, StringComparison.OrdinalIgnoreCase); Assert.Equal(2, model.Selected.Id);
         model.ExcludedParts = "invalid@rule"; await model.SetCaptureEnabledAsync(false); Assert.False(model.CaptureEnabled); Assert.Equal(["noreply"], settings.Value.ExcludedLocalParts);
         model.ExcludedParts = "robot\nnewsletter"; await model.SaveCaptureRulesAsync(); Assert.Equal(["robot", "newsletter"], settings.Value.ExcludedLocalParts);
+    }
+    [Fact]
+    public async Task LateActivityDoesNotReplaceANewerContactAndActionsValidateMembership()
+    {
+        var store = new Store(); store.Items.AddRange([new(1, "One", [], [], ""), new(2, "Two", [], [], "")]); var service = new ActivityService(); var model = new ContactsViewModel(store, activityService: service); await model.RefreshAsync();
+        model.Selected = model.Items[0]; var first = model.ActivityTask; model.Selected = model.Items[1]; var second = model.ActivityTask;
+        var old = new ContactMessage("old", "1", "Old", null); service.First.SetResult(new([old], [], 0)); await first; Assert.Empty(model.RecentMessages);
+        var current = new ContactMessage("current", "1", "Current", null); service.Second.SetResult(new([current], [], 0)); await second; Assert.Equal(current, Assert.Single(model.RecentMessages));
+        var opened = new List<ContactMessage>(); model.MessageRequested += item => { opened.Add(item); return Task.CompletedTask; }; await model.OpenMessageAsync(old); await model.OpenMessageAsync(current); Assert.Equal([current], opened);
+        model.Edit(); await model.OpenMessageAsync(current); Assert.Single(opened); model.InvalidateActivity(); Assert.Empty(model.RecentMessages);
+    }
+    private sealed class ActivityService : IContactActivityService
+    {
+        public TaskCompletionSource<ContactActivity> First { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<ContactActivity> Second { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<ContactActivity> LoadAsync(long id, CancellationToken token = default) => id == 1 ? First.Task : Second.Task;
     }
     private sealed class CaptureSettings : IAutomaticContactSettings
     {

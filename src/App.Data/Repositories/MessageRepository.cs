@@ -23,12 +23,13 @@ public sealed class MessageRepository(SqliteWriteQueue writeQueue, SqliteConnect
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-				INSERT INTO messages(folder_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet)
-				VALUES ($folderId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet);
+				INSERT INTO messages(folder_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet,from_normalized)
+				VALUES ($folderId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet,$normalized);
 				SELECT last_insert_rowid();
 				""";
             command.Parameters.AddWithValue("$folderId", folderId);
             command.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+            command.Parameters.AddWithValue("$normalized", fromAddress is null ? DBNull.Value : App.Core.Contacts.AutomaticContactPolicy.Normalize(fromAddress));
             command.Parameters.AddWithValue("$fromAddress", (object?)fromAddress ?? DBNull.Value);
             command.Parameters.AddWithValue("$fromName", (object?)fromName ?? DBNull.Value);
             command.Parameters.AddWithValue("$dateUtc", (object?)dateUtc ?? DBNull.Value);

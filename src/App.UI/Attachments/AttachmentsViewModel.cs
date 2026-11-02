@@ -30,20 +30,23 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
         finally { IsBusy = false; }
     }
     private TaskCompletionSource idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private string? messageId;
-    public bool HasMessageFilter => messageId is not null;
+    private string? messageId; private long? contactId;
+    public bool HasExplicitMessageFilter => messageId is not null;
+    public bool HasMessageFilter => messageId is not null || contactId is not null;
+    public async Task ShowContactAsync(long id) { await ShowMessageAsyncCore(id); }
+    private async Task ShowMessageAsyncCore(long id) { while (IsBusy) await idle.Task; messageId = null; contactId = id; Search = Sender = FromDate = BeforeDate = ""; Pdf = Word = Excel = Images = Archives = Other = false; MinimumBytes = MaximumBytes = null; DirectionIndex = SortIndex = 0; foreach (var name in new[] { nameof(HasMessageFilter), nameof(HasExplicitMessageFilter), nameof(Pdf), nameof(Word), nameof(Excel), nameof(Images), nameof(Archives), nameof(Other), nameof(MinimumBytes), nameof(MaximumBytes), nameof(DirectionIndex), nameof(SortIndex) }) Changed(name); await LoadAsync(); }
     public async Task ShowMessageAsync(string id)
     {
         // A scoped message view starts with all of that message's files, regardless of
         // whichever global filters were last used in the attachment workspace.
         while (IsBusy) await idle.Task;
-        messageId = id; Search = ""; Sender = ""; FromDate = ""; BeforeDate = "";
+        contactId = null; messageId = id; Search = ""; Sender = ""; FromDate = ""; BeforeDate = "";
         Pdf = Word = Excel = Images = Archives = Other = false;
         MinimumBytes = MaximumBytes = null; DirectionIndex = SortIndex = 0;
-        foreach (var name in new[] { nameof(HasMessageFilter), nameof(Pdf), nameof(Word), nameof(Excel), nameof(Images), nameof(Archives), nameof(Other), nameof(MinimumBytes), nameof(MaximumBytes), nameof(DirectionIndex), nameof(SortIndex) }) Changed(name);
+        foreach (var name in new[] { nameof(HasMessageFilter), nameof(HasExplicitMessageFilter), nameof(Pdf), nameof(Word), nameof(Excel), nameof(Images), nameof(Archives), nameof(Other), nameof(MinimumBytes), nameof(MaximumBytes), nameof(DirectionIndex), nameof(SortIndex) }) Changed(name);
         await LoadAsync();
     }
-    public async Task ClearMessageFilterAsync() { while (IsBusy) await idle.Task; messageId = null; Changed(nameof(HasMessageFilter)); await LoadAsync(); }
+    public async Task ClearMessageFilterAsync() { while (IsBusy) await idle.Task; messageId = null; contactId = null; Changed(nameof(HasMessageFilter)); Changed(nameof(HasExplicitMessageFilter)); await LoadAsync(); }
     public string Search { get => search; set => Set(ref search, value); }
     public string Sender { get => sender; set => Set(ref sender, value); }
     public string FromDate { get => from; set => Set(ref from, value); }
@@ -85,7 +88,7 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
             var types = new[] { (Pdf, "pdf"), (Word, "word"), (Excel, "excel"), (Images, "images"), (Archives, "archives"), (Other, "other") }.Where(p => p.Item1).Select(p => p.Item2).ToArray();
             var page = await service.QueryAsync(new(Search, messageId is not null ? (DirectionIndex == 1 ? "received" : DirectionIndex == 2 ? "sent" : null) : null, types,
                 string.IsNullOrWhiteSpace(Sender) ? null : Sender.Trim(), ParseDate(FromDate), ParseDate(BeforeDate), MinimumBytes, MaximumBytes,
-                SortIndex switch { 1 => "name", 2 => "size", 3 => "type", _ => "newest" }, offset, 100, IsGrouped, messageId));
+                SortIndex switch { 1 => "name", 2 => "size", 3 => "type", _ => "newest" }, offset, 100, IsGrouped, messageId, contactId));
             Rows = page.Items; Selected = Rows.FirstOrDefault(row => row.Id == selectedId); displayedOffset = offset; total = page.Total; SetStatus("StatusReady"); Changed(nameof(Count));
         }
         catch (FormatException) { SetStatus("AttachmentInvalidFilters"); }

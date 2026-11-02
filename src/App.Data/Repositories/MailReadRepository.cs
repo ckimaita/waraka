@@ -12,20 +12,21 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
         await using var reader = await command.ExecuteReaderAsync(token); var result = new HashSet<string>(StringComparer.Ordinal);
         while (await reader.ReadAsync(token)) result.Add(reader.GetString(0)); return result;
     }
-    public Task<long> UpsertMessageAsync(long folderId, string serverId, string? subject, string? fromAddress, string? fromName, long? dateUtc, long? size, int flags, bool hasAttachments, string bodyState, string? snippet, CancellationToken cancellationToken = default, long? receivedUtc = null, IReadOnlyList<string>? providerLabels = null, App.Core.Contacts.ContactCaptureFacts? captureFacts = null) =>
+    public Task<long> UpsertMessageAsync(long folderId, string serverId, string? subject, string? fromAddress, string? fromName, long? dateUtc, long? size, int flags, bool hasAttachments, string bodyState, string? snippet, CancellationToken cancellationToken = default, long? receivedUtc = null, IReadOnlyList<string>? providerLabels = null, App.Core.Contacts.ContactCaptureFacts? captureFacts = null, IReadOnlyList<string>? to = null, IReadOnlyList<string>? cc = null) =>
         writeQueue.ExecuteAsync(async (connection, transaction, token) =>
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-				INSERT INTO messages(folder_id, server_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet, received_utc, provider_labels_json,contact_capture_facts)
-				VALUES ($folderId, $serverId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet, $received, $labels,$capture)
-				ON CONFLICT(folder_id, server_id) DO UPDATE SET contact_capture_facts=COALESCE(excluded.contact_capture_facts,messages.contact_capture_facts), provider_labels_json = excluded.provider_labels_json, subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, received_utc = COALESCE(excluded.received_utc, messages.received_utc), flags = CASE WHEN EXISTS(SELECT 1 FROM pending_ops p WHERE p.state='pending' AND p.kind='flag' AND p.target=excluded.server_id AND p.account_id=(SELECT account_id FROM folders WHERE id=excluded.folder_id)) THEN messages.flags ELSE excluded.flags END, has_attachments = CASE WHEN EXISTS(SELECT 1 FROM attachments WHERE message_id=messages.id) THEN 1 ELSE excluded.has_attachments END, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
+				INSERT INTO messages(folder_id, server_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet, received_utc, provider_labels_json,contact_capture_facts,from_normalized)
+				VALUES ($folderId, $serverId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet, $received, $labels,$capture,$normalized)
+				ON CONFLICT(folder_id, server_id) DO UPDATE SET from_normalized=excluded.from_normalized,contact_capture_facts=COALESCE(excluded.contact_capture_facts,messages.contact_capture_facts), provider_labels_json = excluded.provider_labels_json, subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, received_utc = COALESCE(excluded.received_utc, messages.received_utc), flags = CASE WHEN EXISTS(SELECT 1 FROM pending_ops p WHERE p.state='pending' AND p.kind='flag' AND p.target=excluded.server_id AND p.account_id=(SELECT account_id FROM folders WHERE id=excluded.folder_id)) THEN messages.flags ELSE excluded.flags END, has_attachments = CASE WHEN EXISTS(SELECT 1 FROM attachments WHERE message_id=messages.id) THEN 1 ELSE excluded.has_attachments END, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
 				SELECT id FROM messages WHERE folder_id=$folderId AND server_id=$serverId;
 				""";
             command.Parameters.AddWithValue("$folderId", folderId);
             command.Parameters.AddWithValue("$serverId", serverId);
             command.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+            command.Parameters.AddWithValue("$normalized", fromAddress is null ? DBNull.Value : App.Core.Contacts.AutomaticContactPolicy.Normalize(fromAddress));
             command.Parameters.AddWithValue("$fromAddress", (object?)fromAddress ?? DBNull.Value);
             command.Parameters.AddWithValue("$fromName", (object?)fromName ?? DBNull.Value);
             if (providerLabels is { } labels && (labels.Count > 1000 || labels.Any(label => label is null || label.Length > 512))) throw new ArgumentException("Invalid provider label metadata.");
@@ -41,6 +42,7 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             command.Parameters.AddWithValue("$bodyState", bodyState);
             command.Parameters.AddWithValue("$snippet", (object?)snippet ?? DBNull.Value);
             var id = Convert.ToInt64(await command.ExecuteScalarAsync(token));
+            await StoreRecipientsAsync(connection, transaction, id, to, cc, token);
             return id;
         }, cancellationToken);
 
@@ -57,8 +59,27 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             command.Parameters.AddWithValue("$rawHeaders", (object?)rawHeaders ?? DBNull.Value);
             command.Parameters.AddWithValue("$smime", smime.ToString());
             await command.ExecuteNonQueryAsync(token);
+            if (rawHeaders is { Length: <= 65536 })
+            {
+                try { var context = System.Text.Json.JsonSerializer.Deserialize<App.Core.Providers.MailReplyContext>(rawHeaders); if (context is not null) await StoreRecipientsAsync(connection, transaction, messageId, context.To, context.Cc, token); } catch (System.Text.Json.JsonException) { }
+            }
         }, cancellationToken);
 
+    internal static async Task StoreRecipientsAsync(Microsoft.Data.Sqlite.SqliteConnection connection, Microsoft.Data.Sqlite.SqliteTransaction transaction, long id, IReadOnlyList<string>? to, IReadOnlyList<string>? cc, CancellationToken token)
+    {
+        if (to is null && cc is null) return;
+        if ((to?.Count ?? 0) + (cc?.Count ?? 0) > 512) return;
+        await using var cmd = connection.CreateCommand(); cmd.Transaction = transaction;
+        foreach (var entry in new[] { (Kind: "to", Values: to), (Kind: "cc", Values: cc) })
+        {
+            if (entry.Values is null) continue;
+            cmd.Parameters.Clear(); cmd.CommandText = "DELETE FROM message_recipients WHERE message_id=$message AND kind=$kind"; cmd.Parameters.AddWithValue("$message", id); cmd.Parameters.AddWithValue("$kind", entry.Kind); await cmd.ExecuteNonQueryAsync(token);
+            foreach (var address in entry.Values.Where(a => a is { Length: > 0 and <= 320 } && !a.Any(char.IsControl) && LocalContactStore.ValidAddress(a)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                cmd.Parameters.Clear(); cmd.CommandText = "INSERT INTO message_recipients(message_id,kind,addr,normalized_addr) VALUES($message,$kind,$address,$normalized)"; cmd.Parameters.AddWithValue("$message", id); cmd.Parameters.AddWithValue("$kind", entry.Kind); cmd.Parameters.AddWithValue("$address", address); cmd.Parameters.AddWithValue("$normalized", App.Core.Contacts.AutomaticContactPolicy.Normalize(address)); await cmd.ExecuteNonQueryAsync(token);
+            }
+        }
+    }
     public async Task<MailMessageBodyRecord?> GetBodyAsync(long messageId, CancellationToken cancellationToken = default)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);

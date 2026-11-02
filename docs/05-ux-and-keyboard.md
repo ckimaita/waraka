@@ -231,3 +231,6 @@ Printing uses named command `mail.print` (Ctrl+P) and the reader toolbar. It cap
 
 
 Contacts origin badges and the origin filter distinguish automatic, manual, imported, synced and historical unknown contacts. Editing automatic contacts marks them reviewed without changing origin. The capture settings expander exposes Pause/Enable and explicit Save ignore rules through named commands `contacts.capture.pause`, `contacts.capture.enable`, `contacts.capture.rules`; reach all controls with Tab or the command bar. Ignore rules are exact localparts (case-insensitive, before plus tags), not substring filters. See ADR 0027.
+
+
+Contact cards show up to ten local recent messages and five Files for the selected mail account, side by side. Source-email buttons and View all files are named commands `contacts.activity.message`, `contacts.activity.file`, `contacts.activity.files`, reachable with Tab/command bar. The latter resolves current contact addresses rather than pinning stale strings. Files exclude Sent/Drafts/Junk/Trash. Empty/no-account/loading/failure states disclose scope. See ADR 0028 for controlled and native review limits.
