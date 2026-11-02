@@ -246,3 +246,7 @@ Owner clarification: first use is personal email. Finish Contacts #41 usability 
 ## Contacts-first batch and ATT-9
 
 [ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.
+
+## Save sender to Contacts — Ready
+
+[#75](https://github.com/ckimaita/waraka/issues/75) / CON-6: Phase 1 adds a sender-card action to prefill the local contact editor, review duplicates and require explicit Save without losing current edits. Ready/P1, first Windows release, Contacts-first batch. Phase 2 parses already-local signatures for reviewed additional details; its release timing is not assigned and it does not block Phase 1 or authorize external services. The prior implementation batch is committed locally as f1d4d31, not pushed.

@@ -15,3 +15,7 @@ Owner sequencing: personal email first; Contacts #41 before Calendar #33, with A
 ## Remaining
 
 Contact-linked recent mail/files and their navigation remain #41 work, followed by focused native clipboard/file-picker/keyboard review. Calendar polish/exception editing/reminders/ICS follows Contacts; required Library extraction/tabs remain pending. This batch does not deliver contact draft crash recovery, remote address-book sync, richer optional profile fields or later-platform release acceptance. Issue #74 remains in progress until the local change is published/reviewed; implementation is not a pushed revision yet.
+
+## Commit checkpoint
+
+The implementation in this report was committed locally as `f1d4d31` on owner request; it has not been pushed. This supersedes the earlier uncommitted-state note, not the remaining acceptance criteria. CON-6 save-sender Phase 1 is separately Ready; signature parsing is Phase 2.
