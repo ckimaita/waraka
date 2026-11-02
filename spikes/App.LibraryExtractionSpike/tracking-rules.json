@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "ups",
+      "name": "UPS",
+      "domain": "ups.com",
+      "context": "UPS",
+      "pattern": "\\b1Z[A-Z0-9]{16}\\b",
+      "urlPrefix": "https://www.ups.com/track?tracknum="
+    },
+    {
+      "id": "usps",
+      "name": "USPS",
+      "domain": "usps.com",
+      "context": "USPS",
+      "pattern": "\\b[0-9]{20,22}\\b",
+      "urlPrefix": "https://tools.usps.com/go/TrackConfirmAction?tLabels="
+    },
+    {
+      "id": "fedex",
+      "name": "FedEx",
+      "domain": "fedex.com",
+      "context": "FedEx",
+      "pattern": "\\b[0-9]{12,15}\\b",
+      "urlPrefix": "https://www.fedex.com/fedextrack/?trknbr="
+    }
+  ]
+}

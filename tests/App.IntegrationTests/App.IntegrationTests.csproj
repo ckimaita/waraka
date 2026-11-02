@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\spikes\App.LibraryExtractionSpike\App.LibraryExtractionSpike.csproj" />
     <ProjectReference Include="..\..\spikes\App.AttachmentHandoffSpike\App.AttachmentHandoffSpike.csproj" />
     <ProjectReference Include="..\..\src\App.Data\App.Data.csproj" />
     <ProjectReference Include="..\..\src\App.Calendar\App.Calendar.csproj" />
@@ -34,4 +35,5 @@
     <ProjectReference Include="..\..\src\App.Sync\App.Sync.csproj" />
   </ItemGroup>
 
+  <ItemGroup><None Include="../../spikes/App.LibraryExtractionSpike/corpus.json" Link="library-spike-corpus.json" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
 </Project>

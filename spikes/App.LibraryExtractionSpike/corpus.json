@@ -1,0 +1,491 @@
+[
+  {
+    "name": "plain links",
+    "text": "See https://example.test/a and https://example.test/b",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Link",
+        "url": "https://example.test/a"
+      },
+      {
+        "kind": "Link",
+        "url": "https://example.test/b"
+      }
+    ]
+  },
+  {
+    "name": "duplicate link",
+    "text": "https://example.test/a https://example.test/a",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Link",
+        "url": "https://example.test/a"
+      }
+    ]
+  },
+  {
+    "name": "HTML link text is not a third destination",
+    "text": "",
+    "html": "<a href='https://example.test/a'>Article</a><a href='https://other.test/b'>https://bank.test</a>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Link",
+        "url": "https://example.test/a"
+      },
+      {
+        "kind": "Link",
+        "url": "https://other.test/b",
+        "linkTextMismatch": true
+      }
+    ]
+  },
+  {
+    "name": "unlinked HTML URL",
+    "text": "",
+    "html": "<p>Visit https://example.test/plain</p>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Link",
+        "url": "https://example.test/plain"
+      }
+    ]
+  },
+  {
+    "name": "code",
+    "text": "Your verification code is 123456",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "123456"
+      }
+    ]
+  },
+  {
+    "name": "French code",
+    "text": "Votre code de vérification est A1B2C3",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "A1B2C3"
+      }
+    ]
+  },
+  {
+    "name": "Spanish code",
+    "text": "Su código de verificación es 654321",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "654321"
+      }
+    ]
+  },
+  {
+    "name": "Swahili code",
+    "text": "Msimbo wa uthibitishaji ni 1234",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "1234"
+      }
+    ]
+  },
+  {
+    "name": "case-sensitive code",
+    "text": "Your security code is aB12cD",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "aB12cD"
+      }
+    ]
+  },
+  {
+    "name": "purchase OTP",
+    "text": "Verification code: 123456 to confirm your order",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Code",
+        "value": "123456"
+      }
+    ]
+  },
+  {
+    "name": "not OTP postal/order",
+    "text": "Your postal code is 12345. Order code 7654321",
+    "html": null,
+    "subject": null,
+    "expected": []
+  },
+  {
+    "name": "UPS",
+    "text": "UPS tracking 1Z999AA10123456784",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Tracking",
+        "value": "1Z999AA10123456784",
+        "provider": "UPS"
+      }
+    ]
+  },
+  {
+    "name": "USPS",
+    "text": "USPS tracking 9400111899223856928499",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Tracking",
+        "value": "9400111899223856928499",
+        "provider": "USPS"
+      }
+    ]
+  },
+  {
+    "name": "FedEx",
+    "text": "FedEx tracking 123456789012",
+    "html": null,
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Tracking",
+        "value": "123456789012",
+        "provider": "FedEx"
+      }
+    ]
+  },
+  {
+    "name": "random number not tracking",
+    "text": "Your reference is 123456789012",
+    "html": null,
+    "subject": null,
+    "expected": []
+  },
+  {
+    "name": "flight booking",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"ABC123\", \"reservationFor\": {\"@type\": \"Flight\", \"name\": \"Example air\", \"departureTime\": \"2026-11-10T09:00:00-05:00\", \"arrivalTime\": \"2026-11-10T11:00:00-05:00\", \"timeZone\": \"America/New_York\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "category": "flight",
+        "timeZoneId": "America/New_York",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "hotel booking",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"LodgingReservation\", \"reservationNumber\": \"ABC123\", \"checkinTime\": \"2026-11-10T15:00:00-05:00\", \"checkoutTime\": \"2026-11-12T11:00:00-05:00\", \"timeZone\": \"America/New_York\"}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "category": "hotel",
+        "timeZoneId": "America/New_York",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "car booking",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"RentalCarReservation\", \"reservationNumber\": \"ABC123\", \"pickUpTime\": \"2026-11-10T09:00:00-05:00\", \"dropOffTime\": \"2026-11-10T11:00:00-05:00\", \"timeZone\": \"America/New_York\"}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "category": "car",
+        "timeZoneId": "America/New_York",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "restaurant booking",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FoodEstablishmentReservation\", \"reservationNumber\": \"ABC123\", \"startTime\": \"2026-11-10T09:00:00-05:00\", \"endTime\": \"2026-11-10T11:00:00-05:00\", \"timeZone\": \"America/New_York\"}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "category": "restaurant",
+        "timeZoneId": "America/New_York",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "event booking",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"EventReservation\", \"reservationNumber\": \"ABC123\", \"reservationFor\": {\"@type\": \"Event\", \"name\": \"Example concert\", \"startDate\": \"2026-11-10T09:00:00-05:00\", \"endDate\": \"2026-11-10T11:00:00-05:00\", \"timeZone\": \"America/New_York\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "category": "event",
+        "timeZoneId": "America/New_York",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "offset-only booking normalized to UTC",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"ABC123\", \"reservationFor\": {\"departureTime\": \"2026-11-10T09:00:00-05:00\", \"arrivalTime\": \"2026-11-10T11:00:00-05:00\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "needsReview": false,
+        "timeZoneId": "UTC"
+      }
+    ]
+  },
+  {
+    "name": "booking zone offset mismatch",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"ABC123\", \"reservationFor\": {\"departureTime\": \"2026-11-10T09:00:00+03:00\", \"arrivalTime\": \"2026-11-10T11:00:00+03:00\", \"timeZone\": \"America/New_York\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "needsReview": true
+      }
+    ]
+  },
+  {
+    "name": "labelled booking fallback",
+    "text": "Booking reference: ABC123\nStart: 2026-11-10T09:00:00-05:00\nEnd: 2026-11-10T11:00:00-05:00\nTime zone: America/New_York",
+    "html": null,
+    "subject": "Booking confirmation",
+    "expected": [
+      {
+        "kind": "Booking",
+        "identifier": "ABC123",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "USD structured receipt",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"Order\", \"orderNumber\": \"O1\", \"orderDate\": \"2026-11-01\", \"totalPrice\": \"1234.56\", \"priceCurrency\": \"USD\", \"seller\": {\"name\": \"Example shop\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amount": "1234.56",
+        "currency": "USD",
+        "date": "2026-11-01",
+        "amountUncertain": false
+      }
+    ]
+  },
+  {
+    "name": "EUR document number format",
+    "text": "Total EUR 1.234,56",
+    "html": "<html lang='de-DE'><body>Receipt</body></html>",
+    "subject": "Receipt",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amount": "1234.56",
+        "currency": "EUR",
+        "amountUncertain": false
+      }
+    ]
+  },
+  {
+    "name": "KES document number format",
+    "text": "Total KES 1,234.56",
+    "html": "<html lang='en-KE'><body>Receipt</body></html>",
+    "subject": "Receipt",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amount": "1234.56",
+        "currency": "KES",
+        "amountUncertain": false
+      }
+    ]
+  },
+  {
+    "name": "ambiguous amount needs review",
+    "text": "Total USD 1,234",
+    "html": null,
+    "subject": "Receipt",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amountUncertain": true
+      }
+    ]
+  },
+  {
+    "name": "microdata receipt",
+    "text": "",
+    "html": "<div itemscope itemtype='https://schema.org/Order'><meta itemprop='orderNumber' content='M1'><meta itemprop='totalPrice' content='12.34'><meta itemprop='priceCurrency' content='EUR'><meta itemprop='orderDate' content='2026-11-01'></div>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Receipt",
+        "identifier": "M1",
+        "amount": "12.34",
+        "currency": "EUR"
+      }
+    ]
+  },
+  {
+    "name": "attachment receipt hint",
+    "text": "",
+    "html": null,
+    "subject": "Files",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "attachmentId": "1",
+        "amountUncertain": true
+      }
+    ],
+    "attachments": [
+      {
+        "id": 1,
+        "fileName": "invoice-1.pdf",
+        "contentType": "application/pdf"
+      }
+    ]
+  },
+  {
+    "name": "not a receipt",
+    "text": "An article about prices and invoices",
+    "html": null,
+    "subject": "News",
+    "expected": []
+  },
+  {
+    "name": "unknown JSON-LD context",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://evil.test\", \"@type\": \"Order\", \"totalPrice\": \"999\", \"priceCurrency\": \"USD\"}</script>",
+    "subject": null,
+    "expected": []
+  },
+  {
+    "name": "inert script and remote image",
+    "text": "",
+    "html": "<script>fetch('https://evil.test')</script><img src='https://evil.test/pixel'>",
+    "subject": null,
+    "expected": []
+  },
+  {
+    "name": "unsafe URI",
+    "text": "",
+    "html": "<a href='javascript:alert(1)'>run</a><a href='file:///secret'>file</a>",
+    "subject": null,
+    "expected": []
+  },
+  {
+    "name": "invalid grouping is uncertain",
+    "text": "Total USD 1,23,4.56",
+    "html": "<html lang='en-US'><body>Receipt</body></html>",
+    "subject": "Receipt",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amountUncertain": true
+      }
+    ]
+  },
+  {
+    "name": "machine price comma is not silently a thousands separator",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"Order\", \"orderNumber\": \"O2\", \"totalPrice\": \"1234,56\", \"priceCurrency\": \"EUR\"}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amountUncertain": true
+      }
+    ]
+  },
+  {
+    "name": "uncertain currency word is not trusted",
+    "text": "Total OFF 1,234.56",
+    "html": "<html lang='en-US'><body>Receipt</body></html>",
+    "subject": "Receipt",
+    "expected": [
+      {
+        "kind": "Receipt",
+        "amountUncertain": true
+      }
+    ]
+  },
+  {
+    "name": "different flight offsets keep exact instants",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"ZON123\", \"reservationFor\": {\"departureTime\": \"2026-11-10T09:00:00-05:00\", \"arrivalTime\": \"2026-11-10T11:00:00-08:00\", \"timeZone\": \"America/New_York\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "timeZoneId": "America/New_York",
+        "start": "2026-11-10T09:00:00",
+        "end": "2026-11-10T14:00:00",
+        "needsReview": false
+      }
+    ]
+  },
+  {
+    "name": "unsupported named zone needs review even with offsets",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"UNK123\", \"reservationFor\": {\"departureTime\": \"2026-11-10T09:00:00-05:00\", \"arrivalTime\": \"2026-11-10T11:00:00-05:00\", \"timeZone\": \"Mars/Unknown\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "needsReview": true
+      }
+    ]
+  },
+  {
+    "name": "ambiguous Calendar wall time requires review",
+    "text": "",
+    "html": "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", \"@type\": \"FlightReservation\", \"reservationNumber\": \"DST123\", \"reservationFor\": {\"departureTime\": \"2026-11-01T00:30:00-04:00\", \"arrivalTime\": \"2026-11-01T01:30:00-05:00\", \"timeZone\": \"America/New_York\"}}</script>",
+    "subject": null,
+    "expected": [
+      {
+        "kind": "Booking",
+        "needsReview": true
+      }
+    ]
+  }
+]

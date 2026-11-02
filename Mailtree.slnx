@@ -3,6 +3,7 @@
     <Project Path="spikes/App.AttachmentHandoffSpike/App.AttachmentHandoffSpike.csproj" />
     <Project Path="spikes/App.DavSpike/App.DavSpike.csproj" />
     <Project Path="spikes/App.ImageIsolationSpike/App.ImageIsolationSpike.csproj" />
+    <Project Path="spikes/App.LibraryExtractionSpike/App.LibraryExtractionSpike.csproj" />
     <Project Path="spikes/App.PerformanceSpike/App.PerformanceSpike.csproj" />
   </Folder>
   <Folder Name="/src/">
