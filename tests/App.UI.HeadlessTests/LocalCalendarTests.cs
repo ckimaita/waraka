@@ -63,6 +63,16 @@ public sealed class LocalCalendarTests
         var store = new Store(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock()) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); model.New(); model.Summary = "Series"; model.Recurrence = "FREQ=DAILY;COUNT=3"; model.Mode = 1; model.Date = "2026-11-02"; await model.SaveAsync(); model.Selected = model.Items[1]; var target = model.Selected; await model.EditOccurrenceAsync(); Assert.False(model.CanEditRecurrence); model.Selected = model.Items[0]; Assert.Equal(target, model.Selected); model.Summary = "Changed"; await model.SaveAsync(); Assert.Equal(3, model.Items.Count); Assert.Single(model.Items.Where(r => r.Instance.Summary == "Changed"));
         model.Selected = model.Items.Single(r => r.Instance.Summary == "Changed"); await model.CancelOccurrenceAsync(); Assert.Equal(3, model.Items.Count); model.RequestCancelOccurrence(); await model.CancelOccurrenceAsync(); Assert.Equal(2, model.Items.Count); Assert.Single(store.Events);
     }
+    [Fact]
+    public async Task ReminderSettingsDoNotChangeTheDirtyAppointmentAndSupportedAlarmsRoundTrip()
+    {
+        var store = new Store(); var settings = new ReminderSettings(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock(), settings) { Zone = "UTC", ViewerZone = "UTC" }; await model.InitializeAsync(); Assert.True(model.RemindersEnabled); model.New(); model.Summary = "Reminder"; model.ReminderMinutesText = "15"; await model.SaveAsync(); Assert.Contains("VALARM", Assert.Single(store.Events).Document.Raw); model.Selected = Assert.Single(model.Items); await model.EditAsync(); Assert.Equal("15", model.ReminderMinutesText); model.ReminderMinutesText = "10"; await model.SetRemindersAsync(false); Assert.False(model.RemindersEnabled); Assert.True(model.IsDirty); Assert.Equal("10", model.ReminderMinutesText); model.CancelEdit(); Assert.True(model.ConfirmDiscard); model.DiscardEdit(); Assert.False(model.IsDirty);
+    }
+    private sealed class ReminderSettings : ICalendarReminderSettings
+    {
+        private bool enabled = true; public Task<bool> IsEnabledAsync(CancellationToken token = default) => Task.FromResult(enabled); public Task SetEnabledAsync(bool value, CancellationToken token = default) { enabled = value; return Task.CompletedTask; }
+        public Task<IReadOnlyList<CalendarReminderRow>> ListAsync(CancellationToken token = default) => Task.FromResult<IReadOnlyList<CalendarReminderRow>>([]);
+    }
     private sealed class Clock : IAppClock { public Instant GetCurrentInstant() => Instant.FromUtc(2026, 11, 2, 0, 0); }
     private sealed class Store : ILocalCalendarStore
     {

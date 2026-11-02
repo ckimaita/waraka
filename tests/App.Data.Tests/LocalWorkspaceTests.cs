@@ -17,7 +17,7 @@ public sealed class LocalWorkspaceTests : IAsyncLifetime
         connections = new(path); writes = new(connections);
         await new SqliteDatabase(connections, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration()])).InitializeAsync();
         await using (var c = await connections.OpenAsync()) { await using var cmd = c.CreateCommand(); cmd.CommandText = "INSERT INTO contacts(id,display_name) VALUES(90,'Historical unowned');"; await cmd.ExecuteNonQueryAsync(); }
-        await new SqliteDatabase(connections, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()])).InitializeAsync();
+        await new SqliteDatabase(connections, new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()])).InitializeAsync();
     }
     [Fact]
     public async Task PersonalContactsSurviveReopenWithoutAdoptingHistoricalOwnership()

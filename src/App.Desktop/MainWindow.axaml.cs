@@ -10,9 +10,10 @@ public partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
 
-    public MainWindow(ShellViewModel viewModel, KeymapRuntime keys, global::App.Sync.ISyncProgressStream progress, global::App.Sync.IJobQueue jobs, global::App.Sync.DurableJobState failures, global::App.Core.Accounts.IActiveAccountScope activeAccount, global::App.Core.Mail.IComposeService composer, global::App.Core.Storage.IAppPreferences preferences) : this()
+    public MainWindow(ShellViewModel viewModel, KeymapRuntime keys, global::App.Sync.ISyncProgressStream progress, global::App.Sync.IJobQueue jobs, global::App.Sync.DurableJobState failures, global::App.Core.Accounts.IActiveAccountScope activeAccount, global::App.Core.Mail.IComposeService composer, global::App.Core.Storage.IAppPreferences preferences, global::App.Platform.Notifications.WindowsDesktopNotifications? notifications = null) : this()
     {
         DataContext = viewModel;
+        Opened += (_, _) => notifications?.Attach(TryGetPlatformHandle()?.Handle ?? 0);
         foreach (var theme in new[] { "system", "light", "dark" })
         {
             var choice = theme;
@@ -54,6 +55,7 @@ public partial class MainWindow : Window
                 await foreach (var update in progress.ReadAllAsync(lifetime.Token))
                 {
                     viewModel.UpdateAccountSyncStatus(update.AccountId, update.Stage, update.ErrorKind, update.JobKey);
+                    if (update.JobKey == "calendar.reminders" && update.Stage == "completed") await viewModel.RefreshCalendarRemindersAsync();
                     if (update.JobKey.StartsWith("contacts.capture:", StringComparison.Ordinal) && update.Stage == "completed") await viewModel.RefreshActiveContactsAsync();
                     if (!update.JobKey.StartsWith("account:", StringComparison.Ordinal)) continue;
                     if (update.AccountId != activeAccount.AccountId) continue;

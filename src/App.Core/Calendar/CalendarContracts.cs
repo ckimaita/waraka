@@ -7,7 +7,7 @@ public sealed record CalendarInstance(string Uid, string? Summary, string? Locat
     Instant? Start, Instant? End, LocalDate? StartDate = null, LocalDate? EndDate = null, CalendarRecurrenceIdentity? Recurrence = null);
 public sealed record CalendarRecurrenceIdentity(LocalDateTime Value, string? TimeZoneId, bool HasTime);
 public sealed record CalendarEventDraft(string Summary, string? Location, string? Description,
-    LocalDateTime Start, LocalDateTime End, string TimeZoneId, bool AllDay = false, string? Recurrence = null);
+    LocalDateTime Start, LocalDateTime End, string TimeZoneId, bool AllDay = false, string? Recurrence = null, int? ReminderMinutes = null, bool HasUnsupportedReminders = false);
 public interface ICalendarDocumentCodec
 {
     CalendarDocument Read(string raw);
@@ -17,6 +17,8 @@ public interface ICalendarDocumentCodec
     CalendarEventDraft ReadDraft(CalendarDocument document, string floatingTimeZoneId);
     CalendarEventDraft ReadOccurrenceDraft(CalendarDocument document, CalendarInstance instance, string floatingTimeZoneId) => throw new NotSupportedException();
     CalendarDocument UpdateOccurrence(CalendarDocument original, CalendarInstance instance, CalendarEventDraft? draft) => throw new NotSupportedException();
+    bool HasUnsupportedReminders(CalendarDocument document) => false;
+    IReadOnlyList<CalendarReminderInstance> Reminders(CalendarDocument document, Instant from, Instant before, string floatingTimeZoneId, CancellationToken token = default) => [];
     CalendarDocument Create(CalendarEventDraft draft, string? uid = null);
     IReadOnlyList<CalendarInstance> Expand(CalendarDocument document, Instant from, Instant before, string floatingTimeZoneId, CancellationToken token = default);
 }

@@ -29,7 +29,7 @@ public sealed class LocalStoreTests
     {
         await using var database = new TemporaryDatabase();
         var factory = new SqliteConnectionFactory(database.Path);
-        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()]);
+        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()]);
         var store = new SqliteDatabase(factory, runner);
 
         await store.InitializeAsync();
@@ -54,7 +54,7 @@ public sealed class LocalStoreTests
     {
         await using var database = new TemporaryDatabase();
         var factory = new SqliteConnectionFactory(database.Path);
-        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()]);
+        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()]);
         await new SqliteDatabase(factory, runner).InitializeAsync();
         var writeQueue = new SqliteWriteQueue(factory);
         var accountRepository = new AccountRepository(writeQueue, factory, new SystemAppClock());
@@ -85,7 +85,7 @@ public sealed class LocalStoreTests
     {
         await using var database = new TemporaryDatabase();
         var factory = new SqliteConnectionFactory(database.Path);
-        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()]);
+        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()]);
         await new SqliteDatabase(factory, runner).InitializeAsync();
         var writeQueue = new SqliteWriteQueue(factory);
         var pendingOperations = new PendingOperationRepository(writeQueue, factory, new SystemAppClock());
@@ -116,7 +116,7 @@ public sealed class LocalStoreTests
             await command.ExecuteNonQueryAsync();
         }
 
-        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration()]);
+        var runner = new SchemaMigrationRunner(new SystemAppClock(), [new InitialSchemaMigration(), new MailIntegrityMigration(), new MailFeatureMigration(), new MessageReceivedMigration(), new ProviderLabelsMigration(), new LocalWorkspaceMigration(), new AutomaticContactsMigration(), new ContactActivityMigration(), new CalendarRemindersMigration()]);
         await using var migratedConnection = await factory.OpenAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() => runner.MigrateAsync(migratedConnection));
     }

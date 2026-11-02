@@ -5,8 +5,9 @@ using Microsoft.Extensions.Hosting;
 
 namespace App.Sync;
 
-public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock, AutomaticContactRepository? capture = null) : BackgroundService
+public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock, AutomaticContactRepository? capture = null, App.Core.Calendar.ICalendarReminderWorker? reminders = null) : BackgroundService
 {
+    private long lastReminderCheck = long.MinValue;
     public Task EnqueueAsync(SyncJob job, CancellationToken cancellationToken = default) => jobQueue.EnqueueAsync(job, cancellationToken);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -22,6 +23,7 @@ public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts
 
     public async Task RecoverAsync(CancellationToken cancellationToken)
     {
+        var now = clock.GetCurrentInstant().ToUnixTimeMilliseconds(); if (reminders is not null && (lastReminderCheck == long.MinValue || now < lastReminderCheck || now - lastReminderCheck >= 30000)) { await EnqueueAsync(new("calendar.reminders", 0, SyncJobKind.LocalCalendarReminders), cancellationToken); lastReminderCheck = now; }
         if (capture is not null) await capture.GetAsync(cancellationToken);
         foreach (var account in await accounts.ListAsync(cancellationToken))
         {

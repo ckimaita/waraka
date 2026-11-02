@@ -9,19 +9,28 @@ using NodaTime.Text;
 
 namespace App.UI.Calendar;
 
+public sealed record ReminderPresentation(CalendarReminderRow Reminder)
+{
+    public string Summary => Reminder.Summary ?? ResourceLocalizationService.Shared.GetString("LocalCalendarUntitled");
+    public string Caption => ResourceLocalizationService.Shared.Format("CalendarReminderStateAndDate", ResourceLocalizationService.Shared.GetString(Reminder.State switch { "pending" => "CalendarReminderPending", "requested" => "CalendarReminderRequested", "claimed" => "CalendarReminderProcessing", "failed" => "CalendarReminderFailed", "uncertain" => "CalendarReminderUncertain", "unsupported" => "CalendarReminderUnsupported", _ => "CalendarReminderMissed" }), App.UI.Presentation.MetadataText.Format(Reminder.Due, "mail-date"));
+}
+
 public sealed record CalendarRow(StoredCalendarEvent Event, CalendarInstance Instance, string Caption);
 public sealed record CalendarDay(LocalDate Date, string Heading, string AccessibleName, double Emphasis, bool IsToday, IReadOnlyList<CalendarRow> Events) { public bool HasEvents => Events.Count > 0; }
 
-public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocumentCodec codec, IAppClock clock) : INotifyPropertyChanged
+public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocumentCodec codec, IAppClock clock, ICalendarReminderSettings? reminderSettings = null) : INotifyPropertyChanged
 {
     private static readonly LocalDateTimePattern DateTimePattern = LocalDateTimePattern.CreateWithInvariantCulture("uuuu-MM-dd HH:mm");
     private IReadOnlyList<LocalCalendar> calendars = []; private LocalCalendar? calendar; private IReadOnlyList<CalendarRow> items = []; private CalendarRow? selected;
     private string summary = "", location = "", description = "", start = "", end = "", zone = DateTimeZoneProviders.Tzdb.GetSystemDefault().Id, recurrence = "", date = "", status = "LocalWorkspaceNotice";
     private IReadOnlyList<CalendarDay> days = []; private LocalDate? displayedAnchor; private int displayedMode; private LocalDate? displayedFirst; private LocalDate? displayedBefore; private string displayedZone = "UTC";
+    private string reminderMinutes = ""; private bool unsupportedReminders;
+    public string ReminderMinutesText { get => reminderMinutes; set => Set(ref reminderMinutes, value); }
+    public bool CanEditReminder => !unsupportedReminders;
     private string viewerZone = DateTimeZoneProviders.Tzdb.GetSystemDefault().Id;
     public string ViewerZone { get => viewerZone; set => Set(ref viewerZone, value); }
     private string[] baseline = [];
-    private string[] EditorValues => [Summary, Location, Description, Start, End, Zone, Recurrence, AllDay ? "1" : "0"];
+    private string[] EditorValues => [Summary, Location, Description, Start, End, Zone, Recurrence, ReminderMinutesText, AllDay ? "1" : "0"];
     public bool IsDirty => baseline.Length > 0 && !EditorValues.SequenceEqual(baseline);
     private bool editingActive;
     public bool IsEditing => editingActive;
@@ -64,7 +73,7 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     public bool CanEdit => !busy; public bool ConfirmDelete { get => confirmDelete; private set => Set(ref confirmDelete, value); }
     public void RefreshCulture()
     {
-        Changed(nameof(Status)); Changed(nameof(RangeTitle)); Changed(nameof(SelectedCaption));
+        Changed(nameof(Status)); Changed(nameof(ReminderRows)); Changed(nameof(ReminderNotice)); Changed(nameof(RangeTitle)); Changed(nameof(SelectedCaption));
         if (displayedFirst is { } first && displayedBefore is { } before)
         {
             var tz = DateTimeZoneProviders.Tzdb[displayedZone]; var previous = Selected; Items = Items.Select(row => row with { Caption = Caption(row.Instance, tz) }).ToArray();
@@ -77,7 +86,7 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     private void NewCore()
     {
         SetEditing(false); Zone = ViewerZone;
-        editingOccurrence = null; Changed(nameof(CanEditRecurrence)); editingDocument = null; editing = null; uid = null; baseline = []; Selected = null; Summary = ""; Location = ""; Description = ""; Recurrence = ""; AllDay = false; ConfirmDelete = false;
+        editingOccurrence = null; Changed(nameof(CanEditRecurrence)); editingDocument = null; editing = null; uid = null; baseline = []; Selected = null; Summary = ""; Location = ""; Description = ""; Recurrence = ""; ReminderMinutesText = ""; unsupportedReminders = false; Changed(nameof(CanEditReminder)); AllDay = false; ConfirmDelete = false;
         var today = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetZoneOrNull(ViewerZone) ?? DateTimeZone.Utc).Date;
         if (string.IsNullOrEmpty(Date)) Date = LocalDatePattern.Iso.Format(today);
         var parsed = LocalDatePattern.Iso.Parse(Date); var at = (parsed.Success ? parsed.Value : today).At(new LocalTime(9, 0)); Start = DateTimePattern.Format(at); End = DateTimePattern.Format(at.PlusHours(1)); CaptureBaseline();
@@ -164,26 +173,27 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
         });
         displayedAnchor = parsed.Value; displayedMode = Mode; displayedFirst = first; displayedBefore = first.PlusDays(count); displayedZone = tz.Id;
         BuildDays(first, displayedBefore.Value, tz);
-        Selected = null; ConfirmDelete = false; status = "LocalWorkspaceNotice";
+        Selected = null; ConfirmDelete = false; status = "LocalWorkspaceNotice"; await RefreshRemindersAsync();
     }
     public Task SaveAsync() => RunAsync(async () =>
     {
         if (!IsEditing || SelectedCalendar is not { } chosen) return;
         var a = DateTimePattern.Parse(Start); var b = DateTimePattern.Parse(End); if (!a.Success || !b.Success) throw new ArgumentException();
-        var draft = new CalendarEventDraft(Summary, Location, Description, a.Value, b.Value, Zone, AllDay, string.IsNullOrWhiteSpace(Recurrence) ? null : Recurrence);
+        int? reminder = null; if (!string.IsNullOrWhiteSpace(ReminderMinutesText)) { if (!int.TryParse(ReminderMinutesText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsedReminder) || parsedReminder is < 0 or > 10080) throw new ArgumentException(); reminder = parsedReminder; }
+        var draft = new CalendarEventDraft(Summary, Location, Description, a.Value, b.Value, Zone, AllDay, string.IsNullOrWhiteSpace(Recurrence) ? null : Recurrence, ReminderMinutes: reminder);
         var original = editingDocument; var occurrence = editingOccurrence; var target = editing; var identity = uid;
         var document = await Task.Run(() => original is not null ? (occurrence is not null ? codec.UpdateOccurrence(original, occurrence, draft) : codec.Update(original, draft)) : codec.Create(draft, identity)); await Task.Run(() => store.SaveEventAsync(chosen.Id, target, document)); NewCore(); await LoadCoreAsync(); status = "LocalWorkspaceSaved";
     });
     public Task EditAsync() => RunAsync(async () =>
     {
         if (IsEditing || Selected is not { } row) return; var draft = await Task.Run(() => codec.ReadDraft(row.Event.Document, ViewerZone)); editing = row.Event.Id; uid = row.Event.Document.Uid; editingDocument = row.Event.Document; editingOccurrence = null; Changed(nameof(CanEditRecurrence));
-        Summary = draft.Summary; Location = draft.Location ?? ""; Description = draft.Description ?? ""; Start = DateTimePattern.Format(draft.Start); End = DateTimePattern.Format(draft.End); Zone = draft.TimeZoneId; AllDay = draft.AllDay; Recurrence = draft.Recurrence ?? ""; ConfirmDelete = false; KeepOccurrence(); SetEditing(true); CaptureBaseline();
+        Summary = draft.Summary; Location = draft.Location ?? ""; Description = draft.Description ?? ""; Start = DateTimePattern.Format(draft.Start); End = DateTimePattern.Format(draft.End); Zone = draft.TimeZoneId; AllDay = draft.AllDay; Recurrence = draft.Recurrence ?? ""; ConfirmDelete = false; ReminderMinutesText = draft.ReminderMinutes?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""; unsupportedReminders = draft.HasUnsupportedReminders; Changed(nameof(CanEditReminder)); KeepOccurrence(); SetEditing(true); CaptureBaseline();
     });
     public bool HasRecurringSelection => Selected?.Instance.Recurrence is not null;
     public Task EditOccurrenceAsync() => RunAsync(async () =>
     {
         if (IsEditing || Selected is not { } row) return; var draft = await Task.Run(() => codec.ReadOccurrenceDraft(row.Event.Document, row.Instance, ViewerZone)); editing = row.Event.Id; uid = row.Event.Document.Uid; editingDocument = row.Event.Document; editingOccurrence = row.Instance; Changed(nameof(CanEditRecurrence));
-        Summary = draft.Summary; Location = draft.Location ?? ""; Description = draft.Description ?? ""; Start = DateTimePattern.Format(draft.Start); End = DateTimePattern.Format(draft.End); Zone = draft.TimeZoneId; AllDay = draft.AllDay; Recurrence = ""; ConfirmDelete = false; KeepOccurrence(); SetEditing(true); CaptureBaseline();
+        Summary = draft.Summary; Location = draft.Location ?? ""; Description = draft.Description ?? ""; Start = DateTimePattern.Format(draft.Start); End = DateTimePattern.Format(draft.End); Zone = draft.TimeZoneId; AllDay = draft.AllDay; Recurrence = ""; ConfirmDelete = false; ReminderMinutesText = draft.ReminderMinutes?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""; unsupportedReminders = draft.HasUnsupportedReminders; Changed(nameof(CanEditReminder)); KeepOccurrence(); SetEditing(true); CaptureBaseline();
     });
     public bool ConfirmCancelOccurrence { get; private set; }
     public void RequestCancelOccurrence() { if (CanBrowse && HasRecurringSelection) { ConfirmCancelOccurrence = true; Changed(nameof(ConfirmCancelOccurrence)); } }
@@ -195,6 +205,19 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     public void RequestDelete() { if (CanBrowse) ConfirmDelete = Selected is not null; }
     public void CancelDelete() => ConfirmDelete = false;
     public Task DeleteAsync() => RunAsync(async () => { if (IsEditing || !ConfirmDelete || Selected is not { } row || row.Event.CalendarId != SelectedCalendar?.Id) return; await Task.Run(() => store.DeleteEventAsync(row.Event.CalendarId, row.Event.Id)); NewCore(); await LoadCoreAsync(); status = "LocalWorkspaceDeleted"; });
+    public bool HasReminderSettings => reminderSettings is not null;
+    private bool remindersEnabled; private IReadOnlyList<CalendarReminderRow> reminderRows = [];
+    public bool RemindersEnabled => remindersEnabled;
+    public IReadOnlyList<ReminderPresentation> ReminderRows => reminderRows.Select(r => new ReminderPresentation(r)).ToArray();
+    public string ReminderNotice => ResourceLocalizationService.Shared.GetString(remindersEnabled ? "CalendarRemindersHelp" : "CalendarRemindersPaused");
+    public async Task RefreshRemindersAsync()
+    {
+        if (reminderSettings is null) return;
+        try { var result = await Task.Run(async () => (Enabled: await reminderSettings.IsEnabledAsync(), Rows: await reminderSettings.ListAsync())); remindersEnabled = result.Enabled; reminderRows = result.Rows; }
+        catch { reminderRows = []; }
+        foreach (var property in new[] { nameof(ReminderRows), nameof(RemindersEnabled), nameof(ReminderNotice) }) Changed(property);
+    }
+    public Task SetRemindersAsync(bool enabled) => RunAsync(async () => { if (reminderSettings is not null) await Task.Run(() => reminderSettings.SetEnabledAsync(enabled)); await RefreshRemindersAsync(); });
     private CalendarImportResult? importResult;
     public string TransferResult => importResult is { } result ? ResourceLocalizationService.Shared.Format("CalendarImportedCounts", result.Added, result.Skipped) : "";
     public void TransferFailed() { status = "CalendarTransferFailed"; Changed(nameof(Status)); }

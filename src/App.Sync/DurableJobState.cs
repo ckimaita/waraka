@@ -17,7 +17,7 @@ public sealed class DurableJobState(SqliteWriteQueue writes, SqliteConnectionFac
     {
         await using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "INSERT INTO job_failures(job_key,account_id,attempts,retry_at,error_code) VALUES($key,$account,$attempts,$at,$code) ON CONFLICT(job_key) DO UPDATE SET attempts=$attempts,retry_at=$at,error_code=$code";
-        command.Parameters.AddWithValue("$key", job.Key); command.Parameters.AddWithValue("$account", job.AccountId);
+        command.Parameters.AddWithValue("$key", job.Key); command.Parameters.AddWithValue("$account", job.Kind == SyncJobKind.LocalCalendarReminders ? DBNull.Value : job.AccountId);
         command.Parameters.AddWithValue("$attempts", attempts); command.Parameters.AddWithValue("$at", retryAt); command.Parameters.AddWithValue("$code", code);
         await command.ExecuteNonQueryAsync(ct);
     }, token);

@@ -20,6 +20,9 @@ public static class DependencyInjection
         services.AddSingleton<ISchemaMigration, LocalWorkspaceMigration>();
         services.AddSingleton<ISchemaMigration, AutomaticContactsMigration>();
         services.AddSingleton<ISchemaMigration, ContactActivityMigration>();
+        services.AddSingleton<ISchemaMigration, CalendarRemindersMigration>();
+        services.AddSingleton<CalendarReminderRepository>();
+        services.AddSingleton<App.Core.Calendar.ICalendarReminderSettings>(sp => sp.GetRequiredService<CalendarReminderRepository>());
         services.AddSingleton<App.Core.Contacts.IContactActivityService, ContactActivityService>();
         services.AddSingleton<AutomaticContactRepository>();
         services.AddSingleton<App.Core.Contacts.IAutomaticContactSettings>(sp => sp.GetRequiredService<AutomaticContactRepository>());

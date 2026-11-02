@@ -174,4 +174,21 @@
 <data name="CalendarDetailHint" xml:space="preserve"><value>Choose an appointment to see its details. Use New appointment to create one, or Edit to change the selected appointment.</value></data>
 <data name="CalendarViewerZone" xml:space="preserve"><value>View time zone (IANA)</value></data>
 <data name="CalendarNoAppointments" xml:space="preserve"><value>No appointments</value></data>
+<data name="CalendarReminderNotificationTitle" xml:space="preserve"><value>Waraka calendar reminder</value></data>
+<data name="CalendarReminderNotificationBody" xml:space="preserve"><value>{0} appointment reminders are due. Open Calendar in Waraka for details.</value></data>
+<data name="CalendarRemindersTitle" xml:space="preserve"><value>Reminders</value></data>
+<data name="CalendarRemindersHelp" xml:space="preserve"><value>Display reminders are checked while Waraka runs, with up to 24 hours of catch-up. Windows settings may suppress notifications. Requested means sent to Windows, not confirmed display. Only one relative DISPLAY alarm using hours/minutes, from 0 to 10080 minutes before start, is supported; other imported alarms remain inert. Up to 20 reminder records are shown, with issues first.</value></data>
+<data name="CalendarRemindersPaused" xml:space="preserve"><value>Calendar notifications are paused. Existing event reminders are kept.</value></data>
+<data name="CalendarRemindersPause" xml:space="preserve"><value>Pause reminders</value></data>
+<data name="CalendarRemindersEnable" xml:space="preserve"><value>Enable reminders</value></data>
+<data name="CalendarReminderMinutes" xml:space="preserve"><value>Remind minutes before start (blank: none; 0: at start; maximum 10080)</value></data>
+<data name="CalendarReminderImportedHelp" xml:space="preserve"><value>These imported alarms are preserved. This editor cannot change their unsupported format.</value></data>
+<data name="CalendarReminderStateAndDate" xml:space="preserve"><value>{0} · {1}</value></data>
+<data name="CalendarReminderPending" xml:space="preserve"><value>Scheduled</value></data>
+<data name="CalendarReminderRequested" xml:space="preserve"><value>Requested from Windows</value></data>
+<data name="CalendarReminderProcessing" xml:space="preserve"><value>Request in progress</value></data>
+<data name="CalendarReminderFailed" xml:space="preserve"><value>Request failed</value></data>
+<data name="CalendarReminderUncertain" xml:space="preserve"><value>Request outcome uncertain; not automatically repeated</value></data>
+<data name="CalendarReminderUnsupported" xml:space="preserve"><value>Unsupported reminder schedule</value></data>
+<data name="CalendarReminderMissed" xml:space="preserve"><value>Missed or expired reminder</value></data>
 </root>

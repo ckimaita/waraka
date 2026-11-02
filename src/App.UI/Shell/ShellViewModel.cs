@@ -14,6 +14,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     public ReadMailViewModel ReadMail { get; }
     public Control ActiveView { get; private set; }
     public Control MailView => mailView;
+    public Task RefreshCalendarRemindersAsync() => calendarView?.IsValueCreated == true && calendarView.Value.DataContext is Calendar.CalendarViewModel calendar ? calendar.RefreshRemindersAsync() : Task.CompletedTask;
     public bool HasActiveCalendarWork => calendarView?.IsValueCreated == true && calendarView.Value.DataContext is Calendar.CalendarViewModel { IsBusy: true };
     public Task WaitForCalendarWorkAsync() => calendarView?.IsValueCreated == true && calendarView.Value.DataContext is Calendar.CalendarViewModel calendar ? calendar.WaitForIdleAsync() : Task.CompletedTask;
     public bool HasUnsavedCalendar => calendarView?.IsValueCreated == true && calendarView.Value.DataContext is Calendar.CalendarViewModel { IsDirty: true };

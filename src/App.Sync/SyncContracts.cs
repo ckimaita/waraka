@@ -13,6 +13,7 @@ public enum SyncJobKind
     Outbox,
     Drafts,
     ContactCapture,
+    LocalCalendarReminders,
 }
 
 public sealed record SyncJob(string Key, long AccountId, SyncJobKind Kind, string? CollectionKey = null);

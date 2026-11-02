@@ -12,7 +12,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     MailFolderRepository folders, MailReadRepository messages, SyncStateRepository cursors,
     PendingOperationRepository operations, OutboxRepository outbox,
     DurableJobState failures, RetryPolicy retry, IProviderErrorClassifier classifier,
-    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null, App.Core.Contacts.IAutomaticContactWorker? contactCapture = null) : ISyncJobHandler
+    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null, App.Core.Contacts.IAutomaticContactWorker? contactCapture = null, App.Core.Calendar.ICalendarReminderWorker? calendarReminders = null) : ISyncJobHandler
 {
     public async Task ExecuteAsync(SyncJob job, CancellationToken cancellationToken)
     {
@@ -20,6 +20,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
         if (failure.RetryAt > clock.GetCurrentInstant().ToUnixTimeMilliseconds()) return;
         try
         {
+            if (job.Kind == SyncJobKind.LocalCalendarReminders) { if (calendarReminders is not null) await calendarReminders.ProcessAsync(cancellationToken); await failures.CompleteAsync(job.Key, cancellationToken); await PublishAsync(job, "completed", cancellationToken); return; }
             if (job.Kind == SyncJobKind.ContactCapture)
             {
                 if (contactCapture is not null) await contactCapture.ProcessAsync(job.AccountId, cancellationToken);

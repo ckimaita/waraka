@@ -13,7 +13,7 @@ public partial class CalendarView : UserControl
     public CalendarView() { InitializeComponent(); IsEnabled = false; }
     public CalendarView(CalendarViewModel model, CommandRegistry commands) : this()
     {
-        this.commands = commands; commands.Bind("calendar.import", ImportAsync); commands.Bind("calendar.export", ExportAsync); IsEnabled = true; DataContext = model;
+        this.commands = commands; commands.Bind("calendar.reminders.pause", () => model.SetRemindersAsync(false)); commands.Bind("calendar.reminders.enable", () => model.SetRemindersAsync(true)); commands.Bind("calendar.import", ImportAsync); commands.Bind("calendar.export", ExportAsync); IsEnabled = true; DataContext = model;
         commands.Bind("calendar.previous", model.PreviousAsync); commands.Bind("calendar.next", model.NextAsync); commands.Bind("calendar.today", model.TodayAsync);
         commands.Bind("calendar.select", () => { if (model.CanBrowse && clickedOccurrence is { } row && model.Items.Contains(row) && row.Event.CalendarId == model.SelectedCalendar?.Id) model.Selected = row; return Task.CompletedTask; });
         commands.Bind("calendar.occurrence.edit", async () => { await model.EditOccurrenceAsync(); FocusEditor(); }); commands.Bind("calendar.occurrence.cancel", () => { model.RequestCancelOccurrence(); return Task.CompletedTask; }); commands.Bind("calendar.occurrence.confirm", model.CancelOccurrenceAsync); commands.Bind("calendar.occurrence.keep", () => { model.KeepOccurrence(); return Task.CompletedTask; });
@@ -35,6 +35,8 @@ public partial class CalendarView : UserControl
         if (choosing || DataContext is not CalendarViewModel { CanEdit: true } model || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return; choosing = true;
         try { var bytes = await model.ExportAsync(); if (bytes is null) return; var file = await storage.SaveFilePickerAsync(new() { Title = ResourceLocalizationService.Shared.GetString("CalendarExport"), DefaultExtension = "ics", FileTypeChoices = [IcsType] }); if (file is null) return; await using var output = await file.OpenWriteAsync(); await Task.Run(async () => { if (output.CanSeek) output.SetLength(0); await output.WriteAsync(bytes); await output.FlushAsync(); }); model.ReportExported(); } catch { model.TransferFailed(); } finally { choosing = false; }
     }
+    private async void OnPauseReminders(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("calendar.reminders.pause");
+    private async void OnEnableReminders(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("calendar.reminders.enable");
     private async void OnCancelEdit(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("calendar.edit.cancel");
     private async void OnDiscardEdit(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("calendar.edit.discard");
     private async void OnKeepEditing(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("calendar.edit.keep");

@@ -237,3 +237,6 @@ Contact cards show up to ten local recent messages and five Files for the select
 
 
 Calendar uses explicit New/Edit and read-only detail states. Ctrl+N creates, F2 edits the selected series, Ctrl+S saves, Ctrl+Shift+I imports ICS and Ctrl+Shift+E exports the selected saved calendar. Tab/command search reaches single-occurrence edit/cancel and edit cancel/discard/keep. Browsing is locked during editing; dirty cancel/window close asks before discard. Viewer and event zones are separate. Imported exception-set whole-series schedule edits are refused with guidance to individual occurrences; no silent reconstruction. See ADR 0029 for transfer/resource bounds and remaining reminder/native work.
+
+
+Calendar reminder minutes are explicit (blank: none, zero: at start, maximum 10080 elapsed minutes). Unsupported imported alarms remain read-only/inert. The Reminders expander exposes Pause/Enable named commands `calendar.reminders.pause` / `calendar.reminders.enable` and up to 20 status records with issues first. Notifications contain only a generic localized count; open Calendar for details. “Requested” means sent to Windows, which may suppress display. Checks run while Waraka is open with 24-hour catch-up; uncertain interrupted requests do not automatically repeat. See ADR 0030.
