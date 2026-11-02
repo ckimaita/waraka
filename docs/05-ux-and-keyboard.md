@@ -220,3 +220,7 @@ Printing uses named command `mail.print` (Ctrl+P) and the reader toolbar. It cap
 ## Local workspace implementation — 2026-11-01
 
 [ADR 0024](adr/0024-local-calendar-and-contact-workspaces.md): schema 6 marks intentionally local contacts without adopting historical unowned rows. Core-backed local contact CRUD/search and compose suggestions, and local Calendar persistence plus bounded appointment/agenda editor are implemented. Windows host navigation enables the actual local pages; Ctrl+Alt+C/ Ctrl+Alt+A and named commands provide keyboard access. Calendar grid/exception UI, reminders, ICS/vCard import/export and the required Library extraction remain incomplete. Launch-language additions need human review. Use the [finite Windows release checklist](windows-v1-release-checklist.md), not superseded broad acceptance campaigns.
+
+## Calendar grid / Contacts transfer continuation — 2026-11-01
+
+[ADR 0025](adr/0025-calendar-grids-and-local-vcard-transfer.md) and [execution evidence](calendar-contacts-execution-2026-11-01.md) record culture-aligned day-cell grids/navigation and bounded local vCard import/export. Existing UID/raw columns now round-trip, without a migration or new dependency. Native picker/locale acceptance remains; exception editing, reminders, ICS and #73 remain incomplete. Pushed baseline 721392d has successful Windows CI; subsequent local work is not covered by that remote run.

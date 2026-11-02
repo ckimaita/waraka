@@ -224,20 +224,20 @@ Status meanings: **Implemented** = the named behavior exists with local evidence
 | INV-3 | Not built | Recurrence expansion foundation | Persisted-calendar conflict calculation and warning |
 | INV-4 | Not built | Provider interfaces | Own-day panel, supported attendee free/busy, explicit Unknown and data-backed suggestions |
 | INV-5 | Not built | Compose/reply foundation | Suggested-time reply workflow; protocol counter-proposals remain deferred |
-| CAL-1 | Partial | Local Calendar navigation, bounded day/week/month-range agenda and persisted personal calendar | Actual calendar grids/mini navigator, multi-calendar colors and native acceptance |
+| CAL-1 | Partial | Local day/week/month day-cell grids, culture-aligned weeks and date navigation; adjacent days/today, explicit occurrence selection (ADR 0025) | Multi-calendar color controls/mini navigator and focused native acceptance; no hour-positioned timeline/drag-drop claim |
 | CAL-2 | Partial | Local appointment create/edit/delete-series with confirmation; explicit notes/location and codec recurrence expansion | Exception editor, persisted reminders/notifications, import-preserving editing and shipped workflow acceptance |
-| CAL-3 | Partial | Explicit IANA editor zone, strict ambiguous/gap rejection, NodaTime recurrence and all-day tests | Simultaneous viewer/event-zone display and focused native acceptance |
+| CAL-3 | Partial | Explicit IANA editing, localized viewer/event-zone captions, strict gap/ambiguity rejection and NodaTime recurrence/all-day boundaries | Focused native timezone/locale acceptance; broader custom-zone/provider work post-v1 |
 | CAL-4 | Partial | Local calendar/event persistence and raw iCalendar codec | ICS import/export UI required v1; production CalDAV/Graph post-v1 (ADR 0023) |
 | CAL-5 | Queued | Requirements recorded only | Task model/phase/provider spike, offline persistence, task list/calendar presentation, completion and reminder/recurrence behavior |
 | CAL-6 | Queued | Working task/to-do distinction proposed only | Shared checklist model, quick capture/order/complete/reopen and safe promotion to tasks; confirm semantics |
 | CAL-7 | Queued | Keep-style concept recorded only | Personal notes workspace, storage/search/checklists/organization, local-only/sync decision and linked-item UX; no Keep integration selected |
 | CAL-8 | Queued | Calendar-level color requirement already exists under CAL-1; no type inference implemented | Per-entry color/type UI, accessible labels, explicit overrides, explainable local inference rules and provider mapping |
 | CAL-9 | Queued | Manual/saved-origin/current-location design options recorded only | Phase/privacy/network/provider decisions, personal buffers, persisted leave notices, zone/recurrence/offline/location-failure acceptance |
-| CON-1 | Partial | Enabled local Contacts list, alphabetical name/email search, accessible editor | Native workflow acceptance, pagination feedback and import/export |
+| CON-1 | Partial | Local Contacts list/search/editor plus bounded UTF-8 vCard transfer and production-host tests | Focused native picker/workflow acceptance and pagination feedback |
 | CON-2 | Partial | Personal names, multiple emails/phones and notes persisted with transactional edits and confirmed deletion; schema 6 preserves historical ownership | Richer optional fields/photos/handles remain backlog; vCard import/export needed v1 |
 | CON-3 | Not built | Mail/attachment query foundations | Contact detail sections and contact-filtered attachment navigation/counts |
-| CON-4 | Partial | Intentional personal contacts plus active-account contacts/seen addresses feed compose suggestions | Focused native recipient-completion acceptance and vCard import integration |
-| CON-5 | Queued | Existing controlled DAV interfaces/spike | Local vCard import/export required v1; production CardDAV/Graph post-v1 |
+| CON-4 | Partial | Personal/active-account contacts and seen addresses feed compose suggestions; imported local contacts join the same store | Focused native recipient-completion acceptance |
+| CON-5 | Partial | Local vCard 3.0/4.0 subset import/export, repeat-safe UID handling, retained raw metadata and bounded filtered export (ADR 0025) | Native picker acceptance; broader vCard subsets and production DAV/Graph post-v1 |
 
 Production `App.Dav` and `App.Graph` contain project shells, not implemented account providers. `spikes/App.DavSpike` is interoperability evidence, not application sync. Calendar source is currently `CalendarDocumentCodec`, not a usable calendar workspace.
 
@@ -309,7 +309,7 @@ Production `App.Dav` and `App.Graph` contain project shells, not implemented acc
 
 ### 7.5 Evidence and explicitly excluded work
 
-Current local evidence (2026-11-01): audited restore, Release build, whitespace checks and redacted Gitleaks 8.30.1 history/worktree scans pass; **307 tests pass and one Linux-specific test is skipped on Windows** (Core 11, Data 12, Sync 4, Integration 193 passed/1 skipped, UI 87). These counts are revision-specific local evidence, not fresh remote CI. Non-gating analyzer warnings remain. See [lean-v1 execution](lean-v1-execution-2026-11-01.md), [prior Ready-work execution](ready-work-execution-2026-11-01.md) and [quality policy](code-quality-and-security.md).
+Current local evidence (2026-11-01): audited restore, Release build, whitespace checks and redacted Gitleaks 8.30.1 history/worktree scans pass; **324 tests pass and one Linux-specific test is skipped on Windows** (Core 11, Data 14, Sync 4, Integration 204 passed/1 skipped, UI 91). These counts are revision-specific local evidence, not fresh remote CI. Non-gating analyzer warnings remain. See [Calendar/Contacts continuation](calendar-contacts-execution-2026-11-01.md), [lean-v1 execution](lean-v1-execution-2026-11-01.md), [prior Ready-work execution](ready-work-execution-2026-11-01.md) and [quality policy](code-quality-and-security.md).
 
 Owner-deferred/outside current delivery: Linux Radicale investigation, embedded PDF preview/S7, additional preview codecs, smartcards/hardware tokens, unified inbox, threaded grouping unless cheap, per-account post-server-deletion retention setting, distribution/signing/auto-update, mobile/touch heads, rich compose editing, Google Calendar/People APIs, PGP, attachment-content search, contact merge/deduplication, messaging/channel detection and protocol counter-proposals. Telemetry/built-in AI/web-client/server-product features are non-goals, not an approved future backlog. The real-newsletter corpus is no longer a v1 gate under ADR 0023. Google client registration remains unavailable; controlled tests continue.
 
@@ -388,3 +388,7 @@ ADR 0023 supersedes broader release gates and phase statements in historical sec
 ## Local workspace implementation checkpoint — 2026-11-01
 
 [ADR 0024](adr/0024-local-calendar-and-contact-workspaces.md) records schema 6, local contact CRUD/search/autocomplete and Calendar store/appointment editor. CAL-1–4 and CON-1–4 are now partial, not absent: the Calendar is a bounded range agenda, not completed grid/exception/reminder/import-export support. Personal contacts are explicitly marked and not tied to mail-account deletion. No Library extraction is implemented yet. Remaining Windows gates are the [finite release checklist](windows-v1-release-checklist.md).
+
+## Calendar / Contacts continuation after publication
+
+[Execution evidence](calendar-contacts-execution-2026-11-01.md) records the pushed 721392d baseline and subsequent local grid/vCard work separately. Calendar grid/date navigation and bounded local vCard transfer are now implemented; earlier statements calling them wholly unimplemented are historical. Exception editing, reminders and ICS import/export remain required; #73 is still required and not implemented.

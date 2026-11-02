@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using App.Core.Calendar;
 using App.Core.Time;
@@ -9,17 +10,26 @@ using NodaTime.Text;
 namespace App.UI.Calendar;
 
 public sealed record CalendarRow(StoredCalendarEvent Event, CalendarInstance Instance, string Caption);
+public sealed record CalendarDay(LocalDate Date, string Heading, string AccessibleName, double Emphasis, bool IsToday, IReadOnlyList<CalendarRow> Events);
+
 public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocumentCodec codec, IAppClock clock) : INotifyPropertyChanged
 {
     private static readonly LocalDateTimePattern DateTimePattern = LocalDateTimePattern.CreateWithInvariantCulture("uuuu-MM-dd HH:mm");
     private IReadOnlyList<LocalCalendar> calendars = []; private LocalCalendar? calendar; private IReadOnlyList<CalendarRow> items = []; private CalendarRow? selected;
     private string summary = "", location = "", description = "", start = "", end = "", zone = DateTimeZoneProviders.Tzdb.GetSystemDefault().Id, recurrence = "", date = "", status = "LocalWorkspaceNotice";
+    private IReadOnlyList<CalendarDay> days = []; private LocalDate? displayedAnchor; private int displayedMode; private LocalDate? displayedFirst; private LocalDate? displayedBefore; private string displayedZone = "UTC";
     private bool busy, allDay, confirmDelete; private int mode; private long? editing; private string? uid;
     public event PropertyChangedEventHandler? PropertyChanged;
     public IReadOnlyList<LocalCalendar> Calendars { get => calendars; private set => Set(ref calendars, value); }
     public LocalCalendar? SelectedCalendar { get => calendar; set { if (Set(ref calendar, value)) { New(); } } }
     public IReadOnlyList<CalendarRow> Items { get => items; private set => Set(ref items, value); }
-    public CalendarRow? Selected { get => selected; set => Set(ref selected, value); }
+    public CalendarRow? Selected { get => selected; set { if (Set(ref selected, value)) { ConfirmDelete = false; Changed(nameof(HasSelection)); Changed(nameof(SelectedCaption)); } } }
+    public bool HasSelection => Selected is not null;
+    public IReadOnlyList<CalendarDay> Days { get => days; private set => Set(ref days, value); }
+    public int ViewColumns => displayedMode == 0 ? 1 : 7;
+    public string RangeTitle => displayedFirst is { } first && displayedBefore is { } before
+        ? (displayedMode == 2 && displayedAnchor is { } anchor ? anchor.ToString("MMMM uuuu", ResourceLocalizationService.Shared.CurrentCulture) : first.ToString("D", ResourceLocalizationService.Shared.CurrentCulture) + " – " + before.PlusDays(-1).ToString("D", ResourceLocalizationService.Shared.CurrentCulture)) + " · " + displayedZone : "";
+    public string SelectedCaption => Selected?.Caption ?? ResourceLocalizationService.Shared.GetString("LocalCalendarNothingSelected");
     public string Summary { get => summary; set => Set(ref summary, value); }
     public string Location { get => location; set => Set(ref location, value); }
     public string Description { get => description; set => Set(ref description, value); }
@@ -28,10 +38,19 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     public string Zone { get => zone; set => Set(ref zone, value); }
     public string Recurrence { get => recurrence; set => Set(ref recurrence, value); }
     public string Date { get => date; set => Set(ref date, value); }
-    public int Mode { get => mode; set => Set(ref mode, value); }
+    public int Mode { get => mode; set { if (Set(ref mode, value)) Changed(nameof(ViewColumns)); } }
     public bool AllDay { get => allDay; set => Set(ref allDay, value); }
     public bool CanEdit => !busy; public bool ConfirmDelete { get => confirmDelete; private set => Set(ref confirmDelete, value); }
-    public void RefreshCulture() => Changed(nameof(Status));
+    public void RefreshCulture()
+    {
+        Changed(nameof(Status)); Changed(nameof(RangeTitle)); Changed(nameof(SelectedCaption));
+        if (displayedFirst is { } first && displayedBefore is { } before)
+        {
+            var tz = DateTimeZoneProviders.Tzdb[displayedZone]; var previous = Selected; Items = Items.Select(row => row with { Caption = Caption(row.Instance, tz) }).ToArray();
+            Selected = previous is null ? null : Items.FirstOrDefault(row => row.Event.Id == previous.Event.Id && row.Instance == previous.Instance);
+            BuildDays(first, before, tz);
+        }
+    }
     public string Status => ResourceLocalizationService.Shared.GetString(status);
     public void New()
     {
@@ -47,12 +66,60 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
         SelectedCalendar = Calendars.FirstOrDefault(c => c.Id == SelectedCalendar?.Id) ?? Calendars.FirstOrDefault(); await LoadCoreAsync();
     });
     public Task RefreshAsync() => RunAsync(LoadCoreAsync);
+    public Task PreviousAsync() => MoveAsync(-1);
+    public Task NextAsync() => MoveAsync(1);
+    public Task TodayAsync() => RunAsync(async () =>
+    {
+        var tz = DateTimeZoneProviders.Tzdb.GetZoneOrNull(Zone) ?? throw new ArgumentException();
+        Date = LocalDatePattern.Iso.Format(clock.GetCurrentInstant().InZone(tz).Date); await LoadCoreAsync();
+    });
+    private Task MoveAsync(int direction) => RunAsync(async () =>
+    {
+        var parsed = LocalDatePattern.Iso.Parse(Date); if (!parsed.Success) throw new ArgumentException();
+        Date = LocalDatePattern.Iso.Format(Mode == 2 ? parsed.Value.PlusMonths(direction) : parsed.Value.PlusDays(direction * (Mode == 1 ? 7 : 1)));
+        await LoadCoreAsync();
+    });
+    private static LocalDate WeekStart(LocalDate value)
+    {
+        var first = ResourceLocalizationService.Shared.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+        var weekday = first == DayOfWeek.Sunday ? 7 : (int)first;
+        return value.PlusDays(-(((int)value.DayOfWeek - weekday + 7) % 7));
+    }
+    private static string Caption(CalendarInstance instance, DateTimeZone tz)
+    {
+        var strings = ResourceLocalizationService.Shared; var culture = strings.CurrentCulture;
+        var summary = instance.Summary ?? strings.GetString("LocalCalendarUntitled");
+        if (instance.Start is not { } at) return strings.Format("LocalCalendarAllDayCaption", instance.StartDate?.ToString("D", culture) ?? "", summary);
+        var stamp = LocalDateTimePattern.Create("g", culture).Format(at.InZone(tz).LocalDateTime);
+        var caption = strings.Format("LocalCalendarTimedCaption", stamp, tz.Id, summary);
+        if (instance.TimeZoneId != tz.Id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(instance.TimeZoneId) is { } sourceZone)
+            caption = strings.Format("LocalCalendarEventZoneCaption", caption, LocalDateTimePattern.Create("g", culture).Format(at.InZone(sourceZone).LocalDateTime), sourceZone.Id);
+        return caption;
+    }
+    private void BuildDays(LocalDate first, LocalDate before, DateTimeZone tz)
+    {
+        var culture = ResourceLocalizationService.Shared.CurrentCulture;
+        var selectedDate = displayedAnchor ?? first;
+        var today = clock.GetCurrentInstant().InZone(tz).Date;
+        var cells = new List<CalendarDay>();
+        for (var day = first; day < before; day = day.PlusDays(1))
+        {
+            var startOfDay = tz.AtLeniently(day.At(LocalTime.Midnight)).ToInstant();
+            var endOfDay = tz.AtLeniently(day.PlusDays(1).At(LocalTime.Midnight)).ToInstant();
+            var matches = Items.Where(row => row.Instance.StartDate is { } startDate
+                ? startDate <= day && (row.Instance.EndDate ?? startDate.PlusDays(1)) > day
+                : endOfDay > startOfDay && row.Instance.Start is { } startAt && row.Instance.End is { } endAt && startAt < endOfDay && (endAt > startOfDay || endAt == startAt && startAt >= startOfDay)).ToArray();
+            cells.Add(new(day, day.ToString("ddd d", culture), day.ToString("D", culture) + (day == today ? " · " + ResourceLocalizationService.Shared.GetString("LocalCalendarToday") : ""), displayedMode != 2 || day.Month == selectedDate.Month ? 1 : 0.55, day == today, matches));
+        }
+        Days = cells; Changed(nameof(RangeTitle)); Changed(nameof(ViewColumns));
+    }
     private async Task LoadCoreAsync()
     {
         if (SelectedCalendar is not { } chosen) return;
         var parsed = LocalDatePattern.Iso.Parse(Date); var tz = DateTimeZoneProviders.Tzdb.GetZoneOrNull(Zone); if (!parsed.Success || tz is null) throw new ArgumentException();
-        var first = parsed.Value; var days = Mode switch { 1 => 7, 2 => CalendarSystem.Iso.GetDaysInMonth(first.Year, first.Month), _ => 1 }; if (Mode == 2) first = new(first.Year, first.Month, 1);
-        var from = first.AtStartOfDayInZone(tz).ToInstant(); var before = first.PlusDays(days).AtStartOfDayInZone(tz).ToInstant();
+        var first = Mode switch { 1 => WeekStart(parsed.Value), 2 => WeekStart(new LocalDate(parsed.Value.Year, parsed.Value.Month, 1)), _ => parsed.Value };
+        var count = Mode switch { 1 => 7, 2 => 42, _ => 1 };
+        var from = first.AtStartOfDayInZone(tz).ToInstant(); var before = first.PlusDays(count).AtStartOfDayInZone(tz).ToInstant();
         Items = await Task.Run(async () =>
         {
             var result = new List<CalendarRow>(); var characters = 0; var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -65,14 +132,15 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
                     foreach (var instance in codec.Expand(item.Document, from, before, tz.Id))
                     {
                         if (result.Count >= 1000) throw new ArgumentException();
-                        var stamp = instance.Start is { } instant ? instant.InZone(tz).ToString("uuuu-MM-dd HH:mm", null) : instance.StartDate?.ToString("uuuu-MM-dd", null);
-                        result.Add(new(item, instance, stamp + "  " + instance.Summary));
+                        result.Add(new(item, instance, Caption(instance, tz)));
                     }
                 }
                 if (page.Count < 100) break;
             }
             return (IReadOnlyList<CalendarRow>)result.OrderBy(x => x.Instance.StartDate ?? x.Instance.Start!.Value.InZone(tz).Date).ThenBy(x => x.Instance.Start).ToArray();
         });
+        displayedAnchor = parsed.Value; displayedMode = Mode; displayedFirst = first; displayedBefore = first.PlusDays(count); displayedZone = tz.Id;
+        BuildDays(first, displayedBefore.Value, tz);
         Selected = null; ConfirmDelete = false; status = "LocalWorkspaceNotice";
     }
     public Task SaveAsync() => RunAsync(async () =>
@@ -89,7 +157,7 @@ public sealed class CalendarViewModel(ILocalCalendarStore store, ICalendarDocume
     });
     public void RequestDelete() => ConfirmDelete = Selected is not null;
     public void CancelDelete() => ConfirmDelete = false;
-    public Task DeleteAsync() => RunAsync(async () => { if (!ConfirmDelete || Selected is not { } row) return; await Task.Run(() => store.DeleteEventAsync(row.Event.CalendarId, row.Event.Id)); New(); await LoadCoreAsync(); status = "LocalWorkspaceDeleted"; });
+    public Task DeleteAsync() => RunAsync(async () => { if (!ConfirmDelete || Selected is not { } row || row.Event.CalendarId != SelectedCalendar?.Id) return; await Task.Run(() => store.DeleteEventAsync(row.Event.CalendarId, row.Event.Id)); New(); await LoadCoreAsync(); status = "LocalWorkspaceDeleted"; });
     private async Task RunAsync(Func<Task> action)
     {
         if (busy) return; busy = true; Changed(nameof(CanEdit));

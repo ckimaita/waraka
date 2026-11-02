@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:App.UI.Contacts" xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Contacts.ContactsView" x:DataType="vm:ContactsViewModel">
  <Grid IsEnabled="{Binding CanEdit}" RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="12">
   <TextBlock Text="{loc:Loc LocalWorkspaceNotice}" TextWrapping="Wrap"/>
-  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"><TextBox Width="240" Text="{Binding Search}" PlaceholderText="{loc:Loc Search}" AutomationProperties.Name="{loc:Loc Search}"/><Button Content="{loc:Loc Search}" Click="OnSearch"/><Button Content="{loc:Loc LocalContactNew}" Click="OnNew"/></StackPanel>
+  <WrapPanel Grid.Row="1"><TextBox Width="240" Text="{Binding Search}" PlaceholderText="{loc:Loc Search}" AutomationProperties.Name="{loc:Loc Search}"/><Button Content="{loc:Loc Search}" Click="OnSearch"/><Button Content="{loc:Loc LocalContactNew}" Click="OnNew"/><Button Content="{loc:Loc ContactsImport}" Click="OnImport"/><Button Content="{loc:Loc ContactsExport}" Click="OnExport"/></WrapPanel>
   <Grid Grid.Row="2" ColumnDefinitions="260,Auto,*" IsEnabled="{Binding CanEdit}">
    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{loc:Loc NavContacts}"><ListBox.ItemTemplate><DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding DisplayName}"/></DataTemplate></ListBox.ItemTemplate></ListBox>
    <GridSplitter Grid.Column="1" Width="6"/>
@@ -12,7 +12,7 @@
     <TextBlock Text="{loc:Loc LocalContactNotes}"/><TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="100" AutomationProperties.Name="{loc:Loc LocalContactNotes}"/>
     <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="{loc:Loc LocalWorkspaceSave}" Click="OnSave"/><Button Content="{loc:Loc LocalWorkspaceDelete}" Click="OnDelete"/></StackPanel>
     <StackPanel IsVisible="{Binding ConfirmDelete}" Spacing="6"><TextBlock Text="{loc:Loc LocalContactDeletePrompt}"/><Button Content="{loc:Loc LocalWorkspaceConfirmDelete}" Click="OnConfirmDelete"/><Button Content="{loc:Loc Cancel}" Click="OnCancelDelete"/></StackPanel>
-    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/><TextBlock Text="{Binding TransferResult}" TextWrapping="Wrap"/><TextBlock Text="{loc:Loc ContactsTransferNotice}" TextWrapping="Wrap"/>
    </StackPanel></ScrollViewer>
   </Grid>
  </Grid>

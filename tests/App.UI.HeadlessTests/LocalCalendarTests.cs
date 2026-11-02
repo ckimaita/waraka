@@ -23,6 +23,34 @@ public sealed class LocalCalendarTests
         var store = new Store(); var model = new CalendarViewModel(store, new CalendarDocumentCodec(), new Clock()); await model.InitializeAsync(); model.Summary = "Invalid"; model.Zone = "Not/AZone"; await model.SaveAsync(); Assert.Empty(store.Events); Assert.True(model.CanEdit);
         model.Zone = "UTC"; model.Start = "not a date"; await model.SaveAsync(); Assert.Empty(store.Events);
     }
+    [Fact]
+    public async Task MonthGridHonorsCultureAndIncludesAdjacentDaysAndNavigation()
+    {
+        var strings = App.UI.Localization.ResourceLocalizationService.Shared; var previous = strings.CurrentCulture;
+        try
+        {
+            strings.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; model.Date = "2026-11-02"; await model.RefreshAsync();
+            Assert.Equal(42, model.Days.Count); Assert.Equal(new LocalDate(2026, 10, 26), model.Days[0].Date); Assert.Equal(IsoDayOfWeek.Monday, model.Days[0].Date.DayOfWeek); Assert.Equal(0.55, model.Days[0].Emphasis); Assert.Single(model.Days.Where(x => x.IsToday));
+            await model.NextAsync(); Assert.StartsWith("2026-12", model.Date); await model.PreviousAsync(); Assert.StartsWith("2026-11", model.Date);
+            model.Mode = 1; await model.RefreshAsync(); Assert.Equal(7, model.Days.Count); await model.NextAsync(); Assert.Equal("2026-11-09", model.Date); await model.TodayAsync(); Assert.Equal("2026-11-02", model.Date);
+        }
+        finally { strings.SetCulture(previous); }
+    }
+    [Fact]
+    public async Task MidnightEndIsExclusiveAndChangingSelectionCancelsPendingDeletion()
+    {
+        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 1; model.Date = "2026-11-02"; model.New(); model.Summary = "Overnight"; model.Start = "2026-11-02 23:00"; model.End = "2026-11-04 00:00"; await model.SaveAsync();
+        Assert.Single(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 2)).Events); Assert.Single(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 3)).Events); Assert.Empty(model.Days.Single(d => d.Date == new LocalDate(2026, 11, 4)).Events);
+        model.Selected = Assert.Single(model.Items); model.RequestDelete(); Assert.True(model.ConfirmDelete); model.Selected = null; Assert.False(model.ConfirmDelete);
+    }
+    [Fact]
+    public async Task IncompleteDateInputDoesNotBreakCultureRefreshOrReplaceTheDisplayedGrid()
+    {
+        var model = new CalendarViewModel(new Store(), new CalendarDocumentCodec(), new Clock()) { Zone = "UTC" }; await model.InitializeAsync(); model.Mode = 2; await model.RefreshAsync();
+        Assert.Equal(42, model.Days.Count); model.Date = "2026-"; model.Mode = 0; await model.RefreshAsync(); model.RefreshCulture();
+        Assert.Equal(42, model.Days.Count); Assert.Equal(7, model.ViewColumns); Assert.True(model.CanEdit);
+    }
     private sealed class Clock : IAppClock { public Instant GetCurrentInstant() => Instant.FromUtc(2026, 11, 2, 0, 0); }
     private sealed class Store : ILocalCalendarStore
     {

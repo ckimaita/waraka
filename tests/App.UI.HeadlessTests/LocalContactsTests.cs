@@ -23,7 +23,7 @@ public sealed class LocalContactsTests
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
         await session.Dispatch(async () =>
         {
-            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "search", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
+            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "search", "import", "export", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
             var model = new ContactsViewModel(new Store()); var view = new ContactsView(model, commands); var window = new Window { Content = view }; window.Show(); Assert.True(commands.CanExecute("contacts.save"));
             Assert.All(view.GetLogicalDescendants().OfType<TextBox>(), box => Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(box))));
             model.DisplayName = "Draft"; await commands.ExecuteAsync("contacts.new"); Assert.Empty(model.DisplayName);

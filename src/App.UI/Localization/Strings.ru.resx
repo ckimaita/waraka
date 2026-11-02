@@ -68,4 +68,22 @@
   <data name="LocalCalendarRecurrence" xml:space="preserve"><value>Recurrence rule (optional, e.g. FREQ=WEEKLY;COUNT=4)</value></data>
   <data name="LocalCalendarDeletePrompt" xml:space="preserve"><value>Delete this entire event series? This cannot be undone.</value></data>
   <data name="LocalCalendarInvalid" xml:space="preserve"><value>Check dates, time zone and recurrence. Ambiguous times, oversized ranges or editing imported exception sets are not supported here.</value></data>
+  <data name="LocalCalendarPrevious" xml:space="preserve"><value>Previous period</value></data>
+  <data name="LocalCalendarNext" xml:space="preserve"><value>Next period</value></data>
+  <data name="LocalCalendarToday" xml:space="preserve"><value>Today</value></data>
+  <data name="LocalCalendarSelect" xml:space="preserve"><value>Select appointment</value></data>
+  <data name="LocalCalendarNothingSelected" xml:space="preserve"><value>Select an appointment to edit or delete its series.</value></data>
+  <data name="ContactsImport" xml:space="preserve"><value>Import vCard…</value></data>
+  <data name="ContactsExport" xml:space="preserve"><value>Export matching contacts…</value></data>
+  <data name="ContactsVCardFormat" xml:space="preserve"><value>vCard contacts</value></data>
+  <data name="ContactsImported" xml:space="preserve"><value>Contacts imported on this device.</value></data>
+  <data name="ContactsImportedCounts" xml:space="preserve"><value>Added {0}; skipped {1} existing identifiers.</value></data>
+  <data name="ContactsVCardInvalid" xml:space="preserve"><value>This vCard is invalid or uses unsupported fields/encoding. Use UTF-8 vCard 3.0 or 4.0 without encoding parameters.</value></data>
+  <data name="ContactsTransferFailed" xml:space="preserve"><value>Could not transfer contacts. Use UTF-8 vCard 3.0/4.0, up to 1,000 contacts and 2 MB. Refine the search for a smaller export.</value></data>
+  <data name="ContactsTransferNotice" xml:space="preserve"><value>Import adds new identifiers and skips existing ones without overwriting edits. Export includes matching local contacts (up to 1,000). Only UTF-8 vCard 3.0/4.0 is supported; external media are never loaded.</value></data>
+  <data name="ContactsExported" xml:space="preserve"><value>Contacts exported.</value></data>
+  <data name="LocalCalendarUntitled" xml:space="preserve"><value>Untitled appointment</value></data>
+  <data name="LocalCalendarTimedCaption" xml:space="preserve"><value>{0} · {1} — {2}</value></data>
+  <data name="LocalCalendarAllDayCaption" xml:space="preserve"><value>All day · {0} — {1}</value></data>
+  <data name="LocalCalendarEventZoneCaption" xml:space="preserve"><value>{0} (event time: {1} · {2})</value></data>
 </root>

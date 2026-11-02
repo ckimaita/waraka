@@ -230,3 +230,7 @@ See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/
 ## Owner-approved lean Windows v1 — 2026-11-01
 
 [ADR 0023](adr/0023-lean-windows-v1-scope.md) supersedes broader launch gates. Windows only; accept newsletter fidelity limitations; local Calendar/Contacts; required #73 Library with receipt attachment-text/OCR post-v1. DAV/Graph, later platforms, expanded tasks/notes/travel/free-busy, #72, YARA/feed and broad compatibility/performance campaigns are post-v1. Preserve the essential security/reliability floor. Canonical product-spec section 8 now contains the five-step delivery sequence; no feature is considered implemented by this scope cut.
+
+## Calendar grid / Contacts transfer continuation — 2026-11-01
+
+[ADR 0025](adr/0025-calendar-grids-and-local-vcard-transfer.md) and [execution evidence](calendar-contacts-execution-2026-11-01.md) record culture-aligned day-cell grids/navigation and bounded local vCard import/export. Existing UID/raw columns now round-trip, without a migration or new dependency. Native picker/locale acceptance remains; exception editing, reminders, ICS and #73 remain incomplete. Pushed baseline 721392d has successful Windows CI; subsequent local work is not covered by that remote run.

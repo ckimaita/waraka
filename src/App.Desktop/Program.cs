@@ -97,6 +97,7 @@ public static class Program
         builder.Services.AddSingleton<global::App.UI.Calendar.CalendarViewModel>();
         builder.Services.AddSingleton<global::App.UI.Calendar.CalendarView>();
         builder.Services.AddSingleton<Func<global::App.UI.Calendar.CalendarView>>(sp => () => sp.GetRequiredService<global::App.UI.Calendar.CalendarView>());
+        builder.Services.AddSingleton<global::App.Core.Contacts.IContactDocumentCodec, global::App.Mail.Contacts.VCardDocumentCodec>();
         builder.Services.AddSingleton<global::App.UI.Contacts.ContactsViewModel>();
         builder.Services.AddSingleton<global::App.UI.Contacts.ContactsView>();
         builder.Services.AddSingleton<Func<global::App.UI.Contacts.ContactsView>>(sp => () => sp.GetRequiredService<global::App.UI.Contacts.ContactsView>());
@@ -149,8 +150,8 @@ public static class Program
             registry.Register(new CommandDefinition("mail.previous", "PreviousMessage", "reader"));
             registry.Register(new CommandDefinition("mail.refresh", "RefreshMail", "main"));
             registry.Register(new CommandDefinition("nav.mail", "NavMail", "main"));
-            foreach (var definition in new[] { ("calendar.refresh", "LocalCalendarRefresh"), ("calendar.new", "LocalCalendarNew"), ("calendar.edit", "LocalCalendarEdit"), ("calendar.save", "LocalWorkspaceSave"), ("calendar.delete", "LocalWorkspaceDelete"), ("calendar.delete.confirm", "LocalWorkspaceConfirmDelete"), ("calendar.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "calendar"));
-            foreach (var definition in new[] { ("contacts.search", "Search"), ("contacts.new", "LocalContactNew"), ("contacts.save", "LocalWorkspaceSave"), ("contacts.delete", "LocalWorkspaceDelete"), ("contacts.delete.confirm", "LocalWorkspaceConfirmDelete"), ("contacts.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "contacts"));
+            foreach (var definition in new[] { ("calendar.refresh", "LocalCalendarRefresh"), ("calendar.previous", "LocalCalendarPrevious"), ("calendar.next", "LocalCalendarNext"), ("calendar.today", "LocalCalendarToday"), ("calendar.select", "LocalCalendarSelect"), ("calendar.new", "LocalCalendarNew"), ("calendar.edit", "LocalCalendarEdit"), ("calendar.save", "LocalWorkspaceSave"), ("calendar.delete", "LocalWorkspaceDelete"), ("calendar.delete.confirm", "LocalWorkspaceConfirmDelete"), ("calendar.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "calendar"));
+            foreach (var definition in new[] { ("contacts.search", "Search"), ("contacts.import", "ContactsImport"), ("contacts.export", "ContactsExport"), ("contacts.new", "LocalContactNew"), ("contacts.save", "LocalWorkspaceSave"), ("contacts.delete", "LocalWorkspaceDelete"), ("contacts.delete.confirm", "LocalWorkspaceConfirmDelete"), ("contacts.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "contacts"));
             registry.Register(new CommandDefinition("nav.calendar", "NavCalendar", "main"));
             registry.Register(new CommandDefinition("nav.contacts", "NavContacts", "main"));
             registry.Register(new CommandDefinition("nav.attachments", "NavAttachments", "main"));

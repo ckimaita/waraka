@@ -50,6 +50,32 @@ public sealed class LocalWorkspaceTests : IAsyncLifetime
         var suggestions = new App.Data.RecipientSuggestions(connections); Assert.Single(await suggestions.FindAsync(999, "person")); Assert.Empty(await suggestions.FindAsync(999, "historical"));
         await Assert.ThrowsAsync<ArgumentException>(() => store.SaveAsync(new(0, "Bad", ["not-an-address"], [], "")));
     }
+    [Fact]
+    public async Task ContactImportIsAtomicAndIdempotentAndDoesNotOverwriteUserEdits()
+    {
+        var store = new LocalContactStore(connections, writes);
+        var original = new LocalContact(0, "Imported", ["import@example.test"], [], "source", "urn:test:import", "BEGIN:VCARD\r\nEND:VCARD");
+        Assert.Equal(new App.Core.Contacts.ContactImportResult(1, 0), await store.ImportAsync([original]));
+        var saved = Assert.Single(await store.ListAsync()); await store.SaveAsync(saved with { DisplayName = "User correction" });
+        Assert.Equal(new App.Core.Contacts.ContactImportResult(0, 1), await store.ImportAsync([original]));
+        var reopened = Assert.Single(await new LocalContactStore(new(path), writes).ListAsync()); Assert.Equal("User correction", reopened.DisplayName); Assert.Equal(original.Uid, reopened.Uid); Assert.Equal(original.RawVCard, reopened.RawVCard);
+        await Assert.ThrowsAsync<ArgumentException>(() => store.ImportAsync([original with { Uid = "urn:new" }, original with { DisplayName = "", Uid = "urn:invalid" }])); Assert.Single(await store.ListAsync());
+    }
+    [Fact]
+    public async Task DatabaseFailureMidImportRollsBackEarlierContactsAndChildren()
+    {
+        await using (var connection = await connections.OpenAsync())
+        {
+            await using var command = connection.CreateCommand(); command.CommandText = "CREATE TRIGGER reject_import_fixture BEFORE INSERT ON contacts WHEN NEW.uid='urn:test:reject' BEGIN SELECT RAISE(ABORT,'synthetic import rejection'); END"; await command.ExecuteNonQueryAsync();
+        }
+        var store = new LocalContactStore(connections, writes);
+        await Assert.ThrowsAsync<SqliteException>(() => store.ImportAsync([
+            new(0,"First",["first@example.test"],[],"","urn:test:first"),
+            new(0,"Rejected",["second@example.test"],[],"","urn:test:reject")]));
+        Assert.Empty(await store.ListAsync());
+        await using var read = await connections.OpenAsync(); await using var query = read.CreateCommand(); query.CommandText = "SELECT count(*) FROM contact_emails"; Assert.Equal(0L, await query.ExecuteScalarAsync());
+        query.CommandText = "SELECT count(*) FROM contacts WHERE id=90"; Assert.Equal(1L, await query.ExecuteScalarAsync());
+    }
     public Task DisposeAsync()
     {
         SqliteConnection.ClearAllPools(); foreach (var suffix in new[] { "", "-wal", "-shm" }) if (File.Exists(path + suffix)) File.Delete(path + suffix); return Task.CompletedTask;

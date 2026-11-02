@@ -12,7 +12,8 @@ Owner scope: ADR 0023. This is a bounded shipping checklist, not a new compatibi
 ## Required product workflows
 
 - [ ] Calendar: local create/edit/delete, day/week/month UI, zones/all-day, common recurrence/exceptions, persisted reminders and ICS import/export.
-- [ ] Contacts: local CRUD/search/autocomplete and vCard import/export.
+- [x] Contacts implementation: local CRUD/search/autocomplete and bounded vCard 3.0/4.0 import/export (ADR 0025).
+- [ ] Contacts focused native file-picker/import/export workflow acceptance.
 - [ ] Library #73: Files preserved; versioned idempotent extraction; Links; Codes/tracking; bookings/Add to calendar; editable Receipts, exact per-currency totals and safe CSV.
 - [ ] Clearly state local Calendar/Contacts and extraction format/coverage limits; no URL/provider fetching. Receipt PDF-text/OCR remains post-v1.
 

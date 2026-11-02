@@ -25,9 +25,15 @@ public sealed class LocalWorkspaceCompositionTests
                 await Task.Run(() => host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync());
                 await host.Services.GetRequiredService<ILocalContactStore>().SaveAsync(new(0, "Personal", ["personal@example.test"], [], ""));
                 var contactsModel = host.Services.GetRequiredService<App.UI.Contacts.ContactsViewModel>(); await contactsModel.RefreshAsync();
+                var card = "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:urn:test:transfer\r\nFN:Imported\r\nEMAIL:imported@example.test\r\nEND:VCARD\r\n";
+                await using (var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(card))) await contactsModel.ImportAsync(input);
+                Assert.Equal(2, contactsModel.Items.Count);
+                await using (var repeated = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(card))) await contactsModel.ImportAsync(repeated);
+                Assert.Equal(2, contactsModel.Items.Count);
+                var exported = await contactsModel.ExportAsync(); Assert.NotNull(exported); Assert.Equal(2, host.Services.GetRequiredService<App.Core.Contacts.IContactDocumentCodec>().ReadMany(System.Text.Encoding.UTF8.GetString(exported)).Count);
                 var calendarModel = host.Services.GetRequiredService<App.UI.Calendar.CalendarViewModel>(); await calendarModel.InitializeAsync();
                 var shell = host.Services.GetRequiredService<ShellViewModel>();
-                shell.Navigate(ShellDestination.Contacts); var contacts = Assert.IsType<App.UI.Contacts.ContactsView>(shell.ActiveView); Assert.Single(contactsModel.Items);
+                shell.Navigate(ShellDestination.Contacts); var contacts = Assert.IsType<App.UI.Contacts.ContactsView>(shell.ActiveView); Assert.Equal(2, contactsModel.Items.Count);
                 shell.Navigate(ShellDestination.Calendar); var calendar = Assert.IsType<App.UI.Calendar.CalendarView>(shell.ActiveView); Assert.Single(calendarModel.Calendars);
                 return true;
             }, CancellationToken.None);
