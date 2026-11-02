@@ -11,7 +11,7 @@ public sealed class RecipientSuggestions(SqliteConnectionFactory connections) : 
         await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT address, MIN(name) FROM (
-              SELECT e.addr AS address,c.display_name AS name FROM contact_emails e JOIN contacts c ON c.id=e.contact_id WHERE c.account_id=$account
+              SELECT e.addr AS address,c.display_name AS name FROM contact_emails e JOIN contacts c ON c.id=e.contact_id WHERE c.account_id=$account OR (c.account_id IS NULL AND c.is_local=1)
               UNION ALL
               SELECT m.from_addr,m.from_name FROM messages m JOIN folders f ON f.id=m.folder_id WHERE f.account_id=$account
             ) WHERE address IS NOT NULL AND instr(lower(address || ' ' || COALESCE(name,'')),lower($text))>0

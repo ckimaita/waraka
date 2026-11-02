@@ -13,7 +13,7 @@ public sealed record AttachmentGroup(string Sender, IReadOnlyList<AttachmentOccu
         : Items.Select(i => i.SenderDisplayName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? Sender;
     public bool HasDisplayName => !string.Equals(DisplayName, Sender, StringComparison.Ordinal);
 }
-public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPropertyChanged
+public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Accounts.IActiveAccountScope? activeAccount = null) : INotifyPropertyChanged
 {
     private IReadOnlyList<AttachmentOccurrence> rows = [];
     private AttachmentOccurrence? selected;
@@ -111,6 +111,32 @@ public sealed class AttachmentsViewModel(IAttachmentService service) : INotifyPr
         finally { IsBusy = false; }
     }
     public void SetStatus(string key) { status = key; Changed(nameof(Status)); }
+    public async Task HandoffAsync(AttachmentOccurrence item, IAttachmentHandoff handoff, string? savePath,
+        Func<AttachmentHandoffPrompt, Task<bool>> confirm, Func<string, Task<bool>> launch, CancellationToken token = default)
+    {
+        if (IsBusy) return;
+        var account = activeAccount?.AccountId;
+        IsBusy = true;
+        try
+        {
+            var result = await handoff.ExecuteAsync(item, savePath, (stream, cancellation) => service.CopyToAsync(item.Id, stream, cancellation),
+                confirm, launch, () => activeAccount?.AccountId == account && !token.IsCancellationRequested, token);
+            SetStatus(result switch
+            {
+                AttachmentHandoffResult.Saved => "AttachmentSaved",
+                AttachmentHandoffResult.Opened => "AttachmentOpened",
+                AttachmentHandoffResult.Cancelled => "StatusReady",
+                AttachmentHandoffResult.SaveOnly => "AttachmentSaveOnly",
+                AttachmentHandoffResult.NativeRejected => "AttachmentNativeRejected",
+                AttachmentHandoffResult.ProtectionUnavailable => "AttachmentOriginUnavailable",
+                AttachmentHandoffResult.Changed => "AttachmentChanged",
+                _ => "AttachmentUnavailable"
+            });
+        }
+        catch (OperationCanceledException) { SetStatus("StatusReady"); }
+        catch { SetStatus("AttachmentUnavailable"); }
+        finally { IsBusy = false; }
+    }
     public void RefreshCulture() { Changed(nameof(Status)); Changed(nameof(Count)); Changed(nameof(PageSummary)); }
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null) { if (EqualityComparer<T>.Default.Equals(field, value)) return; field = value; Changed(name); }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));

@@ -9,7 +9,7 @@ namespace App.UI.Shell;
 
 public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
 {
-    public ShellNavigationModel Navigation { get; } = new();
+    public ShellNavigationModel Navigation { get; }
     public QuickReplyViewModel QuickReply { get; }
     public ReadMailViewModel ReadMail { get; }
     public Control ActiveView { get; private set; }
@@ -19,10 +19,14 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     private readonly ILocalizationService localization;
     private readonly Accounts.AccountSetupViewModel? setup;
     private string? syncStatus;
+    public void UpdateAccountSyncStatus(long accountId, string stage, App.Core.Providers.ProviderErrorKind? error, string jobKey) => setup?.UpdateSyncStatus(accountId, stage, error, jobKey);
     public void UpdateSyncStatus(string stage) { ReadMail.IsSyncing = stage is "queued" or "started" or "folders"; syncStatus = stage == "error" ? "StatusError" : ReadMail.IsSyncing ? "StatusLoading" : null; PropertyChanged?.Invoke(this, new(nameof(StatusText))); }
 
-    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null, IComposeService? quickComposer = null, App.Core.Accounts.IActiveAccountScope? activeAccount = null)
+    public ShellViewModel(ReadMailViewModel readMailViewModel, MailPlaceholderView mailView, Func<AttachmentsPlaceholderView> createAttachments, Func<ComposeView> createCompose, DeferredDestinationView deferredView, ILocalizationService localization, Commands.CommandRegistry commands, Func<Storage.StorageView> createStorage, Accounts.AccountSetupViewModel? setup = null, IComposeService? quickComposer = null, App.Core.Accounts.IActiveAccountScope? activeAccount = null, Func<Contacts.ContactsView>? createContacts = null, Func<Calendar.CalendarView>? createCalendar = null)
     {
+        Navigation = new(enableContacts: createContacts is not null, enableCalendar: createCalendar is not null);
+        calendarView = createCalendar is null ? null : new(createCalendar);
+        contactsView = createContacts is null ? null : new(createContacts);
         QuickReply = new(quickComposer, activeAccount, () => (readMailViewModel.SelectedMessage, readMailViewModel.HasLoadedBody ? readMailViewModel.SelectedMessageBody : null));
         this.localization = localization;
         this.setup = setup;
@@ -49,6 +53,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         Commands = commands;
         commands.ExecutionFailed += OnExecutionFailed;
         DeferCommands(this.attachmentsView, "attachments", ShellDestination.Attachments);
+        if (calendarView is not null) DeferCommands(calendarView, "calendar", ShellDestination.Calendar);
+        if (contactsView is not null) DeferCommands(contactsView, "contacts", ShellDestination.Contacts);
         DeferCommands(this.storageView, "settings", ShellDestination.Settings);
         DeferCommands(this.storageView, "account", ShellDestination.Settings);
         void DeferCommands<T>(Lazy<T> page, string context, ShellDestination destination) where T : Control
@@ -77,6 +83,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         commands.Bind("mail.layout.headers", () => { Navigate(ShellDestination.Mail); mailView.FocusHeaderDivider(); return Task.CompletedTask; });
         commands.Bind("mail.layout.reset", () => { mailView.ResetPaneWidths(); return Task.CompletedTask; });
         commands.Bind("mail.link.open", () => mailView.OpenPendingLinkAsync());
+        commands.Bind("mail.print", mailView.PrintAsync);
         commands.Bind("mail.sender.copyname", () => mailView.CopySenderAsync(true));
         commands.Bind("mail.sender.copyaddress", () => mailView.CopySenderAsync(false));
         commands.Bind("mail.quickreply", () => { QuickReply.Toggle(ReadMail.SelectedMessage, ReadMail.HasLoadedBody ? ReadMail.SelectedMessageBody : null); if (QuickReply.IsOpen) mailView.FocusQuickReply(); return Task.CompletedTask; });
@@ -129,6 +136,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private readonly Lazy<Calendar.CalendarView>? calendarView;
+    private readonly Lazy<Contacts.ContactsView>? contactsView;
     private readonly Lazy<Storage.StorageView> storageView;
     private readonly MailPlaceholderView mailView;
     private readonly Lazy<AttachmentsPlaceholderView> attachmentsView;
@@ -172,6 +181,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
             ShellDestination.Mail => mailView,
             ShellDestination.Attachments => attachmentsView.Value,
             ShellDestination.Settings => storageView.Value,
+            ShellDestination.Contacts => contactsView?.Value ?? (Control)deferredView,
+            ShellDestination.Calendar => calendarView?.Value ?? (Control)deferredView,
 
             _ => deferredView,
         };
@@ -187,6 +198,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     {
         PropertyChanged?.Invoke(this, new(nameof(StatusText))); PropertyChanged?.Invoke(this, new(nameof(FlowDirection)));
         foreach (var item in Navigation.Destinations) item.RefreshLabel(); ReadMail.RefreshCulture(); QuickReply.RefreshCulture();
+        if (contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel contacts) contacts.RefreshCulture();
+        if (calendarView?.IsValueCreated == true && calendarView.Value.DataContext is Calendar.CalendarViewModel calendar) calendar.RefreshCulture();
     }
     public void Dispose()
     {

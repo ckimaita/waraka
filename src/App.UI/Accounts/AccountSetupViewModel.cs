@@ -5,7 +5,7 @@ using App.UI.Localization;
 
 namespace App.UI.Accounts;
 
-public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountSetupService accounts, IActiveAccountScope active, IGoogleMailAuthorization? authorization = null, App.Core.Storage.IAppPreferences? preferences = null) : INotifyPropertyChanged
+public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountSetupService accounts, IActiveAccountScope active, IGoogleMailAuthorization? authorization = null, App.Core.Storage.IAppPreferences? preferences = null, IAccountSyncStatusReader? syncStatus = null) : INotifyPropertyChanged
 {
     private string email = "", name = "", host = "", smtpHost = "", user = "", smtpUser = "", secret = "", source = "", status = "AccountWelcome";
     private int port = 993, smtpPort = 587, windowDays = 90;
@@ -58,11 +58,44 @@ public sealed class AccountSetupViewModel(IAccountDiscovery discovery, IAccountS
     public bool IsReviewing { get => reviewing; private set => Set(ref reviewing, value); }
     public bool RequiresOAuth => authentication == "oauth2";
     public IReadOnlyList<AccountSummary> Accounts { get => existing; private set => Set(ref existing, value); }
-    public AccountSummary? SelectedAccount { get => selected; set => Set(ref selected, value); }
+    public AccountSummary? SelectedAccount { get => selected; set { if (Set(ref selected, value)) { Changed(nameof(SelectedSyncStatus)); _ = RefreshSyncErrorAsync(); } } }
+    private readonly Dictionary<long, (string Stage, App.Core.Providers.ProviderErrorKind? Error)> sync = [];
+    private readonly HashSet<(long Account, string Job)> runningSync = [];
+    private int syncVersion;
+    public string SelectedSyncStatus
+    {
+        get
+        {
+            var state = SelectedAccount is { } account ? sync.GetValueOrDefault(account.Id) : default;
+            var strings = ResourceLocalizationService.Shared;
+            var stage = strings.GetString(state.Stage is "queued" or "started" or "folders" ? "StatusLoading" : state.Stage == "error" ? "StatusError" : state.Stage == "completed" ? "StatusReady" : "SyncStatusUnknown");
+            return state.Error is { } error ? stage + " — " + strings.GetString("SyncError" + error) : stage;
+        }
+    }
+    public void UpdateSyncStatus(long accountId, string stage, App.Core.Providers.ProviderErrorKind? error, string jobKey = "account")
+    {
+        if (stage is "queued" or "started" or "folders") runningSync.Add((accountId, jobKey));
+        else runningSync.Remove((accountId, jobKey));
+        var previous = sync.GetValueOrDefault(accountId);
+        sync[accountId] = (runningSync.Any(job => job.Account == accountId) ? "started" : stage, error ?? previous.Error);
+        if (SelectedAccount?.Id == accountId) { syncVersion++; Changed(nameof(SelectedSyncStatus)); if (stage == "completed") _ = RefreshSyncErrorAsync(); }
+    }
+    private async Task RefreshSyncErrorAsync()
+    {
+        var version = ++syncVersion;
+        if (syncStatus is null || SelectedAccount is not { } account) return;
+        try
+        {
+            var error = await Task.Run(() => syncStatus.GetOutstandingErrorAsync(account.Id));
+            if (version != syncVersion || SelectedAccount?.Id != account.Id) return;
+            var previous = sync.GetValueOrDefault(account.Id); sync[account.Id] = (previous.Stage, error); Changed(nameof(SelectedSyncStatus));
+        }
+        catch { /* Keep the last known redacted state if local status storage is temporarily unavailable. */ }
+    }
     public IReadOnlyList<DiscoveredAccount> Candidates { get => candidates; private set => Set(ref candidates, value); }
     public DiscoveredAccount? Candidate { get => candidate; set { if (Set(ref candidate, value) && value is not null) Apply(value); } }
     public string Status => ResourceLocalizationService.Shared.GetString(status);
-    public void RefreshCulture() => Changed(nameof(Status));
+    public void RefreshCulture() { Changed(nameof(Status)); Changed(nameof(SelectedSyncStatus)); }
     public async Task LoadAsync() { Accounts = await accounts.ListAsync(); SelectedAccount = Accounts.FirstOrDefault(a => a.Id == active.AccountId); }
     public async Task SelectAsync()
     {

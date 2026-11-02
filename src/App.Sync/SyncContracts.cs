@@ -15,7 +15,7 @@ public enum SyncJobKind
 }
 
 public sealed record SyncJob(string Key, long AccountId, SyncJobKind Kind, string? CollectionKey = null);
-public sealed record SyncProgress(string JobKey, long AccountId, string Stage, int Completed, int? Total, Instant OccurredAt);
+public sealed record SyncProgress(string JobKey, long AccountId, string Stage, int Completed, int? Total, Instant OccurredAt, ProviderErrorKind? ErrorKind = null);
 public sealed record RetryDecision(bool ShouldRetry, TimeSpan Delay, int Attempt);
 
 public interface IJobQueue

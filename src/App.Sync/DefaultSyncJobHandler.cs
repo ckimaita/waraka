@@ -91,7 +91,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
             var decision = retry.Decide(exception, attempts);
             var next = decision.ShouldRetry ? clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(decision.Delay)).ToUnixTimeMilliseconds() : long.MaxValue;
             await failures.FailAsync(job, attempts, next, classifier.Classify(exception).ToString(), cancellationToken);
-            await PublishAsync(job, "error", cancellationToken);
+            await PublishAsync(job, "error", cancellationToken, classifier.Classify(exception));
         }
     }
 
@@ -112,21 +112,24 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
             var mode = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.MirrorMode : folderPolicy.Mode;
             var days = folderPolicy is null || folderPolicy.Mode == "inherit" ? policy.WindowDays : folderPolicy.WindowDays;
             var since = clock.GetCurrentInstant().Minus(Duration.FromDays(days));
-            var snapshot = await provider.GetFolderSnapshotAsync(remote.Id, token);
-            if (snapshot is not null) await messages.ReconcileServerMessagesAsync(local, snapshot.MessageIds, token);
+            var policyKey = "imap-policy-v1:" + mode + ":" + days.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var state = await cursors.GetAsync(job.AccountId, remote.Id, token);
-            var cursor = state?.Cursor;
-            while (true)
+            MailFolderChanges? delta = null;
+            if (state is { Cursor: null, UidValidity: > 0, HighestModSequence: > 0 } && state.ETag == policyKey)
+                delta = await provider.GetFolderChangesAsync(remote.Id, new(state.UidValidity.Value, state.UidNext, state.HighestModSequence), token);
+            var snapshot = delta?.Snapshot ?? await provider.GetFolderSnapshotAsync(remote.Id, token);
+            if (snapshot is not null) await messages.ReconcileServerMessagesAsync(local, snapshot.MessageIds, token);
+            var known = await messages.GetKnownServerIdsAsync(local, token);
+            async Task StoreHeadersAsync(IReadOnlyList<MessageHeader> headers)
             {
-                var headers = await provider.FetchHeadersAsync(remote.Id, 100, cursor, token);
-                foreach (var header in headers.Where(h => mode is "full" or "headers" || h.Date is null || h.Date >= since))
+                foreach (var header in headers.Where(h => mode is "full" or "headers" || h.Date is null || h.Date >= since || known.Contains(h.Id)))
                 {
                     var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, header.FromName, header.Date?.ToUnixTimeMilliseconds(), header.Size,
-                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), header.Attachments is { Count: > 0 }, "none", null, token, receivedUtc: header.Received?.ToUnixTimeMilliseconds());
+                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), header.Attachments is { Count: > 0 }, "none", null, token, receivedUtc: header.Received?.ToUnixTimeMilliseconds(), providerLabels: header.ProviderLabels);
                     if (attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id, knownParts, token);
                     // Fetch bodies only within the mirror window; all network and SQLite work is on a background worker.
                     var cached = await messages.GetBodyAsync(id, token);
-                    if (cached is null && mode != "headers")
+                    if (cached is null && mode != "headers" && (mode == "full" || header.Date is null || header.Date >= since))
                     {
                         try
                         {
@@ -137,14 +140,28 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                         catch (InvalidDataException) { /* Keep the header/part index for oversized content and continue the account sync. */ }
                     }
                 }
+            }
+            if (delta is not null)
+            {
+                await StoreHeadersAsync(delta.Headers);
+                await cursors.UpsertAsync(job.AccountId, remote.Id, uidValidity: snapshot?.Checkpoint?.UidValidity, uidNext: snapshot?.Checkpoint?.UidNext,
+                    highestModSequence: snapshot?.Checkpoint?.HighestModSequence, etag: policyKey, cancellationToken: token);
+                continue;
+            }
+            var cursor = state?.ETag == policyKey ? state.Cursor : null;
+            while (true)
+            {
+                var headers = await provider.FetchHeadersAsync(remote.Id, 100, cursor, token);
+                await StoreHeadersAsync(headers);
                 if (headers.Count < 100) break;
                 cursor = headers[^1].Id;
-                await cursors.UpsertAsync(job.AccountId, remote.Id, cursor: cursor, cancellationToken: token);
+                await cursors.UpsertAsync(job.AccountId, remote.Id, cursor: cursor, etag: policyKey, cancellationToken: token);
             }
-            await cursors.UpsertAsync(job.AccountId, remote.Id, cursor: null, cancellationToken: token);
+            await cursors.UpsertAsync(job.AccountId, remote.Id, uidValidity: snapshot?.Checkpoint?.UidValidity, uidNext: snapshot?.Checkpoint?.UidNext,
+                highestModSequence: snapshot?.Checkpoint?.HighestModSequence, etag: policyKey, cancellationToken: token);
         }
         await cursors.UpsertAsync(job.AccountId, "account", cancellationToken: token);
     }
 
-    private ValueTask PublishAsync(SyncJob job, string stage, CancellationToken token) => progress.PublishAsync(new(job.Key, job.AccountId, stage, 0, null, clock.GetCurrentInstant()), token);
+    private ValueTask PublishAsync(SyncJob job, string stage, CancellationToken token, ProviderErrorKind? error = null) => progress.PublishAsync(new(job.Key, job.AccountId, stage, 0, null, clock.GetCurrentInstant(), error), token);
 }

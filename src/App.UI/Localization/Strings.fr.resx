@@ -327,4 +327,67 @@
   <data name="QuickReplyQuoteSubject" xml:space="preserve"><value>Objet : {0}</value></data>
   <data name="QuickReplyProtectedQuote" xml:space="preserve"><value>Utilisez la fenêtre Répondre pour citer un message chiffré avec protection.</value></data>
   <data name="QuickReplyLoading" xml:space="preserve"><value>Chargement du message sélectionné en cours.</value></data>
+  <data name="AttachmentOpened" xml:space="preserve"><value>Ouvert dans l’application associée.</value></data>
+  <data name="AttachmentSaveOnly" xml:space="preserve"><value>Cette pièce jointe ne peut pas être ouverte depuis Waraka. Utilisez Enregistrer sous.</value></data>
+  <data name="AttachmentNativeRejected" xml:space="preserve"><value>La politique de sécurité du système a bloqué cette pièce jointe. Elle n’a été ni ouverte ni enregistrée.</value></data>
+  <data name="AttachmentOriginUnavailable" xml:space="preserve"><value>La protection d’origine requise est indisponible. L’ouverture est bloquée ; l’enregistrement reste possible avec un avertissement.</value></data>
+  <data name="AttachmentChanged" xml:space="preserve"><value>La pièce jointe a changé ou disparu pendant les contrôles. Aucun transfert n’a eu lieu.</value></data>
+  <data name="AttachmentLocalDestinationRequired" xml:space="preserve"><value>Choisissez une destination dans le système de fichiers local pour les contrôles de sécurité.</value></data>
+  <data name="AttachmentCheckedOpenWarning" xml:space="preserve"><value>Ouvrir cette copie temporaire dans une autre application ? Les contrôles ne garantissent pas sa sécurité. Waraka tentera de supprimer la copie temporaire à sa fermeture. Terminez d’abord son utilisation dans l’application externe ; les copies verrouillées peuvent rester.</value></data>
+  <data name="AttachmentScannerUnavailable" xml:space="preserve"><value>Analyse antimalware indisponible.</value></data>
+  <data name="AttachmentSaveOnlyWarning" xml:space="preserve"><value>Ce fichier peut contenir du code ou du contenu actif, ou son type n’a pas pu être vérifié. L’enregistrer ne le rend pas sûr. Waraka ne l’ouvrira pas.</value></data>
+  <data name="AttachmentOriginSaveWarning" xml:space="preserve"><value>La protection d’origine est indisponible pour cette copie. L’enregistrer quand même ? Les blocages du système ne peuvent pas être contournés.</value></data>
+  <data name="AttachmentNativeConfirmation" xml:space="preserve"><value>Le système demande une confirmation pour enregistrer ce fichier. L’enregistrer ne garantit pas sa sécurité.</value></data>
+  <data name="PrintEmail" xml:space="preserve"><value>Imprimer le message</value></data>
+  <data name="PrintSender" xml:space="preserve"><value>De</value></data>
+  <data name="PrintReceived" xml:space="preserve"><value>Reçu</value></data>
+  <data name="PrintPreparing" xml:space="preserve"><value>Préparation de l’aperçu…</value></data>
+  <data name="PrintUnavailable" xml:space="preserve"><value>L’impression est indisponible. Vous pouvez consulter cet aperçu.</value></data>
+  <data name="PrintReady" xml:space="preserve"><value>Choisissez Imprimer le message pour ouvrir la boîte d’impression du système.</value></data>
+  <data name="PrintDialogRequested" xml:space="preserve"><value>Boîte d’impression demandée. Le système gère l’impression et l’annulation.</value></data>
+  <data name="PrintPrivacyNotice" xml:space="preserve"><value>L’imprimante ou la destination peut conserver une copie, y compris du contenu déchiffré. Les images distantes et le contenu des pièces jointes ne sont pas imprimés.</value></data>
+  <data name="MailProviderLabels" xml:space="preserve"><value>Libellés du fournisseur : {0}</value></data>
+  <data name="MailNoProviderLabels" xml:space="preserve"><value>Aucun libellé du fournisseur pour ce message.</value></data>
+  <data name="MailProviderLabelsUnavailable" xml:space="preserve"><value>Les libellés du fournisseur sont indisponibles pour ce message.</value></data>
+  <data name="SyncStatusUnknown" xml:space="preserve"><value>L’état de synchronisation n’est pas encore disponible.</value></data>
+  <data name="SyncErrorAuthentication" xml:space="preserve"><value>Reconnectez-vous pour synchroniser ce compte.</value></data>
+  <data name="SyncErrorAuthorization" xml:space="preserve"><value>Vérifiez les autorisations d’accès de ce compte.</value></data>
+  <data name="SyncErrorNetwork" xml:space="preserve"><value>Serveur inaccessible. Une nouvelle tentative sera effectuée.</value></data>
+  <data name="SyncErrorRateLimited" xml:space="preserve"><value>Le serveur demande une pause. Une nouvelle tentative sera effectuée.</value></data>
+  <data name="SyncErrorServer" xml:space="preserve"><value>Le serveur n’a pas pu terminer la demande. Réessayez plus tard.</value></data>
+  <data name="SyncErrorLocal" xml:space="preserve"><value>Les données locales ou les paramètres du compte nécessitent une vérification.</value></data>
+  <data name="SyncErrorConflict" xml:space="preserve"><value>Les données du serveur ont changé. Actualisez ou vérifiez l’opération concernée.</value></data>
+  <data name="SyncErrorUnknown" xml:space="preserve"><value>La synchronisation n’a pas abouti. Réessayez ou vérifiez les paramètres.</value></data>
+  <data name="SyncErrorDeliveryUncertain" xml:space="preserve"><value>La remise est incertaine. Vérifiez la boîte d’envoi avant de renvoyer.</value></data>
+  <data name="LocalWorkspaceNotice" xml:space="preserve"><value>Local only — stored on this device; no calendar or contact server sync.</value></data>
+  <data name="LocalContactNew" xml:space="preserve"><value>New contact</value></data>
+  <data name="LocalContactName" xml:space="preserve"><value>Name</value></data>
+  <data name="LocalContactEmails" xml:space="preserve"><value>Email addresses (one per line)</value></data>
+  <data name="LocalContactPhones" xml:space="preserve"><value>Phone numbers (one per line)</value></data>
+  <data name="LocalContactNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="LocalContactDeletePrompt" xml:space="preserve"><value>Delete this local contact? This cannot be undone.</value></data>
+  <data name="LocalWorkspaceSave" xml:space="preserve"><value>Save</value></data>
+  <data name="LocalWorkspaceDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="LocalWorkspaceConfirmDelete" xml:space="preserve"><value>Confirm delete</value></data>
+  <data name="LocalWorkspaceSaved" xml:space="preserve"><value>Saved on this device.</value></data>
+  <data name="LocalWorkspaceDeleted" xml:space="preserve"><value>Deleted from this device.</value></data>
+  <data name="LocalWorkspaceInvalid" xml:space="preserve"><value>Check the name, email addresses and field lengths.</value></data>
+  <data name="LocalCalendarDefault" xml:space="preserve"><value>Personal calendar</value></data>
+  <data name="LocalCalendarDate" xml:space="preserve"><value>Date (YYYY-MM-DD)</value></data>
+  <data name="LocalCalendarRange" xml:space="preserve"><value>Agenda range</value></data>
+  <data name="LocalCalendarDay" xml:space="preserve"><value>Day</value></data>
+  <data name="LocalCalendarWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="LocalCalendarMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="LocalCalendarRefresh" xml:space="preserve"><value>Show agenda</value></data>
+  <data name="LocalCalendarNew" xml:space="preserve"><value>New event</value></data>
+  <data name="LocalCalendarAgenda" xml:space="preserve"><value>Appointments</value></data>
+  <data name="LocalCalendarEdit" xml:space="preserve"><value>Edit series</value></data>
+  <data name="LocalCalendarStart" xml:space="preserve"><value>Start (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarEnd" xml:space="preserve"><value>End (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarZone" xml:space="preserve"><value>Time zone (IANA, e.g. Africa/Nairobi)</value></data>
+  <data name="LocalCalendarAllDay" xml:space="preserve"><value>All day (end date is exclusive)</value></data>
+  <data name="LocalCalendarLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="LocalCalendarRecurrence" xml:space="preserve"><value>Recurrence rule (optional, e.g. FREQ=WEEKLY;COUNT=4)</value></data>
+  <data name="LocalCalendarDeletePrompt" xml:space="preserve"><value>Delete this entire event series? This cannot be undone.</value></data>
+  <data name="LocalCalendarInvalid" xml:space="preserve"><value>Check dates, time zone and recurrence. Ambiguous times, oversized ranges or editing imported exception sets are not supported here.</value></data>
 </root>

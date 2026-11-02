@@ -66,6 +66,16 @@ public sealed class WindowsSmimeServiceTests
             await composer.SaveDraftAsync(draftId, draft);
             Assert.False(await composer.IsDraftLocalOnlyAsync(draftId));
             var queuedDraft = Assert.Single(await drafts.PendingAsync(account, CancellationToken.None));
+            await using (var server = new LoopbackMailServerTests.Server(true, "drafts"))
+            await using (var provider = server.Provider())
+            {
+                await provider.SaveDraftAsync(null, queuedDraft.RawMime);
+                Assert.DoesNotContain("controlled draft body", server.Data, StringComparison.Ordinal);
+                using var received = await MimeMessage.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(server.Data)));
+                Assert.IsType<ApplicationPkcs7Mime>(received.Body);
+                Assert.Equal(SmimeState.DecryptedUnsigned, WindowsSmimeService.Inspect(received, CancellationToken.None, out var receivedEncrypted));
+                Assert.True(receivedEncrypted); Assert.Contains("controlled draft body", received.TextBody);
+            }
             using (var draftMessage = await MimeMessage.LoadAsync(new MemoryStream(queuedDraft.RawMime)))
             {
                 Assert.IsType<ApplicationPkcs7Mime>(draftMessage.Body);

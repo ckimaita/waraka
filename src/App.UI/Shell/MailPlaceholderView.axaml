@@ -118,6 +118,7 @@
             <Button Content="{loc:Loc Mailreply}" Tag="mail.reply" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreply}" />
             <Button Content="{loc:Loc Mailforward}" Tag="mail.forward" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailforward}" />
             <Button Content="{loc:Loc Mailreplyall}" Tag="mail.replyall" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc Mailreplyall}" />
+            <Button Content="{loc:Loc PrintEmail}" Tag="mail.print" Click="OnActionClicked" IsEnabled="{Binding HasLoadedBody}" AutomationProperties.Name="{loc:Loc PrintEmail}" />
           </WrapPanel>
           <Expander Header="{loc:Loc MailMoreActions}" AutomationProperties.Name="{loc:Loc MailMoreActions}" Margin="0,4"><StackPanel Spacing="6"><WrapPanel>
             <Button Content="{loc:Loc MailTogglePlain}" Tag="mail.view.text" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc MailTogglePlain}" />
@@ -167,6 +168,7 @@
 		  </Border>
         </StackPanel></ScrollViewer>
 
+        <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding ProviderLabelsText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ProviderLabelsText}" Margin="0,4" />
         <TextBlock DockPanel.Dock="Top" Text="{Binding SmimeStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SmimeStatus}" Margin="0,8" />
 		<!-- Message Body View -->
         <Expander x:Name="MessageAttachments" DockPanel.Dock="Top" IsExpanded="True" IsVisible="{Binding HasMessageAttachments}" Header="{loc:Loc MailViewAttachments}" AutomationProperties.Name="{loc:Loc MailViewAttachments}">

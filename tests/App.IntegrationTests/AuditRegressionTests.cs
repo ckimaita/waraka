@@ -19,6 +19,131 @@ namespace App.IntegrationTests;
 public sealed class AuditRegressionTests : IAsyncLifetime
 {
     [Fact]
+    public async Task OutstandingSyncErrorsAreAccountScopedPersistedAndRedactedToKnownKinds()
+    {
+        var second = await Get<AccountRepository>().AddAsync("Second", "imap", "second@example.test", "{}", "unused", "{}");
+        var failures = new DurableJobState(Get<SqliteWriteQueue>(), Get<SqliteConnectionFactory>());
+        var firstJob = new SyncJob("account:first", accountId, SyncJobKind.Account);
+        await failures.FailAsync(firstJob, 1, long.MaxValue, "Authentication", CancellationToken.None);
+        await failures.FailAsync(new("account:second", second, SyncJobKind.Account), 1, 0, "Network", CancellationToken.None);
+        await RestartStorageAsync();
+        var reader = Get<IAccountSyncStatusReader>();
+        Assert.Equal(ProviderErrorKind.Authentication, await reader.GetOutstandingErrorAsync(accountId));
+        Assert.Equal(ProviderErrorKind.Network, await reader.GetOutstandingErrorAsync(second));
+        failures = new(Get<SqliteWriteQueue>(), Get<SqliteConnectionFactory>());
+        await failures.CompleteAsync(firstJob.Key, CancellationToken.None); Assert.Null(await reader.GetOutstandingErrorAsync(accountId));
+        await failures.FailAsync(firstJob, 1, 0, "unrecognized-code", CancellationToken.None);
+        Assert.Equal(ProviderErrorKind.Unknown, await reader.GetOutstandingErrorAsync(accountId));
+    }
+    [Fact]
+    public async Task IncrementalSyncPersistsCheckpointsPreservesPendingFlagsAndDoesNotAdvanceOnFailure()
+    {
+        var first = new MessageHeader(ImapMessageIdentity.Create("Projects/Nested", 42, 17), null, "existing", null, clock.Now, 7, new HashSet<string>());
+        var removed = first with { Id = ImapMessageIdentity.Create("Projects/Nested", 42, 16), Subject = "removed" };
+        var added = first with { Id = ImapMessageIdentity.Create("Projects/Nested", 42, 18), Subject = "added" };
+        var provider = new Provider { Pages = new() { ["start"] = [first, removed] }, Snapshot = new(new HashSet<string> { first.Id, removed.Id }, new(42, 18, 100)) };
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "Projects/Nested", null, null, null, null, null);
+        await Get<MailFolderRepository>().SavePolicyAsync(accountId, new(folder, "Projects/Nested", "headers", 90));
+        var job = new SyncJob("delta:fixture", accountId, SyncJobKind.Account);
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        Assert.Equal(100, (await Get<SyncStateRepository>().GetAsync(accountId, "Projects/Nested"))!.HighestModSequence);
+        var existing = (await Get<MessageRepository>().GetByFolderAsync(folder)).Single(row => row.Subject == "existing");
+        var active = new ActiveAccountScope(); active.Select(accountId);
+        await new MailActionService(Get<SqliteWriteQueue>(), active, clock).ApplyAsync([existing.Id.ToString()], MailAction.Unflag);
+        provider.Changes = new(new(new HashSet<string> { first.Id, added.Id }, new(42, 19, 200)), [first with { Flags = new HashSet<string> { "Flagged" } }, added]);
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        var rows = await Get<MessageRepository>().GetByFolderAsync(folder);
+        Assert.Equal(2, rows.Count); Assert.DoesNotContain(rows, row => row.Subject == "removed");
+        Assert.Equal(0, rows.Single(row => row.Subject == "existing").Flags & 2);
+        Assert.Equal(1, provider.HeaderFetches); Assert.Equal(1, provider.DeltaFetches); Assert.Equal(0, provider.BodyFetches);
+        Assert.Equal(200, (await Get<SyncStateRepository>().GetAsync(accountId, "Projects/Nested"))!.HighestModSequence);
+        await RestartStorageAsync();
+        provider.ChangesFailure = new ProviderException(ProviderErrorKind.Network, "Controlled disconnect");
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        Assert.Equal(200, (await Get<SyncStateRepository>().GetAsync(accountId, "Projects/Nested"))!.HighestModSequence);
+        Assert.Single(await Get<PendingOperationRepository>().GetPendingAsync(accountId: accountId));
+        clock.Now = clock.Now.Plus(Duration.FromDays(1)); provider.ChangesFailure = null;
+        provider.Snapshot = provider.Changes.Snapshot; provider.Pages = new() { ["start"] = provider.Changes.Headers };
+        await Get<MailFolderRepository>().SavePolicyAsync(accountId, new(folder, "Projects/Nested", "full", 90));
+        var deltaCalls = provider.DeltaFetches;
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        Assert.Equal(deltaCalls, provider.DeltaFetches); Assert.Equal(2, provider.HeaderFetches);
+    }
+    [Fact]
+    public async Task ProviderLabelsPersistRefreshAndRemainAccountScopedWithoutReplacingFolders()
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
+        var repo = Get<MailReadRepository>();
+        var id = await repo.UpsertMessageAsync(folder, "labels-fixture", "labels fixture", null, null, null, 7, 0, false, "none", null, providerLabels: ["Work", "Project A"]);
+        var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(new Provider()), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), repo, Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active);
+        Assert.Equal(new[] { "Work", "Project A" }, (await reader.FindMessageAsync(id.ToString()))!.ProviderLabels);
+        Assert.Equal(new[] { "Work", "Project A" }, Assert.Single(await reader.LoadWindowAsync(new(folder.ToString()))).ProviderLabels);
+        Assert.Equal(new[] { "Work", "Project A" }, Assert.Single(await reader.SearchAsync("fixture")).ProviderLabels);
+        Assert.Equal("INBOX", Assert.Single(await reader.LoadFoldersAsync()).Name);
+        await RestartStorageAsync(); repo = Get<MailReadRepository>();
+        Assert.Equal(new[] { "Work", "Project A" }, (await Get<MessageRepository>().FindForAccountAsync(accountId, id))!.ProviderLabels);
+        await repo.UpsertMessageAsync(folder, "labels-fixture", "labels fixture", null, null, null, 7, 0, false, "none", null, providerLabels: []);
+        Assert.Empty((await Get<MessageRepository>().FindForAccountAsync(accountId, id))!.ProviderLabels!);
+        await repo.UpsertMessageAsync(folder, "labels-fixture", "labels fixture", null, null, null, 7, 0, false, "none", null);
+        Assert.Null((await Get<MessageRepository>().FindForAccountAsync(accountId, id))!.ProviderLabels);
+        Assert.Null(await Get<MessageRepository>().FindForAccountAsync(accountId + 1, id));
+    }
+    [Theory]
+    [InlineData(false, App.Core.Security.SmimeState.None)]
+    [InlineData(true, App.Core.Security.SmimeState.None)]
+    [InlineData(false, App.Core.Security.SmimeState.DecryptedUnsigned)]
+    [InlineData(true, App.Core.Security.SmimeState.DecryptedUnsigned)]
+    public async Task FetchedEmptyBodiesAndAttachmentOnlyMessagesRemainReadableOffline(bool hasAttachments, App.Core.Security.SmimeState smime)
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
+        var bodies = Get<MailReadRepository>();
+        var id = await bodies.UpsertMessageAsync(folder, "empty-body", "fixture", null, null, null, 7, 0, hasAttachments, "none", null);
+        await bodies.SaveBodyAsync(id, null, null, null, null, smime: smime);
+        if (hasAttachments) await Get<AttachmentRepository>().IndexAsync(id, [new("1", "fixture.txt", "text/plain", 7)]);
+        await RestartStorageAsync();
+        bodies = Get<MailReadRepository>();
+        var provider = new Provider { BodyFailure = new ProviderException(ProviderErrorKind.Network, "Controlled offline fixture") };
+        var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(provider), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), bodies, Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active, Get<AttachmentRepository>());
+        var body = await reader.LoadBodyAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(body.PlainText); Assert.Equal(smime, body.Smime);
+        Assert.Equal(hasAttachments ? 1 : 0, body.Attachments.Count); Assert.Equal(0, provider.BodyFetches);
+    }
+
+    [Fact]
+    public async Task TrueCacheMissFailsOfflineThenCachesOnlyAfterSuccessfulReconnect()
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
+        var bodies = Get<MailReadRepository>();
+        var id = await bodies.UpsertMessageAsync(folder, "uncached-body", "fixture", null, null, null, 7, 0, false, "none", null);
+        var provider = new Provider { BodyFailure = new ProviderException(ProviderErrorKind.Network, "Controlled offline fixture") };
+        var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(provider), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), bodies, Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active);
+        await Assert.ThrowsAsync<ProviderException>(() => reader.LoadBodyAsync(id.ToString()));
+        Assert.Null(await bodies.GetBodyAsync(id));
+        provider.BodyFailure = null;
+        Assert.Equal("nested body", (await reader.LoadBodyAsync(id.ToString())).PlainText);
+        provider.BodyFailure = new ProviderException(ProviderErrorKind.Network, "Controlled offline fixture");
+        Assert.Equal("nested body", (await reader.LoadBodyAsync(id.ToString())).PlainText);
+        Assert.Equal(2, provider.BodyFetches);
+    }
+
+    [Theory]
+    [InlineData(App.Core.Security.SmimeState.CannotDecrypt)]
+    [InlineData(App.Core.Security.SmimeState.Unavailable)]
+    public async Task ProtectedUnavailableEmptyBodiesKeepTheirFetchRetryPath(App.Core.Security.SmimeState smime)
+    {
+        var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
+        var bodies = Get<MailReadRepository>();
+        var id = await bodies.UpsertMessageAsync(folder, "protected-retry", "fixture", null, null, null, 7, 0, false, "none", null);
+        await bodies.SaveBodyAsync(id, null, null, null, null, smime: smime);
+        var provider = new Provider(); var active = new ActiveAccountScope(); active.Select(accountId);
+        var reader = new ReadMailService(new Factory(provider), Get<AccountRepository>(), Get<MailFolderRepository>(), Get<MessageRepository>(), bodies, Get<MessageIdentityRepository>(), new SafeMessageRenderer(), active);
+        Assert.Equal("nested body", (await reader.LoadBodyAsync(id.ToString())).PlainText);
+        Assert.Equal(1, provider.BodyFetches);
+    }
+    [Fact]
     public async Task ReaderProjectsSenderReceiptTimeAndFlagsAcrossQueriesAndPendingUnstar()
     {
         var folder = await Get<MailFolderRepository>().UpsertAsync(accountId, "INBOX", "inbox", null, null, null, null);
@@ -106,6 +231,44 @@ public sealed class AuditRegressionTests : IAsyncLifetime
         await services.DisposeAsync(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true);
     }
     private T Get<T>() where T : notnull => services.GetRequiredService<T>();
+    private async Task RestartStorageAsync()
+    {
+        await services.DisposeAsync();
+        var collection = new ServiceCollection(); collection.AddMailtreeData(Path.Combine(directory, "mail.db"));
+        collection.AddSingleton<IAppClock>(clock); services = collection.BuildServiceProvider();
+        await Get<SqliteDatabase>().InitializeAsync();
+    }
+
+    [Fact]
+    public async Task RestartPreservesQueuedEditsAndDraftsWithoutReplayingUncertainSend()
+    {
+        var provider = new Provider { OperationFailure = new ProviderException(ProviderErrorKind.Network, "Controlled offline fixture") };
+        var operations = Get<PendingOperationRepository>();
+        await operations.EnqueueAsync(accountId, "flag", provider.Identity, "{\"flags\":[\"Seen\"]}");
+        await operations.EnqueueAsync(accountId, "move", provider.Identity, "{\"destination\":\"Archive\"}");
+        var composer = new ComposeService(Get<OutboxRepository>(), Get<AccountRepository>(), clock, Get<DraftRepository>());
+        await composer.SaveDraftAsync(null, new(accountId, "to@example.test", "", "", "fixture", "offline draft"));
+        var outgoing = await composer.SaveToOutboxAsync(new(accountId, "to@example.test", "", "", "fixture", "uncertain send"));
+        Assert.True(await Get<OutboxRepository>().ClaimAsync(outgoing, long.MaxValue));
+        var job = new SyncJob("pending:restart", accountId, SyncJobKind.PendingOperations);
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        Assert.Equal(2, (await operations.GetPendingAsync(accountId: accountId)).Count);
+        await RestartStorageAsync();
+        Assert.Equal("offline draft", Assert.Single(await Get<DraftRepository>().ListAsync(accountId)).Draft.Body);
+        await Get<OutboxRepository>().RecoverInterruptedAsync();
+        Assert.Single(await new OutboxReviewService(Get<OutboxRepository>(), Get<DraftRepository>()).ListAsync());
+        Assert.Empty(await Get<OutboxRepository>().GetPendingAsync(long.MaxValue));
+        clock.Now = clock.Now.Plus(Duration.FromDays(1)); provider.OperationFailure = null;
+        await Handler(new Factory(provider), new()).ExecuteAsync(job, CancellationToken.None);
+        await Handler(new Factory(provider), new()).ExecuteAsync(new("outbox:restart", accountId, SyncJobKind.Outbox), CancellationToken.None);
+        Assert.Empty(await Get<PendingOperationRepository>().GetPendingAsync(accountId: accountId));
+        Assert.Equal(2, provider.FlagCalls); Assert.Equal(1, provider.MoveCalls); Assert.Equal(0, provider.SendCalls);
+        await RestartStorageAsync();
+        var afterRestart = new Provider();
+        await Handler(new Factory(afterRestart), new()).ExecuteAsync(job, CancellationToken.None);
+        Assert.Equal(0, afterRestart.FlagCalls); Assert.Equal(0, afterRestart.MoveCalls);
+        Assert.Single(await new OutboxReviewService(Get<OutboxRepository>(), Get<DraftRepository>()).ListAsync());
+    }
 
     [Fact]
     public async Task FolderHeadersOverrideIndexesOverFiveHundredOldMessagesWithoutFetchingBodies()
@@ -332,20 +495,24 @@ public sealed class AuditRegressionTests : IAsyncLifetime
     private sealed class Provider : IMailProvider, IAsyncDisposable
     {
         public Dictionary<string, IReadOnlyList<MessageHeader>>? Pages;
+        public MailFolderSnapshot? Snapshot; public MailFolderChanges? Changes; public Exception? ChangesFailure; public int HeaderFetches; public int DeltaFetches;
+        public Task<MailFolderSnapshot?> GetFolderSnapshotAsync(string folderId, CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
+        public Task<MailFolderChanges?> GetFolderChangesAsync(string folderId, MailFolderCheckpoint checkpoint, CancellationToken cancellationToken = default) { DeltaFetches++; return ChangesFailure is null ? Task.FromResult(Changes) : Task.FromException<MailFolderChanges?>(ChangesFailure); }
         public string Identity = ImapMessageIdentity.Create("Projects/Nested", 42, 17);
         public int Disposals; public ValueTask DisposeAsync() { Disposals++; return ValueTask.CompletedTask; }
-        public bool Fail; public int BodyFetches; public string? LastBodyId; public Exception? SendFailure; public int SendCalls;
+        public bool Fail; public int BodyFetches; public string? LastBodyId; public Exception? SendFailure; public int SendCalls; public Exception? BodyFailure;
+        public Exception? OperationFailure; public int FlagCalls; public int MoveCalls;
         public ProviderCapabilities Capabilities => new(ProviderCapability.None);
         public Task TestConnectionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<IReadOnlyList<FolderInfo>> ListFoldersAsync(CancellationToken cancellationToken = default) => Fail
             ? Task.FromException<IReadOnlyList<FolderInfo>>(new ProviderException(ProviderErrorKind.Network, "offline"))
             : Task.FromResult<IReadOnlyList<FolderInfo>>([new("Projects/Nested", "Nested", null, true)]);
-        public Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<MessageHeader>>(Pages is not null ? Pages.GetValueOrDefault(cursor ?? "start", []) : [new(Identity, null, "nested subject", "sender@example.test", Instant.FromUtc(2026, 10, 29, 10, 0), 100, new HashSet<string>())]);
+        public Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default)
+        { HeaderFetches++; return Task.FromResult<IReadOnlyList<MessageHeader>>(Pages is not null ? Pages.GetValueOrDefault(cursor ?? "start", []) : [new(Identity, null, "nested subject", "sender@example.test", Instant.FromUtc(2026, 10, 29, 10, 0), 100, new HashSet<string>())]); }
         public Task<MessageContent> FetchContentAsync(string messageId, CancellationToken cancellationToken = default)
-        { BodyFetches++; LastBodyId = messageId; return Task.FromResult(new MessageContent(messageId, "nested body", null, [])); }
-        public Task SetFlagsAsync(string id, IReadOnlySet<string> flags, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task MoveAsync(string id, string destination, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        { BodyFetches++; LastBodyId = messageId; return BodyFailure is null ? Task.FromResult(new MessageContent(messageId, "nested body", null, [])) : Task.FromException<MessageContent>(BodyFailure); }
+        public Task SetFlagsAsync(string id, IReadOnlySet<string> flags, CancellationToken cancellationToken = default) { FlagCalls++; return OperationFailure is null ? Task.CompletedTask : Task.FromException(OperationFailure); }
+        public Task MoveAsync(string id, string destination, CancellationToken cancellationToken = default) { MoveCalls++; return OperationFailure is null ? Task.CompletedTask : Task.FromException(OperationFailure); }
         public Task AppendAsync(string id, ReadOnlyMemory<byte> raw, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task SendAsync(ReadOnlyMemory<byte> raw, CancellationToken cancellationToken = default) { SendCalls++; return SendFailure is null ? Task.CompletedTask : Task.FromException(SendFailure); }
     }

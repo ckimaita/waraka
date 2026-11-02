@@ -2,6 +2,18 @@ name: Validate desktop foundations
 on:
   workflow_dispatch:
     inputs:
+      run_later_platforms:
+        description: 'Include post-v1 macOS/Linux build and native tests'
+        type: boolean
+        default: false
+      run_nextcloud:
+        description: 'Run the post-v1 Nextcloud DAV interoperability spike'
+        type: boolean
+        default: false
+      run_performance:
+        description: 'Run the post-v1 production-schema measurement campaign'
+        type: boolean
+        default: false
       run_radicale:
         description: 'Run the deferred Linux Radicale investigation'
         type: boolean
@@ -35,6 +47,8 @@ jobs:
           name: radicale-server-diagnostics
           path: artifacts/dav/**/server.log
   dav-nextcloud:
+    # Production DAV is post-v1 under owner-approved ADR 0023.
+    if: github.event_name == 'workflow_dispatch' && inputs.run_nextcloud
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -72,7 +86,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # Default release checks are Windows-only; preserve explicit later-platform diagnostics.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.run_later_platforms && '["windows-latest","macos-latest","ubuntu-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -108,6 +123,7 @@ jobs:
           WARAKA_SECRET_STORE_UNAVAILABLE: 1
         run: dotnet test tests/App.IntegrationTests --no-build --no-restore -c Release --filter FullyQualifiedName~MissingLinuxService --logger "trx;LogFileName=missing-secret-service.trx" --results-directory TestResults
       - name: Production-schema performance measurements
+        if: github.event_name == 'workflow_dispatch' && inputs.run_performance
         run: dotnet run --project spikes/App.PerformanceSpike --configuration Release -- --output TestResults/performance.json
       - uses: actions/upload-artifact@v4
         if: always()

@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using App.UI.Mail;
+using App.UI.Localization;
 
 namespace App.UI.Shell;
 
@@ -70,6 +71,18 @@ public partial class MailPlaceholderView : UserControl
     }
 
     public Task OpenPendingLinkAsync() => MessageReader.OpenPendingLinkAsync();
+    public async Task PrintAsync()
+    {
+        if (DataContext is not ReadMailViewModel model || !model.HasLoadedBody || model.SelectedMessage is not { } message || model.SelectedMessageBody is not { } body ||
+            TopLevel.GetTopLevel(this) is not Window owner || MessageReader.DocumentPolicy is not { } policy) return;
+        try
+        {
+            var document = await Task.Run(() => MessagePrintDocument.Create(message, body, policy, ResourceLocalizationService.Shared));
+            if (model.SelectedMessage?.Id != message.Id || !ReferenceEquals(model.SelectedMessageBody, body)) return;
+            await new MessagePrintWindow(document) { FlowDirection = owner.FlowDirection }.ShowDialog(owner);
+        }
+        catch { model.ReportPrintUnavailable(); }
+    }
     public void FocusQuickReply() { MessageAttachments.IsExpanded = false; QuickReplyEditor.Focus(); }
     public async Task CopySenderAsync(bool name)
     {

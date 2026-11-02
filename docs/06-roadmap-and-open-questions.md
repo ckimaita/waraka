@@ -67,3 +67,13 @@ Calendar expansion CAL-5–9 (tasks/to-dos, personal notes, per-entry type/color
 [Waraka Build](https://github.com/users/ckimaita/projects/2) tracks execution of the canonical delivery order. [The requirement/issue map](github-project-backlog.md) links all recorded spikes, implementation/acceptance slices and explicit deferrals. Use issue prerequisites and requirement IDs; this does not add a second roadmap or approve the separate JMAP proposal.
 
 Owner-requested printing (MAIL-11), offline link lists (SEC-7), tracking cleanup (SEC-8) and conditional YARA-compatible rules (SEC-9) are planned with phase undecided. S17–S19 gate feed/matcher policy, safe cleanup and rule-engine adoption respectively; they complement S9 and preserve the current delivery order. See the canonical register and issue map for acceptance/dependencies.
+
+[ADR 0020](adr/0020-print-release-office-scope-and-leftover-recovery.md) records owner decisions: printing is required for first Windows release; initial Office Open supports verified macro-free .docx/.xlsx/.pptx while legacy/unverified packages stay Save-only; retry owned temporary leftovers at startup, skipping locked files and active instances and excluding saved attachments. Printing, package inspection and startup recovery still need implementation/acceptance; normal shutdown cleanup is already implemented.
+
+## Ready-work implementation update — 2026-11-01
+
+See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/0021-ready-mail-and-attachment-boundaries.md) for current boundaries, implementation and remaining acceptance. This supersedes earlier statements that Office inspection, owned startup cleanup, printing, provider labels or CONDSTORE/QRESYNC were wholly unimplemented. Windows image isolation is a spike, not production preview integration. Native printer/keyboard, compose IME/accessibility, destination-handler and later-OS gates remain open; real newsletters remain owner-pending. No new dependencies are introduced.
+
+## Owner-approved lean Windows v1 — 2026-11-01
+
+[ADR 0023](adr/0023-lean-windows-v1-scope.md) supersedes broader launch gates. Windows only; accept newsletter fidelity limitations; local Calendar/Contacts; required #73 Library with receipt attachment-text/OCR post-v1. DAV/Graph, later platforms, expanded tasks/notes/travel/free-busy, #72, YARA/feed and broad compatibility/performance campaigns are post-v1. Preserve the essential security/reliability floor. Canonical product-spec section 8 now contains the five-step delivery sequence; no feature is considered implemented by this scope cut.

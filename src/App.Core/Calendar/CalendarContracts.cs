@@ -10,6 +10,7 @@ public sealed record CalendarEventDraft(string Summary, string? Location, string
 public interface ICalendarDocumentCodec
 {
     CalendarDocument Read(string raw);
+    CalendarEventDraft ReadDraft(CalendarDocument document, string floatingTimeZoneId);
     CalendarDocument Create(CalendarEventDraft draft, string? uid = null);
     IReadOnlyList<CalendarInstance> Expand(CalendarDocument document, Instant from, Instant before, string floatingTimeZoneId, CancellationToken token = default);
 }

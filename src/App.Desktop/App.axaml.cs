@@ -44,12 +44,18 @@ public sealed class App : Application
                 if (compose.DataContext is global::App.UI.Compose.ComposeViewModel vm && !await vm.PrepareCloseAsync()) return;
             try { using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)); await host.StopAsync(timeout.Token); }
             catch (OperationCanceledException) { }
-            finally { stopped = true; desktop.Shutdown(); }
+            finally
+            {
+                try { await host.Services.GetRequiredService<global::App.Core.Mail.IAttachmentHandoff>().CleanupAsync(); }
+                finally { stopped = true; desktop.Shutdown(); }
+            }
         };
         try
         {
             await Task.Run(async () =>
             {
+                try { await host.Services.GetRequiredService<global::App.Core.Mail.IAttachmentTemporaryStore>().RecoverAsync(); }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { /* Cleanup is best effort; checked Open still fails closed if its private store is unavailable. */ }
                 await host.Services.GetRequiredService<SqliteDatabase>().InitializeAsync();
                 Program.RecordStartup("StorageReady");
                 await host.Services.GetRequiredService<global::App.Data.Repositories.OutboxRepository>().RecoverInterruptedAsync();
@@ -71,6 +77,18 @@ public sealed class App : Application
             });
             if (stopped) return;
             global::App.UI.Styles.ThemePreference.Apply(await host.Services.GetRequiredService<global::App.Core.Storage.IAppPreferences>().GetThemeAsync());
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["reader-lifecycle"] == "true")
+            {
+                var lifecycleReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Lifecycle probe report required.");
+                var probe = NativeReaderLifecycleProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), lifecycleReport);
+                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
+            }
+            if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["print-probe"] == "true")
+            {
+                var printReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Print probe report required.");
+                var probe = NativePrintProbe.Create(host.Services.GetRequiredService<global::App.Mail.Rendering.SafeMessageRenderer>(), printReport);
+                desktop.MainWindow = probe; probe.Show(); loading.Close(); return;
+            }
             if (host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["reader-usability"] == "true")
             {
                 var readerReport = host.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["renderer-report"] ?? throw new ArgumentException("Reader probe report required.");

@@ -1,6 +1,8 @@
 [
   {"context":"main","bindings":[
     {"key":"I","commandId":"nav.mail"},
+    {"key":"Ctrl+Alt+C","commandId":"nav.calendar"},
+    {"key":"Ctrl+Alt+A","commandId":"nav.contacts"},
     {"key":"F","commandId":"nav.attachments"},
     {"key":"C","commandId":"compose.open"},
     {"key":"S","commandId":"nav.settings"},
@@ -8,6 +10,7 @@
     {"key":"?","commandId":"help.show"}
   ]},
   {"context":"index","bindings":[
+    {"key":"Ctrl+P","commandId":"mail.print"},
     {"key":"W","commandId":"mail.search"},
     {"key":"N","commandId":"mail.next"},
     {"key":"P","commandId":"mail.previous"},

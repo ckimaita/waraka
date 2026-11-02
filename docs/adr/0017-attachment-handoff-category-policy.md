@@ -1,7 +1,7 @@
 # ADR 0017: Attachment handoff category policy
 
 - Date: 2026-10-31
-- Status: DECIDED by owner for category and handoff behavior; native implementation/validation pending
+- Status: DECIDED by owner for category and handoff behavior; native acceptance pending
 - Requirements: SEC-1, SEC-5, ATT-7
 - Execution: [S8 #11](https://github.com/ckimaita/waraka/issues/11), [handoff implementation #20](https://github.com/ckimaita/waraka/issues/20)
 
@@ -36,4 +36,8 @@ The owner accepted these remaining policy choices on 2026-10-31:
 
 Native origin/trust API behavior, failure/cancellation, file mutation races, temporary-copy permissions/lifecycle and cleanup require controlled prototypes and tests. No native backend is adopted by this ADR. S9 retains scanner-backend and remaining verdict-lifecycle decisions.
 
-S8 policy workshop choices above are settled; S8 remains open for native prototypes, technical decisions and validation evidence. Implemented ATT-7 behavior remains the current baseline until the handoff change is delivered.
+S8 policy workshop choices above are settled; S8 remains open for native prototypes, technical decisions and validation evidence. The current implemented boundary and remaining ATT-7 acceptance gaps are recorded in ADR 0019 and the canonical status register.
+
+Windows prototype update: [2026-10-31 synthetic evidence](../s8-windows-handoff-spike-2026-10-31.md) validates initial API/policy/origin checks, mutation/deletion and worker termination/cleanup. Production integration, destination/Office/lifecycle details and later-platform evidence remain pending; the policy decision is unchanged.
+
+Owner decision (2026-10-31): remove opened temporary attachment copies when Waraka closes. Shutdown cancels/drains active handoffs, then attempts deletion only of this session’s tracked private staging directories, off the UI thread. Locked/inaccessible files are left intact without forcing external applications closed or weakening permissions. Saved files are not deleted. The Open warning explains that external use should finish before Waraka closes. Crashes/forced termination and leftover-copy recovery remain #20 acceptance limits. This supersedes the earlier indefinite-retention/cleanup-choice notes.

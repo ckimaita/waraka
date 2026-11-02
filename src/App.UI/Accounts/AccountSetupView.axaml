@@ -6,6 +6,7 @@
       <ComboBox.ItemTemplate><DataTemplate x:DataType="core:AccountSummary"><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
     </ComboBox>
     <Button Content="{loc:Loc AccountSelect}" Click="OnSelect" AutomationProperties.Name="{loc:Loc AccountSelect}" />
+    <TextBlock Text="{Binding SelectedSyncStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SelectedSyncStatus}" />
     <Button Content="{loc:Loc AccountReconnect}" Click="OnReconnect" AutomationProperties.Name="{loc:Loc AccountReconnect}" />
     <Expander Header="{loc:Loc AccountMirrorSettings}" AutomationProperties.Name="{loc:Loc AccountMirrorSettings}"><StackPanel Spacing="8" IsEnabled="{Binding CanEdit}">
       <ComboBox SelectedIndex="{Binding MirrorModeIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AccountMirrorMode}"><ComboBoxItem Content="{loc:Loc MirrorHeaders}" /><ComboBoxItem Content="{loc:Loc MirrorWindow}" /><ComboBoxItem Content="{loc:Loc MirrorFull}" /></ComboBox>

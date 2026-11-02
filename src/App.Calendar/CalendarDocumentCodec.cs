@@ -32,6 +32,17 @@ public sealed class CalendarDocumentCodec : ICalendarDocumentCodec
         }
         return new(uids[0]!, raw, master.Summary, master.Location, master.DtStart!.HasTime && master.DtStart.TzId is { } zone ? Zone(zone).Id : null, !master.DtStart.HasTime);
     }
+    public CalendarEventDraft ReadDraft(CalendarDocument document, string floatingTimeZoneId)
+    {
+        var verified = Read(document.Raw); var calendar = Parse(verified.Raw);
+        // Editing a whole imported exception set needs a preserving editor, not reconstruction that drops overrides.
+        if (calendar.Events.Count != 1) throw new ArgumentException("CalendarExceptionEditUnsupported");
+        var master = calendar.Events[0] ?? throw new ArgumentException("CalendarInvalidDocument"); var start = master.DtStart!;
+        var zone = Zone(start.TzId ?? floatingTimeZoneId);
+        var from = LocalDateTime.FromDateTime(start.Value);
+        var until = master.DtEnd is { } end ? LocalDateTime.FromDateTime(end.Value) : verified.AllDay ? from.PlusDays(1) : from.PlusHours(1);
+        return new(master.Summary ?? "", master.Location, master.Description, from, until, zone.Id, verified.AllDay, master.RecurrenceRules.FirstOrDefault()?.ToString());
+    }
     public CalendarDocument Create(CalendarEventDraft draft, string? uid = null)
     {
         if (string.IsNullOrWhiteSpace(draft.Summary) || draft.End <= draft.Start || draft.AllDay && draft.End.Date <= draft.Start.Date) throw new ArgumentException("CalendarInvalidEvent");

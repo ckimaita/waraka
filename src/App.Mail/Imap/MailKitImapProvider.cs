@@ -12,13 +12,14 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
 {
     private readonly ImapClient client = new();
     private bool connected;
+    private bool quickResyncEnabled;
     // A pinned self-signed certificate is injected only by the loopback integration-test assembly.
     internal System.Net.Security.RemoteCertificateValidationCallback? TestCertificateValidation { get; init; }
 
     public ProviderCapabilities Capabilities => new(!connected ? ProviderCapability.None :
         (client.Capabilities.HasFlag(MailKit.Net.Imap.ImapCapabilities.Idle) ? ProviderCapability.Idle : 0) |
         (client.Capabilities.HasFlag(MailKit.Net.Imap.ImapCapabilities.QuickResync) ? ProviderCapability.Qresync : 0) |
-        ProviderCapability.ServerSideSearch);
+        (client.Capabilities.HasFlag(ImapCapabilities.GMailExt1) ? ProviderCapability.Labels : 0) | ProviderCapability.ServerSideSearch);
 
     public async Task TestConnectionAsync(CancellationToken cancellationToken = default)
     {
@@ -46,8 +47,36 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         await EnsureConnectedAsync(cancellationToken);
         var folder = await client.GetFolderAsync(folderId, cancellationToken);
         await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);
+        var checkpoint = Checkpoint(folder);
         var uids = await folder.SearchAsync(MailKit.Search.SearchQuery.NotDeleted, cancellationToken);
-        return new MailFolderSnapshot(uids.Select(uid => ImapMessageIdentity.Create(folder.FullName, folder.UidValidity, uid.Id)).ToHashSet(StringComparer.Ordinal));
+        return new MailFolderSnapshot(uids.Select(uid => ImapMessageIdentity.Create(folder.FullName, folder.UidValidity, uid.Id)).ToHashSet(StringComparer.Ordinal), checkpoint);
+    }
+
+    private static MailFolderCheckpoint Checkpoint(IMailFolder folder) => new(folder.UidValidity, folder.UidNext?.Id,
+        folder.Supports(FolderFeature.ModSequences) && folder.HighestModSeq is > 0 and <= long.MaxValue ? (long)folder.HighestModSeq : null);
+
+    public async Task<MailFolderChanges?> GetFolderChangesAsync(string folderId, MailFolderCheckpoint checkpoint, CancellationToken cancellationToken = default)
+    {
+        await EnsureConnectedAsync(cancellationToken);
+        if (checkpoint.UidValidity is <= 0 or > uint.MaxValue || checkpoint.HighestModSequence is not > 0 ||
+            !(client.Capabilities.HasFlag(ImapCapabilities.CondStore) || quickResyncEnabled)) return null;
+        var folder = await client.GetFolderAsync(folderId, cancellationToken);
+        try
+        {
+            if (quickResyncEnabled) await folder.OpenAsync(FolderAccess.ReadOnly, (uint)checkpoint.UidValidity, (ulong)checkpoint.HighestModSequence.Value, Array.Empty<UniqueId>(), cancellationToken);
+            else await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);
+            var anchor = Checkpoint(folder);
+            if (anchor.UidValidity != checkpoint.UidValidity || anchor.HighestModSequence is null || anchor.HighestModSequence < checkpoint.HighestModSequence) return null;
+            var all = await folder.SearchAsync(MailKit.Search.SearchQuery.NotDeleted, cancellationToken);
+            var changed = await folder.SearchAsync(MailKit.Search.SearchQuery.NotDeleted.And(MailKit.Search.SearchQuery.ChangedSince((ulong)checkpoint.HighestModSequence.Value)), cancellationToken);
+            var headers = new List<MessageHeader>();
+            var fields = MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure;
+            if (client.Capabilities.HasFlag(ImapCapabilities.GMailExt1)) fields |= MessageSummaryItems.GMailLabels;
+            foreach (var page in changed.Chunk(100)) headers.AddRange(ProjectHeaders(folder, await folder.FetchAsync(page, fields, cancellationToken)));
+            return new(new(all.Select(uid => ImapMessageIdentity.Create(folder.FullName, folder.UidValidity, uid.Id)).ToHashSet(StringComparer.Ordinal), anchor), headers);
+        }
+        catch (NotSupportedException) { return null; }
+        catch (CommandException) { return null; } // Extension rejected: retain the existing full-scan path; transport failures still retry.
     }
 
     public async Task<bool> WaitForInboxChangeAsync(CancellationToken token = default)
@@ -65,9 +94,10 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         EventHandler<EventArgs> count = (_, _) => Change();
         EventHandler<MessageEventArgs> expunged = (_, _) => Change();
         EventHandler<MessageFlagsChangedEventArgs> flags = (_, _) => Change();
-        inbox.CountChanged += count; inbox.MessageExpunged += expunged; inbox.MessageFlagsChanged += flags;
+        EventHandler<MessagesVanishedEventArgs> vanished = (_, _) => Change();
+        inbox.CountChanged += count; inbox.MessageExpunged += expunged; inbox.MessageFlagsChanged += flags; inbox.MessagesVanished += vanished;
         try { await client.IdleAsync(done.Token, hardStop.Token); token.ThrowIfCancellationRequested(); return changed; }
-        finally { inbox.CountChanged -= count; inbox.MessageExpunged -= expunged; inbox.MessageFlagsChanged -= flags; }
+        finally { inbox.CountChanged -= count; inbox.MessageExpunged -= expunged; inbox.MessageFlagsChanged -= flags; inbox.MessagesVanished -= vanished; }
     }
 
     public async Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default)
@@ -85,7 +115,14 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         }
         var selected = uids.Where(uid => beforeUid is null || uid.Id < beforeUid.Value).OrderByDescending(uid => uid.Id).Take(limit).ToArray();
         if (selected.Length == 0) return [];
-        var summaries = await folder.FetchAsync(selected, MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
+        var labelFields = client.Capabilities.HasFlag(ImapCapabilities.GMailExt1) ? MessageSummaryItems.GMailLabels : MessageSummaryItems.None;
+        var summaries = await folder.FetchAsync(selected, labelFields | MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
+        return ProjectHeaders(folder, summaries);
+    }
+
+    private IReadOnlyList<MessageHeader> ProjectHeaders(IMailFolder folder, IEnumerable<IMessageSummary> summaries)
+    {
+        var labelFields = client.Capabilities.HasFlag(ImapCapabilities.GMailExt1) ? MessageSummaryItems.GMailLabels : MessageSummaryItems.None;
         return summaries
             .OrderByDescending(summary => summary.Index)
             .Select(summary => new MessageHeader(
@@ -96,7 +133,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 summary.Envelope?.Date is { } date ? Instant.FromDateTimeOffset(date) : null,
                 summary.Size,
                 (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase),
-                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null))
+                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null, labelFields != MessageSummaryItems.None ? summary.GMailLabels?.ToArray() : null))
             .ToArray();
     }
 
@@ -299,6 +336,12 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 throw new ProviderException(ProviderErrorKind.Local, $"Unsupported IMAP authentication type '{options.AuthenticationType}'.");
             }
             connected = true;
+            if (client.Capabilities.HasFlag(ImapCapabilities.QuickResync))
+            {
+                try { await client.EnableQuickResyncAsync(cancellationToken); quickResyncEnabled = true; }
+                catch (NotSupportedException) { quickResyncEnabled = false; }
+                catch (CommandException) { quickResyncEnabled = false; }
+            }
         }
         catch (AuthenticationException exception)
         {

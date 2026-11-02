@@ -68,9 +68,14 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public string SenderIdentity => !string.IsNullOrWhiteSpace(SenderName) ? SenderName : SenderAddress ?? Localization.ResourceLocalizationService.Shared.GetString("AttachmentUnknownSender");
     public bool CanCopySenderName => !string.IsNullOrWhiteSpace(SenderName);
     public bool CanCopySenderAddress => !string.IsNullOrWhiteSpace(SenderAddress);
+    public string ProviderLabelsText => SelectedMessage?.ProviderLabels is { } labels
+        ? labels.Count == 0 ? Localization.ResourceLocalizationService.Shared.GetString("MailNoProviderLabels")
+            : Localization.ResourceLocalizationService.Shared.Format("MailProviderLabels", string.Join(", ", labels))
+        : Localization.ResourceLocalizationService.Shared.GetString("MailProviderLabelsUnavailable");
     public string FlagActionLabel => Localization.ResourceLocalizationService.Shared.GetString(SelectedMessage?.IsFlagged == true ? "MailUnstar" : "MailStar");
     public Task ToggleFlagAsync() => ApplyActionAsync(SelectedMessage?.IsFlagged == true ? MailAction.Unflag : MailAction.Flag);
     public string ActionStatus { get; private set; } = "";
+    public void ReportPrintUnavailable() { ActionStatus = Localization.ResourceLocalizationService.Shared.GetString("PrintUnavailable"); OnPropertyChanged(nameof(ActionStatus)); }
     public async Task ApplyActionAsync(MailAction action)
     {
         if (IsApplyingAction || actions is null || SelectedMessage is null && SelectedIds.Count == 0) return;
@@ -441,7 +446,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
 
     private void RefreshSender()
     {
-        foreach (var name in new[] { nameof(SenderName), nameof(SenderAddress), nameof(SenderIdentity), nameof(CanCopySenderName), nameof(CanCopySenderAddress), nameof(FlagActionLabel) })
+        foreach (var name in new[] { nameof(SenderName), nameof(SenderAddress), nameof(SenderIdentity), nameof(CanCopySenderName), nameof(CanCopySenderAddress), nameof(FlagActionLabel), nameof(ProviderLabelsText) })
             PropertyChanged?.Invoke(this, new(name));
     }
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

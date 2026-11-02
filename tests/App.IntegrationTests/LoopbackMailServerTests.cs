@@ -21,6 +21,76 @@ namespace App.IntegrationTests;
 public sealed class LoopbackMailServerTests
 {
     [Fact]
+    public async Task QresyncVanishedDuringIdleWakesNormalSyncAndCompletesDone()
+    {
+        await using var server = new Server(true, "qresync"); await using var provider = server.Provider();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Assert.True(await provider.WaitForInboxChangeAsync(deadline.Token)); Assert.Contains("DONE", server.Commands);
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DraftAndSmtpRoundTripsPreserveUnicodeAttachmentsAndReplyThreading(bool draft)
+    {
+        await using var server = new Server(draft, draft ? "drafts" : "normal"); await using var provider = server.Provider();
+        using var message = new MimeMessage(); message.From.Add(MailboxAddress.Parse("sender@example.test"));
+        message.To.Add(MailboxAddress.Parse("visible@example.test")); message.Cc.Add(MailboxAddress.Parse("copy@example.test")); message.Bcc.Add(MailboxAddress.Parse("hidden@example.test"));
+        message.Subject = "Français العربية 日本語"; message.MessageId = "unicode-fixture@example.test";
+        message.InReplyTo = "parent@example.test"; message.References.Add("root@example.test"); message.References.Add("parent@example.test");
+        var builder = new BodyBuilder { TextBody = "Bonjour — مرحبا — こんにちは" }; builder.Attachments.Add("fixture.bin", new byte[] { 0, 1, 2, 255 }); message.Body = builder.ToMessageBody();
+        message.Prepare(EncodingConstraint.SevenBit);
+        var options = FormatOptions.Default.Clone(); options.HiddenHeaders.Remove(HeaderId.Bcc);
+        using var stream = new MemoryStream(); await message.WriteToAsync(options, stream);
+        if (draft) await provider.SaveDraftAsync(null, stream.ToArray()); else await provider.SendAsync(stream.ToArray());
+        using var received = MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(server.Data)));
+        Assert.Equal(message.Subject, received.Subject); Assert.Equal(builder.TextBody, received.TextBody);
+        Assert.Equal(message.InReplyTo, received.InReplyTo); Assert.Equal(message.References, received.References);
+        Assert.Single(received.To.Mailboxes); Assert.Single(received.Cc.Mailboxes);
+        Assert.Equal(draft ? 1 : 0, received.Bcc.Mailboxes.Count());
+        using var bytes = new MemoryStream(); await Assert.IsType<MimePart>(Assert.Single(received.Attachments)).Content!.DecodeToAsync(bytes);
+        Assert.Equal(new byte[] { 0, 1, 2, 255 }, bytes.ToArray());
+        Assert.DoesNotContain(server.Commands, command => command.Contains("EXPUNGE", StringComparison.OrdinalIgnoreCase));
+    }
+    [Theory]
+    [InlineData("delta")]
+    [InlineData("qresync")]
+    public async Task IncrementalHeadersUseServerModSequencesAndRetainCheckpoint(string mode)
+    {
+        await using var server = new Server(true, mode); await using var provider = server.Provider();
+        var delta = await provider.GetFolderChangesAsync("INBOX", new(123, 8, 100));
+        Assert.NotNull(delta); Assert.Equal(200, delta.Snapshot.Checkpoint!.HighestModSequence);
+        Assert.Contains(ImapMessageIdentity.Create("INBOX", 123, 7), delta.Snapshot.MessageIds);
+        Assert.Contains("Seen", Assert.Single(delta.Headers).Flags);
+        Assert.Contains(server.Commands, command => command.Contains("MODSEQ 100", StringComparison.Ordinal));
+        if (mode == "qresync")
+        {
+            Assert.Contains(server.Commands, command => command.Contains("ENABLE QRESYNC", StringComparison.Ordinal));
+            Assert.Contains(server.Commands, command => command.Contains("QRESYNC (123 100", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("delta-reset")]
+    [InlineData("delta-rollback")]
+    [InlineData("delta-nomodseq")]
+    [InlineData("normal")]
+    public async Task InvalidOrUnsupportedIncrementalStateFallsBackWithoutFetchingDeltas(string mode)
+    {
+        await using var server = new Server(true, mode); await using var provider = server.Provider();
+        Assert.Null(await provider.GetFolderChangesAsync("INBOX", new(123, 8, 100)));
+        Assert.DoesNotContain(server.Commands, command => command.Contains("UID FETCH", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task LabelsAreRequestedOnlyWhenTheServerAdvertisesGmailMetadata()
+    {
+        await using var server = new Server(true, "labels"); await using var provider = server.Provider();
+        var header = Assert.Single(await provider.FetchHeadersAsync("INBOX", 100));
+        Assert.Equal(new[] { "Work", "\\Inbox" }, header.ProviderLabels);
+        Assert.True(provider.Capabilities.Supports(ProviderCapability.Labels));
+        Assert.Contains(server.Commands, command => command.Contains("X-GM-LABELS", StringComparison.Ordinal));
+    }
+    [Fact]
     public async Task InboxRootIsIncludedWhenPersonalNamespaceListsOnlyItsChildren()
     {
         await using var server = new Server(true, "inbox-namespace"); await using var provider = server.Provider();
@@ -106,6 +176,22 @@ public sealed class LoopbackMailServerTests
     }
 
     [Fact]
+    public async Task ServerDraftCanBeReopenedRevisedAndDeletedWithoutExpunge()
+    {
+        await using var server = new Server(true, "drafts"); await using var provider = server.Provider();
+        var first = await provider.SaveDraftAsync(null, Message());
+        Assert.Equal("controlled body", (await provider.FetchContentAsync(first)).Text!.TrimEnd('\r', '\n'));
+        using var changed = MimeMessage.Load(new MemoryStream(Message())); changed.MessageId = "new-revision@example.test";
+        changed.Body = new TextPart("plain") { Text = "edited server draft" };
+        using var bytes = new MemoryStream(); await changed.WriteToAsync(bytes);
+        var second = await provider.SaveDraftAsync(first, bytes.ToArray());
+        Assert.NotEqual(first, second); Assert.Equal("edited server draft", (await provider.FetchContentAsync(second)).Text!.TrimEnd('\r', '\n'));
+        await provider.SetFlagsAsync(second, new HashSet<string> { "Deleted", "Draft" });
+        Assert.Empty((await provider.GetFolderSnapshotAsync("Drafts"))!.MessageIds);
+        Assert.DoesNotContain(server.Commands, command => command.Contains("EXPUNGE", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task SmtpUsesEnvelopeBccAndNeverTransmitsBccHeader()
     {
         await using var server = new Server(false);
@@ -162,7 +248,7 @@ public sealed class LoopbackMailServerTests
         Assert.Contains(server.Commands, c => c.Contains("BODY.PEEK[2.MIME]", StringComparison.Ordinal));
         Assert.DoesNotContain(server.Commands, c => c.Contains("BODY.PEEK[]", StringComparison.Ordinal));
     }
-    private sealed class Server : IAsyncDisposable
+    internal sealed class Server : IAsyncDisposable
     {
         private readonly TcpListener listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource lifetime = new(TimeSpan.FromSeconds(15));
@@ -212,7 +298,10 @@ public sealed class LoopbackMailServerTests
         private async Task ImapAsync(StreamReader reader, StreamWriter writer)
         {
             var caps = "IMAP4rev1 NAMESPACE UIDPLUS SPECIAL-USE AUTH=PLAIN" + (mode.StartsWith("idle", StringComparison.Ordinal) ? " IDLE" : "");
-            var draftAppended = false;
+            if (mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync") caps += " CONDSTORE";
+            if (mode == "qresync") caps += " ENABLE QRESYNC IDLE";
+            if (mode == "labels") caps += " X-GM-EXT-1";
+            var draftMessages = new Dictionary<uint, string>(); var deletedDrafts = new HashSet<uint>();
             await writer.WriteLineAsync("* OK [CAPABILITY " + caps + "] Controlled IMAP");
             while (await reader.ReadLineAsync(lifetime.Token) is { } line)
             {
@@ -223,10 +312,12 @@ public sealed class LoopbackMailServerTests
                     if (command.StartsWith("AUTHENTICATE") && command.Split(' ').Length < 3) { await writer.WriteLineAsync("+ "); _ = await reader.ReadLineAsync(lifetime.Token); }
                     await writer.WriteLineAsync(tag + (mode == "reject" ? " NO [AUTHENTICATIONFAILED] Controlled failure" : " OK [CAPABILITY " + caps + "] Authenticated")); continue;
                 }
+                else if (command.StartsWith("ENABLE", StringComparison.Ordinal)) await writer.WriteLineAsync("* ENABLED QRESYNC");
                 else if (command == "IDLE")
                 {
                     await writer.WriteLineAsync("+ Idling");
                     if (mode == "idle") await writer.WriteLineAsync("* 1 EXISTS");
+                    if (mode == "qresync") await writer.WriteLineAsync("* VANISHED 7");
                     Assert.Equal("DONE", await reader.ReadLineAsync(lifetime.Token)); Commands.Add("DONE");
                     await writer.WriteLineAsync(tag + " OK Idle completed"); continue;
                 }
@@ -239,15 +330,45 @@ public sealed class LoopbackMailServerTests
                     await writer.WriteLineAsync("+ Continue");
                     var buffer = new char[literal]; var offset = 0;
                     while (offset < literal) { var read = await reader.ReadAsync(buffer.AsMemory(offset), lifetime.Token); if (read == 0) throw new EndOfStreamException(); offset += read; }
-                    Data = new string(buffer); _ = await reader.ReadLineAsync(lifetime.Token); draftAppended = true;
-                    await writer.WriteLineAsync(tag + " OK [APPENDUID 123 8] Saved"); continue;
+                    Data = new string(buffer); _ = await reader.ReadLineAsync(lifetime.Token);
+                    var uid = (uint)(8 + draftMessages.Count); draftMessages[uid] = Data;
+                    await writer.WriteLineAsync("* " + draftMessages.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " EXISTS");
+                    await writer.WriteLineAsync(tag + " OK [APPENDUID 123 " + uid.ToString(System.Globalization.CultureInfo.InvariantCulture) + "] Saved"); continue;
                 }
                 else if (command.StartsWith("SELECT") || command.StartsWith("EXAMINE"))
                 {
-                    await writer.WriteLineAsync((mode == "attachment" ? "* 1 EXISTS" : "* 0 EXISTS") + "\r\n* 0 RECENT\r\n* FLAGS (\\Seen \\Deleted \\Draft \\Flagged)\r\n* OK [UIDVALIDITY 123] Stable\r\n* OK [UIDNEXT 8] Next");
+                    var populated = mode == "attachment" || mode == "labels" || mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync";
+                    await writer.WriteLineAsync((populated ? "* 1 EXISTS" : "* 0 EXISTS") + "\r\n* 0 RECENT\r\n* FLAGS (\\Seen \\Deleted \\Draft \\Flagged)\r\n* OK [UIDVALIDITY " + (mode == "delta-reset" ? "456" : "123") + "] Stable\r\n* OK [UIDNEXT 8] Next");
+                    if (mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync") await writer.WriteLineAsync(mode == "delta-nomodseq" ? "* OK [NOMODSEQ] Unsupported" : "* OK [HIGHESTMODSEQ " + (mode == "delta-rollback" ? "50" : "200") + "] Sequence");
                     await writer.WriteLineAsync(tag + (command.StartsWith("EXAMINE") ? " OK [READ-ONLY] Open" : " OK [READ-WRITE] Open")); continue;
                 }
-                else if (command.StartsWith("UID SEARCH") || command.StartsWith("SEARCH")) await writer.WriteLineAsync(mode == "drafts" && draftAppended ? "* SEARCH 8" : "* SEARCH");
+                else if (command.StartsWith("UID SEARCH") || command.StartsWith("SEARCH"))
+                {
+                    var ids = new List<uint>();
+                    if (mode == "drafts") foreach (var pair in draftMessages)
+                        {
+                            using var parsed = MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(pair.Value)));
+                            if (command.Contains("HEADER", StringComparison.OrdinalIgnoreCase) ? command.Contains(parsed.MessageId!, StringComparison.Ordinal) : !deletedDrafts.Contains(pair.Key)) ids.Add(pair.Key);
+                        }
+                    await writer.WriteLineAsync(mode == "drafts" ? "* SEARCH" + (ids.Count == 0 ? "" : " " + string.Join(" ", ids)) : mode is "delta" or "qresync" or "labels" ? "* SEARCH 7" : "* SEARCH");
+                }
+                else if (command.StartsWith("UID STORE", StringComparison.Ordinal) && mode == "drafts")
+                {
+                    if (command.Contains("\\Deleted", StringComparison.Ordinal)) deletedDrafts.Add(uint.Parse(command.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture));
+                }
+                else if (command.StartsWith("UID FETCH", StringComparison.Ordinal) && mode == "drafts")
+                {
+                    var uid = uint.Parse(command.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
+                    if (draftMessages.TryGetValue(uid, out var raw))
+                    {
+                        if (command.Contains("BODYSTRUCTURE", StringComparison.Ordinal)) await writer.WriteLineAsync("* 1 FETCH (UID " + uid.ToString(System.Globalization.CultureInfo.InvariantCulture) + " BODYSTRUCTURE (\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"7BIT\" 100 1))");
+                        else await writer.WriteLineAsync("* 1 FETCH (UID " + uid.ToString(System.Globalization.CultureInfo.InvariantCulture) + " BODY[]<0> {" + Encoding.UTF8.GetByteCount(raw).ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\r\n" + raw + ")");
+                    }
+                }
+                else if (command.StartsWith("UID FETCH", StringComparison.Ordinal) && mode is "delta" or "qresync" or "labels")
+                {
+                    await writer.WriteLineAsync("* 1 FETCH (UID 7 FLAGS (\\Seen) INTERNALDATE \"31-Oct-2026 12:00:00 +0000\" RFC822.SIZE 100 ENVELOPE (NIL \"fixture\" ((NIL NIL \"sender\" \"example.test\")) NIL NIL ((NIL NIL \"to\" \"example.test\")) NIL NIL NIL \"<fixture@example.test>\") BODYSTRUCTURE (\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"7BIT\" 7 1)" + (mode == "labels" ? " X-GM-LABELS (\"Work\" \"\\\\Inbox\")" : " MODSEQ (200)") + ")");
+                }
                 else if (command.StartsWith("UID FETCH") && mode == "attachment")
                 {
                     var section = command.Contains("2.MIME", StringComparison.Ordinal) ? "2.MIME" : "2";

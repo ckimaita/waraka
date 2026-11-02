@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\spikes\App.AttachmentHandoffSpike\App.AttachmentHandoffSpike.csproj" />
     <ProjectReference Include="..\..\src\App.Data\App.Data.csproj" />
     <ProjectReference Include="..\..\src\App.Calendar\App.Calendar.csproj" />
     <ProjectReference Include="..\..\src\App.Mail\App.Mail.csproj" />

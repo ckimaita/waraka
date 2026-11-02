@@ -96,3 +96,11 @@ BusyBee (in-memory) executes jobs; it does not persist or schedule (see T-10). T
 ## 10. Error and observability
 - Typed errors from providers (`AuthRequired`, `Offline`, `RateLimited`, `ServerError`, `Conflict`) mapped to user-facing, localized messages.
 - BusyBee's OpenTelemetry hooks may be used for local diagnostics but no telemetry is sent anywhere.
+
+### Attachment handoff boundary
+
+[ADR 0019](adr/0019-windows-attachment-handoff-boundary.md) wires Core policy/contracts, Platform private staging/native worker coordination, Desktop isolated STA worker entry and localized UI confirmation/launcher callbacks. Save/Open never bypass this service. Windows origin/policy validation runs in a killable child process; final bytes/account state are rechecked before handoff. No schema or dependency change. Successful-copy lifecycle, Office package inspection and later-OS native adapters remain open under S8/#20.
+
+## Ready-work implementation update — 2026-11-01
+
+See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/0021-ready-mail-and-attachment-boundaries.md) for current boundaries, implementation and remaining acceptance. This supersedes earlier statements that Office inspection, owned startup cleanup, printing, provider labels or CONDSTORE/QRESYNC were wholly unimplemented. Windows image isolation is a spike, not production preview integration. Native printer/keyboard, compose IME/accessibility, destination-handler and later-OS gates remain open; real newsletters remain owner-pending. No new dependencies are introduced.

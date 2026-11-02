@@ -11,4 +11,4 @@ public sealed record MessageListItem(
     int Flags,
     bool HasAttachments,
     string BodyState,
-    string? Snippet, long? ReceivedUtc = null);
+    string? Snippet, long? ReceivedUtc = null, IReadOnlyList<string>? ProviderLabels = null);

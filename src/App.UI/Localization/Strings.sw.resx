@@ -327,4 +327,67 @@
   <data name="QuickReplyQuoteSubject" xml:space="preserve"><value>Mada: {0}</value></data>
   <data name="QuickReplyProtectedQuote" xml:space="preserve"><value>Tumia dirisha kamili la Jibu kunukuu ujumbe uliosimbwa kwa ulinzi.</value></data>
   <data name="QuickReplyLoading" xml:space="preserve"><value>Inasubiri ujumbe uliochaguliwa upakie.</value></data>
+  <data name="AttachmentOpened" xml:space="preserve"><value>Imefunguliwa katika programu husika.</value></data>
+  <data name="AttachmentSaveOnly" xml:space="preserve"><value>Kiambatisho hiki hakiwezi kufunguliwa kutoka Waraka. Tumia Hifadhi kama.</value></data>
+  <data name="AttachmentNativeRejected" xml:space="preserve"><value>Sera ya usalama ya mfumo imezuia kiambatisho hiki. Hakijafunguliwa wala kuhifadhiwa.</value></data>
+  <data name="AttachmentOriginUnavailable" xml:space="preserve"><value>Ulinzi unaohitajika wa chanzo haupatikani. Kufungua kumezuiwa; unaweza kutumia Hifadhi kama baada ya onyo.</value></data>
+  <data name="AttachmentChanged" xml:space="preserve"><value>Kiambatisho kimebadilika au kutoweka wakati wa ukaguzi. Hakijakabidhiwa kwa programu nyingine.</value></data>
+  <data name="AttachmentLocalDestinationRequired" xml:space="preserve"><value>Chagua mahali katika mfumo wa faili wa kifaa kwa ukaguzi wa usalama.</value></data>
+  <data name="AttachmentCheckedOpenWarning" xml:space="preserve"><value>Ufungue nakala hii ya muda katika programu nyingine? Ukaguzi wa faili hauhakikishi usalama wake. Waraka itajaribu kuondoa nakala ya muda inapofungwa. Maliza kuitumia katika programu nyingine kwanza; nakala zilizofungwa zinaweza kubaki.</value></data>
+  <data name="AttachmentScannerUnavailable" xml:space="preserve"><value>Uchunguzi wa programu hasidi haupatikani.</value></data>
+  <data name="AttachmentSaveOnlyWarning" xml:space="preserve"><value>Faili hii inaweza kuwa na msimbo au maudhui tendaji, au aina yake haikuweza kuthibitishwa. Kuihifadhi hakuihakikishii usalama. Waraka haitaifungua.</value></data>
+  <data name="AttachmentOriginSaveWarning" xml:space="preserve"><value>Ulinzi wa chanzo haupatikani kwa nakala hii. Uihifadhi hata hivyo? Vizuizi vya usalama vya mfumo haviwezi kupuuzwa.</value></data>
+  <data name="AttachmentNativeConfirmation" xml:space="preserve"><value>Mfumo unahitaji uthibitisho ili kuhifadhi faili hii. Kuihifadhi hakuhakikishi usalama wake.</value></data>
+  <data name="PrintEmail" xml:space="preserve"><value>Chapisha barua pepe</value></data>
+  <data name="PrintSender" xml:space="preserve"><value>Kutoka</value></data>
+  <data name="PrintReceived" xml:space="preserve"><value>Imepokelewa</value></data>
+  <data name="PrintPreparing" xml:space="preserve"><value>Inaandaa mwonekano wa kuchapisha…</value></data>
+  <data name="PrintUnavailable" xml:space="preserve"><value>Uchapishaji haupatikani. Bado unaweza kusoma mwonekano huu.</value></data>
+  <data name="PrintReady" xml:space="preserve"><value>Chagua Chapisha barua pepe ili kufungua kidirisha cha uchapishaji cha mfumo.</value></data>
+  <data name="PrintDialogRequested" xml:space="preserve"><value>Kidirisha cha uchapishaji kimeombwa. Mfumo unasimamia uchapishaji na kughairi.</value></data>
+  <data name="PrintPrivacyNotice" xml:space="preserve"><value>Printa au mahali pa kuhifadhi inaweza kubakiza nakala, ikiwemo maudhui yaliyosimbuliwa. Picha za mbali na maudhui ya viambatisho hayachapishwi.</value></data>
+  <data name="MailProviderLabels" xml:space="preserve"><value>Lebo za mtoa huduma: {0}</value></data>
+  <data name="MailNoProviderLabels" xml:space="preserve"><value>Hakuna lebo za mtoa huduma kwenye ujumbe huu.</value></data>
+  <data name="MailProviderLabelsUnavailable" xml:space="preserve"><value>Lebo za mtoa huduma hazipatikani kwa ujumbe huu.</value></data>
+  <data name="SyncStatusUnknown" xml:space="preserve"><value>Hali ya usawazishaji bado haipatikani.</value></data>
+  <data name="SyncErrorAuthentication" xml:space="preserve"><value>Ingia tena ili kusawazisha akaunti hii.</value></data>
+  <data name="SyncErrorAuthorization" xml:space="preserve"><value>Kagua ruhusa za kufikia akaunti hii.</value></data>
+  <data name="SyncErrorNetwork" xml:space="preserve"><value>Seva haipatikani. Usawazishaji utajaribiwa tena.</value></data>
+  <data name="SyncErrorRateLimited" xml:space="preserve"><value>Seva imeomba kusubiri. Usawazishaji utajaribiwa tena.</value></data>
+  <data name="SyncErrorServer" xml:space="preserve"><value>Seva haikuweza kukamilisha ombi. Jaribu tena baadaye.</value></data>
+  <data name="SyncErrorLocal" xml:space="preserve"><value>Data ya kifaa au mipangilio ya akaunti inahitaji kukaguliwa.</value></data>
+  <data name="SyncErrorConflict" xml:space="preserve"><value>Data ya seva imebadilika. Sasisha au kagua kitendo kilichoathiriwa.</value></data>
+  <data name="SyncErrorUnknown" xml:space="preserve"><value>Usawazishaji haujakamilika. Jaribu tena au kagua mipangilio ya akaunti.</value></data>
+  <data name="SyncErrorDeliveryUncertain" xml:space="preserve"><value>Uwasilishaji haujathibitishwa. Kagua Kikasha cha Kutuma kabla ya kutuma tena.</value></data>
+  <data name="LocalWorkspaceNotice" xml:space="preserve"><value>Local only — stored on this device; no calendar or contact server sync.</value></data>
+  <data name="LocalContactNew" xml:space="preserve"><value>New contact</value></data>
+  <data name="LocalContactName" xml:space="preserve"><value>Name</value></data>
+  <data name="LocalContactEmails" xml:space="preserve"><value>Email addresses (one per line)</value></data>
+  <data name="LocalContactPhones" xml:space="preserve"><value>Phone numbers (one per line)</value></data>
+  <data name="LocalContactNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="LocalContactDeletePrompt" xml:space="preserve"><value>Delete this local contact? This cannot be undone.</value></data>
+  <data name="LocalWorkspaceSave" xml:space="preserve"><value>Save</value></data>
+  <data name="LocalWorkspaceDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="LocalWorkspaceConfirmDelete" xml:space="preserve"><value>Confirm delete</value></data>
+  <data name="LocalWorkspaceSaved" xml:space="preserve"><value>Saved on this device.</value></data>
+  <data name="LocalWorkspaceDeleted" xml:space="preserve"><value>Deleted from this device.</value></data>
+  <data name="LocalWorkspaceInvalid" xml:space="preserve"><value>Check the name, email addresses and field lengths.</value></data>
+  <data name="LocalCalendarDefault" xml:space="preserve"><value>Personal calendar</value></data>
+  <data name="LocalCalendarDate" xml:space="preserve"><value>Date (YYYY-MM-DD)</value></data>
+  <data name="LocalCalendarRange" xml:space="preserve"><value>Agenda range</value></data>
+  <data name="LocalCalendarDay" xml:space="preserve"><value>Day</value></data>
+  <data name="LocalCalendarWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="LocalCalendarMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="LocalCalendarRefresh" xml:space="preserve"><value>Show agenda</value></data>
+  <data name="LocalCalendarNew" xml:space="preserve"><value>New event</value></data>
+  <data name="LocalCalendarAgenda" xml:space="preserve"><value>Appointments</value></data>
+  <data name="LocalCalendarEdit" xml:space="preserve"><value>Edit series</value></data>
+  <data name="LocalCalendarStart" xml:space="preserve"><value>Start (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarEnd" xml:space="preserve"><value>End (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarZone" xml:space="preserve"><value>Time zone (IANA, e.g. Africa/Nairobi)</value></data>
+  <data name="LocalCalendarAllDay" xml:space="preserve"><value>All day (end date is exclusive)</value></data>
+  <data name="LocalCalendarLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="LocalCalendarRecurrence" xml:space="preserve"><value>Recurrence rule (optional, e.g. FREQ=WEEKLY;COUNT=4)</value></data>
+  <data name="LocalCalendarDeletePrompt" xml:space="preserve"><value>Delete this entire event series? This cannot be undone.</value></data>
+  <data name="LocalCalendarInvalid" xml:space="preserve"><value>Check dates, time zone and recurrence. Ambiguous times, oversized ranges or editing imported exception sets are not supported here.</value></data>
 </root>

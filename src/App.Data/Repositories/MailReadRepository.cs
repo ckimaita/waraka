@@ -5,15 +5,22 @@ namespace App.Data.Repositories;
 
 public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnectionFactory connectionFactory)
 {
-    public Task<long> UpsertMessageAsync(long folderId, string serverId, string? subject, string? fromAddress, string? fromName, long? dateUtc, long? size, int flags, bool hasAttachments, string bodyState, string? snippet, CancellationToken cancellationToken = default, long? receivedUtc = null) =>
+    public async Task<IReadOnlySet<string>> GetKnownServerIdsAsync(long folderId, CancellationToken token)
+    {
+        await using var connection = await connectionFactory.OpenAsync(token); await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT server_id FROM messages WHERE folder_id=$folder AND server_id IS NOT NULL"; command.Parameters.AddWithValue("$folder", folderId);
+        await using var reader = await command.ExecuteReaderAsync(token); var result = new HashSet<string>(StringComparer.Ordinal);
+        while (await reader.ReadAsync(token)) result.Add(reader.GetString(0)); return result;
+    }
+    public Task<long> UpsertMessageAsync(long folderId, string serverId, string? subject, string? fromAddress, string? fromName, long? dateUtc, long? size, int flags, bool hasAttachments, string bodyState, string? snippet, CancellationToken cancellationToken = default, long? receivedUtc = null, IReadOnlyList<string>? providerLabels = null) =>
         writeQueue.ExecuteAsync(async (connection, transaction, token) =>
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-				INSERT INTO messages(folder_id, server_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet, received_utc)
-				VALUES ($folderId, $serverId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet, $received)
-				ON CONFLICT(folder_id, server_id) DO UPDATE SET subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, received_utc = COALESCE(excluded.received_utc, messages.received_utc), flags = CASE WHEN EXISTS(SELECT 1 FROM pending_ops p WHERE p.state='pending' AND p.kind='flag' AND p.target=excluded.server_id AND p.account_id=(SELECT account_id FROM folders WHERE id=excluded.folder_id)) THEN messages.flags ELSE excluded.flags END, has_attachments = CASE WHEN EXISTS(SELECT 1 FROM attachments WHERE message_id=messages.id) THEN 1 ELSE excluded.has_attachments END, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
+				INSERT INTO messages(folder_id, server_id, subject, from_addr, from_name, date_utc, size, flags, has_attachments, body_state, snippet, received_utc, provider_labels_json)
+				VALUES ($folderId, $serverId, $subject, $fromAddress, $fromName, $dateUtc, $size, $flags, $hasAttachments, $bodyState, $snippet, $received, $labels)
+				ON CONFLICT(folder_id, server_id) DO UPDATE SET provider_labels_json = excluded.provider_labels_json, subject = excluded.subject, from_addr = excluded.from_addr, from_name = excluded.from_name, date_utc = excluded.date_utc, size = excluded.size, received_utc = COALESCE(excluded.received_utc, messages.received_utc), flags = CASE WHEN EXISTS(SELECT 1 FROM pending_ops p WHERE p.state='pending' AND p.kind='flag' AND p.target=excluded.server_id AND p.account_id=(SELECT account_id FROM folders WHERE id=excluded.folder_id)) THEN messages.flags ELSE excluded.flags END, has_attachments = CASE WHEN EXISTS(SELECT 1 FROM attachments WHERE message_id=messages.id) THEN 1 ELSE excluded.has_attachments END, body_state = messages.body_state, snippet = COALESCE(excluded.snippet, messages.snippet);
 				SELECT id FROM messages WHERE folder_id=$folderId AND server_id=$serverId;
 				""";
             command.Parameters.AddWithValue("$folderId", folderId);
@@ -21,6 +28,10 @@ public sealed class MailReadRepository(SqliteWriteQueue writeQueue, SqliteConnec
             command.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
             command.Parameters.AddWithValue("$fromAddress", (object?)fromAddress ?? DBNull.Value);
             command.Parameters.AddWithValue("$fromName", (object?)fromName ?? DBNull.Value);
+            if (providerLabels is { } labels && (labels.Count > 1000 || labels.Any(label => label is null || label.Length > 512))) throw new ArgumentException("Invalid provider label metadata.");
+            var labelJson = providerLabels is null ? null : System.Text.Json.JsonSerializer.Serialize(providerLabels);
+            if (labelJson?.Length > 65536) throw new ArgumentException("Provider label metadata exceeds limits.");
+            command.Parameters.AddWithValue("$labels", (object?)labelJson ?? DBNull.Value);
             command.Parameters.AddWithValue("$received", (object?)receivedUtc ?? DBNull.Value);
             command.Parameters.AddWithValue("$dateUtc", (object?)dateUtc ?? DBNull.Value);
             command.Parameters.AddWithValue("$size", (object?)size ?? DBNull.Value);

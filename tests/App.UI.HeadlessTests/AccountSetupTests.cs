@@ -11,6 +11,24 @@ namespace App.UI.HeadlessTests;
 public sealed class AccountSetupTests
 {
     [Fact]
+    public void SyncStatusKeepsAccountsSeparateAndTracksOverlappingJobs()
+    {
+        var model = new AccountSetupViewModel(new Discovery(), new Service(), new ActiveAccountScope());
+        model.SelectedAccount = new(1, "First", "imap", "first@example.test");
+        model.UpdateSyncStatus(1, "started", null, "account:1"); model.UpdateSyncStatus(1, "started", null, "drafts:1");
+        model.UpdateSyncStatus(1, "completed", null, "drafts:1");
+        Assert.Contains(App.UI.Localization.ResourceLocalizationService.Shared.GetString("StatusLoading"), model.SelectedSyncStatus);
+        model.UpdateSyncStatus(1, "error", App.Core.Providers.ProviderErrorKind.Authentication, "account:1");
+        var first = model.SelectedSyncStatus;
+        Assert.Contains(App.UI.Localization.ResourceLocalizationService.Shared.GetString("SyncErrorAuthentication"), first);
+        Assert.DoesNotContain("example.test", first);
+        model.SelectedAccount = new(2, "Second", "imap", "second@example.test");
+        Assert.DoesNotContain(App.UI.Localization.ResourceLocalizationService.Shared.GetString("SyncErrorAuthentication"), model.SelectedSyncStatus);
+        model.UpdateSyncStatus(2, "error", App.Core.Providers.ProviderErrorKind.Network);
+        Assert.Contains(App.UI.Localization.ResourceLocalizationService.Shared.GetString("SyncErrorNetwork"), model.SelectedSyncStatus);
+        model.SelectedAccount = new(1, "First", "imap", "first@example.test"); Assert.Equal(first, model.SelectedSyncStatus);
+    }
+    [Fact]
     public async Task DiscoveryRequiresReviewAndExplicitSaveAndClearsSecret()
     {
         var service = new Service(); var scope = new ActiveAccountScope(); var vm = new AccountSetupViewModel(new Discovery(), service, scope) { Email = "a@example.test" };

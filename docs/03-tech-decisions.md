@@ -64,3 +64,21 @@ The owner requested the whole implemented UI follow `mocks/New-UI.html` as a gui
 [ADR 0017](adr/0017-attachment-handoff-category-policy.md) records the owner-decided eligible Open versus Save-only categories, no in-app launch bypass and native security rejection handling. The owner also decided confirmation on every Open, warned Save when origin protection is unavailable (Open blocked), eligible Open with an explicit scanner-unavailable notice, and no native-rejection override. S8 remains open for native technical decisions and prototype evidence. This is not implemented protection.
 
 YARA local scanning direction is owner-decided in [ADR 0018](adr/0018-yara-scanning-direction.md). S9 [#12](https://github.com/ckimaita/waraka/issues/12) is closed as superseded; its uncompleted behavior/platform validation transfers to S19 [#70](https://github.com/ckimaita/waraka/issues/70) and scanner implementation [#30](https://github.com/ckimaita/waraka/issues/30). This is not implemented protection or completed validation; runtime/binding/ruleset details remain pending.
+
+[ADR 0019](adr/0019-windows-attachment-handoff-boundary.md) records the DEFAULT Windows native-worker/staging implementation supported by S8 synthetic evidence. Native prompt states remain prompts, origin/native rejection cannot be bypassed, and production acceptance is partial; it does not alter the owner policy or adopt YARA dependencies.
+
+[ADR 0020](adr/0020-print-release-office-scope-and-leftover-recovery.md) records owner decisions: printing is required for first Windows release; initial Office Open supports verified macro-free .docx/.xlsx/.pptx while legacy/unverified packages stay Save-only; retry owned temporary leftovers at startup, skipping locked files and active instances and excluding saved attachments. Printing, package inspection and startup recovery still need implementation/acceptance; normal shutdown cleanup is already implemented.
+
+## Ready-work implementation update — 2026-11-01
+
+See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/0021-ready-mail-and-attachment-boundaries.md) for current boundaries, implementation and remaining acceptance. This supersedes earlier statements that Office inspection, owned startup cleanup, printing, provider labels or CONDSTORE/QRESYNC were wholly unimplemented. Windows image isolation is a spike, not production preview integration. Native printer/keyboard, compose IME/accessibility, destination-handler and later-OS gates remain open; real newsletters remain owner-pending. No new dependencies are introduced.
+
+[ADR 0022](adr/0022-windows-image-isolation-candidate.md) records the evidence-backed Windows AppContainer/Job Object candidate and the remaining production/platform gates.
+
+## Owner-approved lean Windows v1 — 2026-11-01
+
+[ADR 0023](adr/0023-lean-windows-v1-scope.md) supersedes broader launch gates. Windows only; accept newsletter fidelity limitations; local Calendar/Contacts; required #73 Library with receipt attachment-text/OCR post-v1. DAV/Graph, later platforms, expanded tasks/notes/travel/free-busy, #72, YARA/feed and broad compatibility/performance campaigns are post-v1. Preserve the essential security/reliability floor. Canonical product-spec section 8 now contains the five-step delivery sequence; no feature is considered implemented by this scope cut.
+
+## Local workspace implementation — 2026-11-01
+
+[ADR 0024](adr/0024-local-calendar-and-contact-workspaces.md): schema 6 marks intentionally local contacts without adopting historical unowned rows. Core-backed local contact CRUD/search and compose suggestions, and local Calendar persistence plus bounded appointment/agenda editor are implemented. Windows host navigation enables the actual local pages; Ctrl+Alt+C/ Ctrl+Alt+A and named commands provide keyboard access. Calendar grid/exception UI, reminders, ICS/vCard import/export and the required Library extraction remain incomplete. Launch-language additions need human review. Use the [finite Windows release checklist](windows-v1-release-checklist.md), not superseded broad acceptance campaigns.

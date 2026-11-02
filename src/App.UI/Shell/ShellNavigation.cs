@@ -32,16 +32,20 @@ public enum ShellLayoutMode
 
 public sealed class ShellNavigationModel
 {
-    private readonly IReadOnlyList<ShellNavigationItem> Items =
+    private readonly IReadOnlyList<ShellNavigationItem> Items;
+    public ShellNavigationModel(bool enableContacts = false, bool enableCalendar = false)
+    {
+        Items =
     [
         new(ShellDestination.Mail, "NavMail", "nav.mail", true),
-        new(ShellDestination.Calendar, "NavCalendar", "nav.calendar", false),
-        new(ShellDestination.Contacts, "NavContacts", "nav.contacts", false),
+        new(ShellDestination.Calendar, "NavCalendar", "nav.calendar", enableCalendar),
+        new(ShellDestination.Contacts, "NavContacts", "nav.contacts", enableContacts),
         new(ShellDestination.Attachments, "NavAttachments", "nav.attachments", true),
         new(ShellDestination.Settings, "NavSettings", "nav.settings", true),
     ];
 
-    public ShellNavigationModel() { Items[0].Select(true); }
+        Items[0].Select(true);
+    }
     public ShellDestination SelectedDestination { get; private set; } = ShellDestination.Mail;
     public ShellLayoutMode LayoutMode { get; private set; } = ShellLayoutMode.Wide;
     public IReadOnlyList<ShellNavigationItem> Destinations => Items;

@@ -39,11 +39,13 @@ public sealed record ProviderCapabilities(ProviderCapability Flags)
 public sealed record AccountAuthentication(string AccessToken, Instant? ExpiresAt = null);
 public sealed record AccountConnection(string AccountId, string DisplayName, string Address);
 public sealed record FolderInfo(string Id, string Name, string? Role, bool IsSelectable);
-public sealed record MessageHeader(string Id, string? ThreadId, string? Subject, string? From, Instant? Date, long? Size, IReadOnlySet<string> Flags, IReadOnlyList<AttachmentInfo>? Attachments = null, string? FromName = null, Instant? Received = null);
+public sealed record MessageHeader(string Id, string? ThreadId, string? Subject, string? From, Instant? Date, long? Size, IReadOnlySet<string> Flags, IReadOnlyList<AttachmentInfo>? Attachments = null, string? FromName = null, Instant? Received = null, IReadOnlyList<string>? ProviderLabels = null);
 public sealed record MailReplyContext(IReadOnlyList<string> ReplyTo, IReadOnlyList<string> To, IReadOnlyList<string> Cc, string? MessageId, IReadOnlyList<string>? References = null, bool WasEncrypted = false);
 public sealed record MessageContent(string Id, string? Text, string? Html, IReadOnlyList<AttachmentInfo> Attachments, MailReplyContext? ReplyContext = null, App.Core.Security.SmimeState Smime = App.Core.Security.SmimeState.None);
 public sealed record AttachmentInfo(string Id, string? FileName, string? ContentType, long? Size);
-public sealed record MailFolderSnapshot(IReadOnlySet<string> MessageIds);
+public sealed record MailFolderCheckpoint(long UidValidity, long? UidNext, long? HighestModSequence);
+public sealed record MailFolderSnapshot(IReadOnlySet<string> MessageIds, MailFolderCheckpoint? Checkpoint = null);
+public sealed record MailFolderChanges(MailFolderSnapshot Snapshot, IReadOnlyList<MessageHeader> Headers);
 public sealed record CalendarInfo(string Id, string Name, string? TimeZoneId);
 public sealed record CalendarChangeSet(IReadOnlyList<string> ChangedIds, IReadOnlyList<string> DeletedIds, string? NextToken);
 public sealed record ContactBookInfo(string Id, string Name);
@@ -66,6 +68,7 @@ public interface IMailProvider : IProvider
     Task DownloadAttachmentAsync(string messageId, string partId, Stream destination, CancellationToken token = default) => Task.FromException(new ProviderException(ProviderErrorKind.Local, "Attachment download unavailable."));
     Task<string> SaveDraftAsync(string? previousServerId, ReadOnlyMemory<byte> rawMessage, CancellationToken cancellationToken = default) => Task.FromException<string>(new ProviderException(ProviderErrorKind.Local, "Server drafts are unavailable."));
     Task<MailFolderSnapshot?> GetFolderSnapshotAsync(string folderId, CancellationToken cancellationToken = default) => Task.FromResult<MailFolderSnapshot?>(null);
+    Task<MailFolderChanges?> GetFolderChangesAsync(string folderId, MailFolderCheckpoint checkpoint, CancellationToken cancellationToken = default) => Task.FromResult<MailFolderChanges?>(null);
     Task<IReadOnlyList<FolderInfo>> ListFoldersAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MessageHeader>> FetchHeadersAsync(string folderId, int limit, string? cursor = null, CancellationToken cancellationToken = default);
     Task<MessageContent> FetchContentAsync(string messageId, CancellationToken cancellationToken = default);

@@ -36,11 +36,16 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["--attachment-trust-worker"] or ["--attachment-inspect-worker"])
+        {
+            Environment.ExitCode = global::App.Platform.Attachments.AttachmentProtectionWorker.Run(args[0] == "--attachment-inspect-worker");
+            return;
+        }
         var dataIndex = Array.IndexOf(args, "--data-directory");
         var directory = dataIndex >= 0 && dataIndex + 1 < args.Length ? Path.GetFullPath(args[dataIndex + 1]) : null;
         if (args.Contains("--performance-report") && (directory is null || !File.Exists(Path.Combine(directory, "performance-fixture.txt"))))
             throw new ArgumentException("Performance measurement requires an explicitly generated synthetic fixture directory.");
-        if ((args.Contains("--renderer-security") || args.Contains("--reader-usability")) && directory is null) throw new ArgumentException("Native security measurement requires an explicit isolated data directory.");
+        if ((args.Contains("--renderer-security") || args.Contains("--reader-usability") || args.Contains("--print-probe") || args.Contains("--reader-lifecycle")) && directory is null) throw new ArgumentException("Native security measurement requires an explicit isolated data directory.");
         using var host = CreateHost(new AppPaths(directory), args);
         RecordStartup("HostCreated");
         BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
@@ -73,6 +78,11 @@ public static class Program
         builder.Services.AddSingleton<IReadMailService, ReadMailService>();
         builder.Services.AddSingleton<IMailActionService, MailActionService>();
         builder.Services.AddSingleton<IAttachmentService, AttachmentService>();
+        builder.Services.AddSingleton<IAttachmentProtection>(_ => new global::App.Platform.Attachments.AttachmentProtectionWorker(
+            Environment.ProcessPath ?? throw new InvalidOperationException(),
+            Path.GetFileNameWithoutExtension(Environment.ProcessPath).Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? typeof(Program).Assembly.Location : null));
+        builder.Services.AddSingleton<IAttachmentHandoff, global::App.Platform.Attachments.AttachmentHandoffService>();
+        builder.Services.AddSingleton<IAttachmentTemporaryStore>(_ => new global::App.Platform.Attachments.AttachmentTemporaryStore(paths.ApplicationDataDirectory));
         builder.Services.AddSingleton<IImageThumbnailer, global::App.Imaging.ImageThumbnailer>();
         builder.Services.AddSingleton<global::App.UI.Attachments.AttachmentsViewModel>();
         builder.Services.AddSingleton<ReadMailViewModel>();
@@ -84,6 +94,12 @@ public static class Program
         builder.Services.AddSingleton<Func<ComposeView>>(sp => () => sp.GetRequiredService<ComposeView>());
         builder.Services.AddSingleton<Func<AttachmentsPlaceholderView>>(sp => () => sp.GetRequiredService<AttachmentsPlaceholderView>());
         builder.Services.AddSingleton<Func<global::App.UI.Storage.StorageView>>(sp => () => sp.GetRequiredService<global::App.UI.Storage.StorageView>());
+        builder.Services.AddSingleton<global::App.UI.Calendar.CalendarViewModel>();
+        builder.Services.AddSingleton<global::App.UI.Calendar.CalendarView>();
+        builder.Services.AddSingleton<Func<global::App.UI.Calendar.CalendarView>>(sp => () => sp.GetRequiredService<global::App.UI.Calendar.CalendarView>());
+        builder.Services.AddSingleton<global::App.UI.Contacts.ContactsViewModel>();
+        builder.Services.AddSingleton<global::App.UI.Contacts.ContactsView>();
+        builder.Services.AddSingleton<Func<global::App.UI.Contacts.ContactsView>>(sp => () => sp.GetRequiredService<global::App.UI.Contacts.ContactsView>());
         builder.Services.AddSingleton<ShellViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddSingleton<MailPlaceholderView>();
@@ -107,6 +123,7 @@ public static class Program
             var registry = new CommandRegistry();
             foreach (var command in new[] { ("account.discover", "AccountDiscover"), ("account.manual", "AccountManual"), ("account.test", "AccountTest"), ("account.save", "AccountSave"), ("account.cancel", "AccountCancel"), ("account.select", "AccountSelect") }) registry.Register(new(command.Item1, command.Item2, "account"));
             registry.Register(new("mail.link.open", "OpenExternalLink", "index"));
+            registry.Register(new("mail.print", "PrintEmail", "index"));
             registry.Register(new("mail.sender.copyname", "MailCopySenderName", "index"));
             registry.Register(new("mail.sender.copyaddress", "MailCopySenderAddress", "index"));
             registry.Register(new("mail.flag.toggle", "MailToggleStar", "index"));
@@ -132,6 +149,8 @@ public static class Program
             registry.Register(new CommandDefinition("mail.previous", "PreviousMessage", "reader"));
             registry.Register(new CommandDefinition("mail.refresh", "RefreshMail", "main"));
             registry.Register(new CommandDefinition("nav.mail", "NavMail", "main"));
+            foreach (var definition in new[] { ("calendar.refresh", "LocalCalendarRefresh"), ("calendar.new", "LocalCalendarNew"), ("calendar.edit", "LocalCalendarEdit"), ("calendar.save", "LocalWorkspaceSave"), ("calendar.delete", "LocalWorkspaceDelete"), ("calendar.delete.confirm", "LocalWorkspaceConfirmDelete"), ("calendar.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "calendar"));
+            foreach (var definition in new[] { ("contacts.search", "Search"), ("contacts.new", "LocalContactNew"), ("contacts.save", "LocalWorkspaceSave"), ("contacts.delete", "LocalWorkspaceDelete"), ("contacts.delete.confirm", "LocalWorkspaceConfirmDelete"), ("contacts.delete.cancel", "Cancel") }) registry.Register(new(definition.Item1, definition.Item2, "contacts"));
             registry.Register(new CommandDefinition("nav.calendar", "NavCalendar", "main"));
             registry.Register(new CommandDefinition("nav.contacts", "NavContacts", "main"));
             registry.Register(new CommandDefinition("nav.attachments", "NavAttachments", "main"));

@@ -9,6 +9,13 @@ public sealed class CalendarDocumentTests
     private readonly CalendarDocumentCodec codec = new();
     private static Instant Utc(int year, int month, int day) => Instant.FromUtc(year, month, day, 0, 0);
     [Fact]
+    public void EditorDraftPreservesMasterWallTimeAndRecurrence()
+    {
+        var input = new CalendarEventDraft("Weekly", "Here", "Notes", new(2026, 11, 2, 9, 0), new(2026, 11, 2, 10, 0), "Africa/Nairobi", Recurrence: "FREQ=WEEKLY;COUNT=3");
+        var saved = codec.Create(input, "stable"); var draft = codec.ReadDraft(saved, "UTC"); Assert.Equal(input.Start, draft.Start); Assert.Equal(input.End, draft.End); Assert.Equal(input.TimeZoneId, draft.TimeZoneId); Assert.Contains("WEEKLY", draft.Recurrence);
+        var replaced = codec.Create(draft with { Summary = "Changed" }, saved.Uid); Assert.Equal("stable", replaced.Uid); Assert.Equal(3, codec.Expand(replaced, Utc(2026, 11, 1), Utc(2026, 11, 30), "UTC").Count);
+    }
+    [Fact]
     public void WeeklyRecurrenceKeepsLocalWallTimeAcrossDaylightSaving()
     {
         var document = codec.Create(new("Weekly fixture", null, null, new(2026, 3, 1, 9, 0), new(2026, 3, 1, 9, 30), "America/New_York", Recurrence: "FREQ=WEEKLY;COUNT=3"));

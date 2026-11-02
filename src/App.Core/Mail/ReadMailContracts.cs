@@ -40,7 +40,7 @@ public sealed record MailMessage(
     bool HasAttachments,
     string? Snippet,
     string? FromName = null,
-    Instant? Received = null)
+    Instant? Received = null, IReadOnlyList<string>? ProviderLabels = null)
 {
     public bool IsUnread => !Flags.Any(flag => string.Equals(flag, "Seen", StringComparison.OrdinalIgnoreCase));
     public bool IsFlagged => Flags.Any(flag => string.Equals(flag, "Flagged", StringComparison.OrdinalIgnoreCase));

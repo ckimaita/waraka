@@ -16,10 +16,15 @@ public static class DependencyInjection
         services.AddSingleton<ISchemaMigration, MailIntegrityMigration>();
         services.AddSingleton<ISchemaMigration, MailFeatureMigration>();
         services.AddSingleton<ISchemaMigration, MessageReceivedMigration>();
+        services.AddSingleton<ISchemaMigration, ProviderLabelsMigration>();
+        services.AddSingleton<ISchemaMigration, LocalWorkspaceMigration>();
+        services.AddSingleton<App.Core.Contacts.ILocalContactStore, LocalContactStore>();
+        services.AddSingleton<App.Core.Calendar.ILocalCalendarStore, LocalCalendarStore>();
         services.AddSingleton<SchemaMigrationRunner>();
         services.AddSingleton<SqliteDatabase>();
         services.AddSingleton<SqliteWriteQueue>();
         services.AddSingleton<AccountRepository>();
+        services.AddSingleton<App.Core.Accounts.IAccountSyncStatusReader, AccountSyncStatusRepository>();
         services.AddSingleton<App.Core.Mail.IRecipientSuggestions, RecipientSuggestions>();
         services.AddSingleton<MessageRepository>();
         services.AddSingleton<MailFolderRepository>();

@@ -50,7 +50,10 @@ public sealed class ReadMailService(
         if (identity is null || identity.AccountId != await AccountAsync(cancellationToken))
             throw new ProviderException(ProviderErrorKind.Local, "Message is unavailable in the active account.");
         var cached = await bodies.GetBodyAsync(id, cancellationToken);
-        if (cached is not null && (cached.TextBody is not null || cached.HtmlBody is not null))
+        // A body row records a completed fetch even when an ordinary/attachment-only message has no text.
+        // Keep unavailable S/MIME content retryable after certificates/platform support change.
+        if (cached is not null && (cached.TextBody is not null || cached.HtmlBody is not null ||
+            cached.Smime is not (App.Core.Security.SmimeState.CannotDecrypt or App.Core.Security.SmimeState.Unavailable)))
             return renderer.Render(new MessageContent(messageId, cached.TextBody, cached.HtmlBody, attachments is null ? [] : await attachments.GetForMessageAsync(identity.AccountId, id, cancellationToken), ReplyContext(cached.RawHeaders), cached.Smime), allowRemoteContent);
         if (identity.ServerId is null) throw new ProviderException(ProviderErrorKind.Local, "Message content is not cached.");
         var provider = await providers.CreateForAccountAsync(identity.AccountId, cancellationToken);
@@ -73,7 +76,7 @@ public sealed class ReadMailService(
         m.DateUtc is { } date ? Instant.FromUnixTimeMilliseconds(date) : null, m.Size,
         new[] { (1, "Seen"), (2, "Flagged"), (4, "Answered"), (8, "Draft"), (16, "Deleted") }
             .Where(flag => (m.Flags & flag.Item1) != 0).Select(flag => flag.Item2).ToHashSet(StringComparer.OrdinalIgnoreCase),
-        m.HasAttachments, m.Snippet, m.FromName, m.ReceivedUtc is { } received ? Instant.FromUnixTimeMilliseconds(received) : null);
+        m.HasAttachments, m.Snippet, m.FromName, m.ReceivedUtc is { } received ? Instant.FromUnixTimeMilliseconds(received) : null, m.ProviderLabels);
     private static MailReplyContext? ReplyContext(string? value)
     {
         if (value is null || value.Length > 65536) return null;

@@ -8,7 +8,7 @@ The import expands CalDAV #1 and CardDAV #2, preserves the existing JMAP #3 prop
 
 ## Starting point
 
-The next Ready investigation is [S8: attachment handoff policy](https://github.com/ckimaita/waraka/issues/11). It gates [attachment handoff implementation](https://github.com/ckimaita/waraka/issues/20). [S14: exact-runtime query measurements](https://github.com/ckimaita/waraka/issues/17) gates [database tuning](https://github.com/ckimaita/waraka/issues/21). Continue in the order and under the gates in [product spec section 8](01-product-spec.md#8-concrete-next-deliveries); independent controlled validation can proceed without a pending optional corpus or registration.
+The active In progress investigation is [S8: attachment handoff policy](https://github.com/ckimaita/waraka/issues/11). It gates [attachment handoff implementation](https://github.com/ckimaita/waraka/issues/20). [S14: exact-runtime query measurements](https://github.com/ckimaita/waraka/issues/17) gates [database tuning](https://github.com/ckimaita/waraka/issues/21). Continue in the order and under the gates in [product spec section 8](01-product-spec.md#8-concrete-next-deliveries); independent controlled validation can proceed without a pending optional corpus or registration.
 
 ## Using the board
 
@@ -214,3 +214,19 @@ Four requirements and three investigations extend the board to 71 issues, coveri
 - Feed/rule updates require an explicit privacy/network-policy decision before implementation. Link matching and cleanup remain local; no message URLs, attachment bytes or reputation-query hashes are uploaded. A list miss or rule no-match is never a guarantee of safety.
 
 YARA local scanning direction is owner-decided in [ADR 0018](adr/0018-yara-scanning-direction.md). S9 [#12](https://github.com/ckimaita/waraka/issues/12) is closed as superseded; its uncompleted behavior/platform validation transfers to S19 [#70](https://github.com/ckimaita/waraka/issues/70) and scanner implementation [#30](https://github.com/ckimaita/waraka/issues/30). This is not implemented protection or completed validation; runtime/binding/ruleset details remain pending.
+
+S8 moved to In progress with [Windows synthetic prototype evidence](s8-windows-handoff-spike-2026-10-31.md). Existing import snapshots above are historical; #11 and #20 remain open/In progress; the Windows app handoff now uses ADR 0019, with package inspection, successful-copy cleanup and wider acceptance still pending.
+
+[ADR 0020](adr/0020-print-release-office-scope-and-leftover-recovery.md) records owner decisions: printing is required for first Windows release; initial Office Open supports verified macro-free .docx/.xlsx/.pptx while legacy/unverified packages stay Save-only; retry owned temporary leftovers at startup, skipping locked files and active instances and excluding saved attachments. Printing, package inspection and startup recovery still need implementation/acceptance; normal shutdown cleanup is already implemented.
+
+## Ready-work implementation update — 2026-11-01
+
+See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/0021-ready-mail-and-attachment-boundaries.md) for current boundaries, implementation and remaining acceptance. This supersedes earlier statements that Office inspection, owned startup cleanup, printing, provider labels or CONDSTORE/QRESYNC were wholly unimplemented. Windows image isolation is a spike, not production preview integration. Native printer/keyboard, compose IME/accessibility, destination-handler and later-OS gates remain open; real newsletters remain owner-pending. No new dependencies are introduced.
+
+## Search folders / Library split — owner decision 2026-11-01
+
+[#72](https://github.com/ckimaita/waraka/issues/72) covers SF-1 message-first saved search folders only. [#73](https://github.com/ckimaita/waraka/issues/73) covers LIB-1–5: rename Attachments to Library, preserve Files, and ship item-first Links, Codes & bookings, Receipts tabs with a prerequisite versioned local extraction pipeline. One source message can produce multiple items; grouped items preserve source occurrences. S20 gates Library storage/reconciliation, parsing/security and detailed UX decisions. Canonical scope and queued status are in product-spec section 4.13. The 10–16 day estimate applies only to original saved-query/regex scope; Library requires a fresh estimate. Neither story is implemented by this documentation update.
+
+## Owner-approved lean Windows v1 — 2026-11-01
+
+[ADR 0023](adr/0023-lean-windows-v1-scope.md) supersedes broader launch gates. Windows only; accept newsletter fidelity limitations; local Calendar/Contacts; required #73 Library with receipt attachment-text/OCR post-v1. DAV/Graph, later platforms, expanded tasks/notes/travel/free-busy, #72, YARA/feed and broad compatibility/performance campaigns are post-v1. Preserve the essential security/reliability floor. Canonical product-spec section 8 now contains the five-step delivery sequence; no feature is considered implemented by this scope cut.

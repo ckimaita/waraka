@@ -5,4 +5,67 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
 <data name="MessageCount" xml:space="preserve"><value>{0:plural:одно сообщение|{} сообщения|{} сообщений}</value></data>
+  <data name="AttachmentOpened" xml:space="preserve"><value>Opened in the associated application.</value></data>
+  <data name="AttachmentSaveOnly" xml:space="preserve"><value>This attachment cannot be opened from Waraka. Use Save as.</value></data>
+  <data name="AttachmentNativeRejected" xml:space="preserve"><value>Your system security policy blocked this attachment. It was not opened or saved.</value></data>
+  <data name="AttachmentOriginUnavailable" xml:space="preserve"><value>Required origin protection is unavailable. Opening is blocked; you can use Save as with a warning.</value></data>
+  <data name="AttachmentChanged" xml:space="preserve"><value>The attachment changed or disappeared during checks. Nothing was handed off.</value></data>
+  <data name="AttachmentLocalDestinationRequired" xml:space="preserve"><value>Choose a local filesystem destination for attachment safety checks.</value></data>
+  <data name="AttachmentCheckedOpenWarning" xml:space="preserve"><value>Open this temporary copy in another application? File checks do not guarantee that it is safe. Waraka will try to remove the temporary copy when it closes. Finish using it in the external application first; locked copies may remain.</value></data>
+  <data name="AttachmentScannerUnavailable" xml:space="preserve"><value>Malware scanning unavailable.</value></data>
+  <data name="AttachmentSaveOnlyWarning" xml:space="preserve"><value>This file may contain executable or active content, or its type could not be verified. Saving does not make it safe. Waraka will not open it.</value></data>
+  <data name="AttachmentOriginSaveWarning" xml:space="preserve"><value>Origin protection is unavailable for this copy. Save anyway? System security rejections cannot be overridden.</value></data>
+  <data name="AttachmentNativeConfirmation" xml:space="preserve"><value>Your system requires confirmation to save this file. Saving does not guarantee its safety.</value></data>
+  <data name="PrintEmail" xml:space="preserve"><value>Print email</value></data>
+  <data name="PrintSender" xml:space="preserve"><value>From</value></data>
+  <data name="PrintReceived" xml:space="preserve"><value>Received</value></data>
+  <data name="PrintPreparing" xml:space="preserve"><value>Preparing print preview…</value></data>
+  <data name="PrintUnavailable" xml:space="preserve"><value>Printing is unavailable. You can still read this preview.</value></data>
+  <data name="PrintReady" xml:space="preserve"><value>Choose Print email to open the system print dialog.</value></data>
+  <data name="PrintDialogRequested" xml:space="preserve"><value>Print dialog requested. Your system manages printing and cancellation.</value></data>
+  <data name="PrintPrivacyNotice" xml:space="preserve"><value>Your printer or file destination may retain a copy, including decrypted content. Remote images and attachment contents are not printed.</value></data>
+  <data name="MailProviderLabels" xml:space="preserve"><value>Provider labels: {0}</value></data>
+  <data name="MailNoProviderLabels" xml:space="preserve"><value>No provider labels on this message.</value></data>
+  <data name="MailProviderLabelsUnavailable" xml:space="preserve"><value>Provider labels are unavailable for this message.</value></data>
+  <data name="SyncStatusUnknown" xml:space="preserve"><value>Sync status is not yet available.</value></data>
+  <data name="SyncErrorAuthentication" xml:space="preserve"><value>Sign in again to sync this account.</value></data>
+  <data name="SyncErrorAuthorization" xml:space="preserve"><value>Check this account’s access permissions.</value></data>
+  <data name="SyncErrorNetwork" xml:space="preserve"><value>Cannot reach the server. Sync will retry.</value></data>
+  <data name="SyncErrorRateLimited" xml:space="preserve"><value>The server requested a pause. Sync will retry.</value></data>
+  <data name="SyncErrorServer" xml:space="preserve"><value>The server could not complete the request. Retry later.</value></data>
+  <data name="SyncErrorLocal" xml:space="preserve"><value>Local data or account settings need attention.</value></data>
+  <data name="SyncErrorConflict" xml:space="preserve"><value>Server data changed. Refresh or review the affected operation.</value></data>
+  <data name="SyncErrorUnknown" xml:space="preserve"><value>Sync could not finish. Retry or check account settings.</value></data>
+  <data name="SyncErrorDeliveryUncertain" xml:space="preserve"><value>Delivery is uncertain. Review Outbox before sending again.</value></data>
+  <data name="LocalWorkspaceNotice" xml:space="preserve"><value>Local only — stored on this device; no calendar or contact server sync.</value></data>
+  <data name="LocalContactNew" xml:space="preserve"><value>New contact</value></data>
+  <data name="LocalContactName" xml:space="preserve"><value>Name</value></data>
+  <data name="LocalContactEmails" xml:space="preserve"><value>Email addresses (one per line)</value></data>
+  <data name="LocalContactPhones" xml:space="preserve"><value>Phone numbers (one per line)</value></data>
+  <data name="LocalContactNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="LocalContactDeletePrompt" xml:space="preserve"><value>Delete this local contact? This cannot be undone.</value></data>
+  <data name="LocalWorkspaceSave" xml:space="preserve"><value>Save</value></data>
+  <data name="LocalWorkspaceDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="LocalWorkspaceConfirmDelete" xml:space="preserve"><value>Confirm delete</value></data>
+  <data name="LocalWorkspaceSaved" xml:space="preserve"><value>Saved on this device.</value></data>
+  <data name="LocalWorkspaceDeleted" xml:space="preserve"><value>Deleted from this device.</value></data>
+  <data name="LocalWorkspaceInvalid" xml:space="preserve"><value>Check the name, email addresses and field lengths.</value></data>
+  <data name="LocalCalendarDefault" xml:space="preserve"><value>Personal calendar</value></data>
+  <data name="LocalCalendarDate" xml:space="preserve"><value>Date (YYYY-MM-DD)</value></data>
+  <data name="LocalCalendarRange" xml:space="preserve"><value>Agenda range</value></data>
+  <data name="LocalCalendarDay" xml:space="preserve"><value>Day</value></data>
+  <data name="LocalCalendarWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="LocalCalendarMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="LocalCalendarRefresh" xml:space="preserve"><value>Show agenda</value></data>
+  <data name="LocalCalendarNew" xml:space="preserve"><value>New event</value></data>
+  <data name="LocalCalendarAgenda" xml:space="preserve"><value>Appointments</value></data>
+  <data name="LocalCalendarEdit" xml:space="preserve"><value>Edit series</value></data>
+  <data name="LocalCalendarStart" xml:space="preserve"><value>Start (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarEnd" xml:space="preserve"><value>End (YYYY-MM-DD HH:mm)</value></data>
+  <data name="LocalCalendarZone" xml:space="preserve"><value>Time zone (IANA, e.g. Africa/Nairobi)</value></data>
+  <data name="LocalCalendarAllDay" xml:space="preserve"><value>All day (end date is exclusive)</value></data>
+  <data name="LocalCalendarLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="LocalCalendarRecurrence" xml:space="preserve"><value>Recurrence rule (optional, e.g. FREQ=WEEKLY;COUNT=4)</value></data>
+  <data name="LocalCalendarDeletePrompt" xml:space="preserve"><value>Delete this entire event series? This cannot be undone.</value></data>
+  <data name="LocalCalendarInvalid" xml:space="preserve"><value>Check dates, time zone and recurrence. Ambiguous times, oversized ranges or editing imported exception sets are not supported here.</value></data>
 </root>
