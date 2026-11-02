@@ -23,7 +23,7 @@ public sealed class LocalContactsTests
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
         await session.Dispatch(async () =>
         {
-            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "edit", "edit.cancel", "edit.discard", "edit.keep", "email.add", "phone.add", "email.remove", "phone.remove", "email.send", "email.copy", "phone.copy", "search", "import", "export", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
+            var commands = new App.UI.Commands.CommandRegistry(); foreach (var id in new[] { "capture.pause", "capture.enable", "capture.rules", "edit", "edit.cancel", "edit.discard", "edit.keep", "email.add", "phone.add", "email.remove", "phone.remove", "email.send", "email.copy", "phone.copy", "search", "import", "export", "new", "save", "delete", "delete.confirm", "delete.cancel" }) commands.Register(new("contacts." + id, "NavContacts", "contacts"));
             var model = new ContactsViewModel(new Store()); var view = new ContactsView(model, commands); var window = new Window { Content = view }; window.Show(); for (var i = 0; i < 100 && model.IsBusy; i++) await Task.Delay(10); Assert.False(model.IsBusy); Assert.True(commands.CanExecute("contacts.save"));
             Assert.All(view.GetLogicalDescendants().OfType<TextBox>(), box => Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(box))));
             model.DisplayName = "Draft"; await commands.ExecuteAsync("contacts.new"); Assert.Empty(model.DisplayName);
@@ -65,6 +65,26 @@ public sealed class LocalContactsTests
         model.New(); model.DisplayName = "Friend"; model.EmailFields[0].Value = "friend@example.test"; var original = model.EmailFields[0]; var save = model.SaveAsync(); await store.SaveStarted.Task;
         Assert.True(model.IsBusy); model.AddEmail(); model.AddPhone(); model.RemoveEmail(original); model.New(); model.CancelEdit(); Assert.Single(model.EmailFields); Assert.Same(original, model.EmailFields[0]); Assert.True(model.IsEditing);
         gate.SetResult(); await save; Assert.Equal("friend@example.test", Assert.Single(Assert.Single(store.Items).Emails)); Assert.False(model.IsEditing);
+    }
+    [Fact]
+    public async Task OriginsAndCaptureControlsKeepReviewedContactsDistinctFromManualContacts()
+    {
+        var store = new Store(); store.Items.AddRange([
+            new(1,"Manual",[],[],"",Origins:ContactOrigins.Manual,Reviewed:true),
+            new(2,"Automatic",[],[],"",Origins:ContactOrigins.AutomaticIncoming,Reviewed:true),
+            new(3,"Imported",[],[],"",Origins:ContactOrigins.Imported,Reviewed:true)]);
+        var settings = new CaptureSettings(); var model = new ContactsViewModel(store, captureSettings: settings);
+        await model.RefreshAsync(); Assert.True(model.CaptureEnabled); Assert.Equal(3, model.Rows.Count);
+        model.OriginFilterIndex = (int)ContactOriginFilter.Automatic; await model.RefreshAsync(); model.Selected = Assert.Single(model.Items);
+        Assert.Contains("reviewed", model.OriginLabel, StringComparison.OrdinalIgnoreCase); Assert.Equal(2, model.Selected.Id);
+        model.ExcludedParts = "invalid@rule"; await model.SetCaptureEnabledAsync(false); Assert.False(model.CaptureEnabled); Assert.Equal(["noreply"], settings.Value.ExcludedLocalParts);
+        model.ExcludedParts = "robot\nnewsletter"; await model.SaveCaptureRulesAsync(); Assert.Equal(["robot", "newsletter"], settings.Value.ExcludedLocalParts);
+    }
+    private sealed class CaptureSettings : IAutomaticContactSettings
+    {
+        public AutomaticContactSettings Value { get; private set; } = new(true, NodaTime.Instant.FromUnixTimeSeconds(1), ["noreply"]);
+        public Task<AutomaticContactSettings> GetAsync(CancellationToken token = default) => Task.FromResult(Value);
+        public Task SaveAsync(bool enabled, IReadOnlyList<string> parts, CancellationToken token = default) { Value = Value with { Enabled = enabled, ExcludedLocalParts = parts }; return Task.CompletedTask; }
     }
     private sealed class Store : ILocalContactStore
     {

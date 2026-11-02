@@ -18,6 +18,9 @@ public static class DependencyInjection
         services.AddSingleton<ISchemaMigration, MessageReceivedMigration>();
         services.AddSingleton<ISchemaMigration, ProviderLabelsMigration>();
         services.AddSingleton<ISchemaMigration, LocalWorkspaceMigration>();
+        services.AddSingleton<ISchemaMigration, AutomaticContactsMigration>();
+        services.AddSingleton<AutomaticContactRepository>();
+        services.AddSingleton<App.Core.Contacts.IAutomaticContactSettings>(sp => sp.GetRequiredService<AutomaticContactRepository>());
         services.AddSingleton<App.Core.Contacts.ILocalContactStore, LocalContactStore>();
         services.AddSingleton<App.Core.Calendar.ILocalCalendarStore, LocalCalendarStore>();
         services.AddSingleton<SchemaMigrationRunner>();

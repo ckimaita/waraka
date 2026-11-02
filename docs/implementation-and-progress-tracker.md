@@ -121,3 +121,10 @@ Latest local gate for the Contacts-first batch: **333 passed / one Linux-only sk
 ## Revised #75 scope and separate signature follow-up
 
 Owner selected both outgoing recipients and filtered incoming senders. [#75](https://github.com/ckimaita/waraka/issues/75) / CON-6 remains Ready/P1 for Windows v1, replacing the prior manual sender action: automatic capture with provenance, bulk/generic filtering, duplicate/correction protection and persistent suppression. Initial outgoing scope is To/Cc after acknowledged submission; no silent historical backfill. [#76](https://github.com/ckimaita/waraka/issues/76) / CON-7 now owns signature suggestions separately (Backlog, phase undecided). Provenance is distinct from ownership/trust; contact creation does not whitelist mail or enable remote content. No implementation is claimed by this scope update.
+
+
+## Automatic useful-contact capture — 2026-11-01
+
+[ADR 0027](adr/0027-automatic-useful-contact-capture.md) records CON-6/#75 implementation: incoming selected-header classification, acknowledged outgoing To/Cc, bounded durable jobs, provenance/review and origin filters, persistent removal suppression, pause/enable and configurable exact generic-address rules. Schema 7 preserves historical origins as unknown, avoids historical backfill, and records source ownership. This supersedes earlier unimplemented/Ready statements for #75. Signature parsing #76 remains Backlog. Previously local f1d4d31/9582b49 and scope commit 711a100 are now published on master.
+
+Validation: full audited restore, Release build, whitespace gate, **362 passed / one Linux-only skip**, and Gitleaks history/worktree scans passed. Controlled transport, migration and headless checks use fixtures; native Contacts workflow/accessibility and human translations remain open. Next: contact-linked recent mail/files and focused Contacts review, then Calendar and required Library #73. No completion of those later steps is claimed.

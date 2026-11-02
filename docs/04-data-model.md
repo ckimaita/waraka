@@ -148,3 +148,10 @@ Mail `sync_state.etag` stores a versioned mirror-policy fingerprint, distinct fr
 ## Contacts-first batch and ATT-9
 
 [ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.
+
+
+## Automatic useful-contact capture — 2026-11-01
+
+[ADR 0027](adr/0027-automatic-useful-contact-capture.md) records CON-6/#75 implementation: incoming selected-header classification, acknowledged outgoing To/Cc, bounded durable jobs, provenance/review and origin filters, persistent removal suppression, pause/enable and configurable exact generic-address rules. Schema 7 preserves historical origins as unknown, avoids historical backfill, and records source ownership. This supersedes earlier unimplemented/Ready statements for #75. Signature parsing #76 remains Backlog. Previously local f1d4d31/9582b49 and scope commit 711a100 are now published on master.
+
+Validation: full audited restore, Release build, whitespace gate, **362 passed / one Linux-only skip**, and Gitleaks history/worktree scans passed. Controlled transport, migration and headless checks use fixtures; native Contacts workflow/accessibility and human translations remain open. Next: contact-linked recent mail/files and focused Contacts review, then Calendar and required Library #73. No completion of those later steps is claimed.

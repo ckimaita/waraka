@@ -16,6 +16,7 @@ public partial class ContactsView : UserControl
     public ContactsView(ContactsViewModel model, CommandRegistry commands) : this()
     {
         this.commands = commands; IsEnabled = true; DataContext = model;
+        commands.Bind("contacts.capture.pause", () => model.SetCaptureEnabledAsync(false)); commands.Bind("contacts.capture.enable", () => model.SetCaptureEnabledAsync(true)); commands.Bind("contacts.capture.rules", model.SaveCaptureRulesAsync);
         commands.Bind("contacts.import", ImportAsync); commands.Bind("contacts.export", ExportAsync);
         commands.Bind("contacts.search", model.RefreshAsync); commands.Bind("contacts.save", model.SaveAsync);
         commands.Bind("contacts.edit", () => { model.Edit(); if (model.IsEditing) this.FindControl<TextBox>("ContactName")?.Focus(); return Task.CompletedTask; });
@@ -67,6 +68,10 @@ public partial class ContactsView : UserControl
         try { if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(address); else model.ActionUnavailable(); }
         catch { model.ActionUnavailable(); }
     }
+    private async void OnOriginChanged(object? sender, SelectionChangedEventArgs e) { if (commands is not null && DataContext is ContactsViewModel { CanBrowse: true }) await commands.ExecuteAsync("contacts.search"); }
+    private async void OnPauseCapture(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.capture.pause");
+    private async void OnEnableCapture(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.capture.enable");
+    private async void OnSaveCaptureRules(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.capture.rules");
     private async void OnEdit(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.edit");
     private async void OnCancelEdit(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.edit.cancel");
     private async void OnDiscardEdit(object? sender, RoutedEventArgs e) => await commands.ExecuteAsync("contacts.edit.discard");

@@ -20,6 +20,17 @@ namespace App.IntegrationTests;
 /// <summary>Actual TLS sockets and MailKit clients. The certificate is pinned per fixture, never trusted by the OS.</summary>
 public sealed class LoopbackMailServerTests
 {
+    [Theory]
+    [InlineData("capture-personal", true)]
+    [InlineData("capture-bulk", false)]
+    [InlineData("capture-unknown", false)]
+    public async Task ClassificationFetchUsesSelectedHeadersAndUnknownIsNotPersonalMail(string mode, bool eligible)
+    {
+        await using var server = new Server(true, mode); await using var provider = server.Provider(); var headers = await provider.FetchHeadersAsync("INBOX", 100); var header = Assert.Single(headers);
+        if (mode == "capture-unknown") Assert.Null(header.CaptureFacts); else { Assert.True(header.CaptureFacts!.Known); Assert.Equal(eligible, header.CaptureFacts.Eligible); }
+        Assert.Contains(server.Commands, c => c.Contains("HEADER.FIELDS", StringComparison.Ordinal) && c.Contains("AUTO-SUBMITTED", StringComparison.OrdinalIgnoreCase) && c.Contains("LIST-ID", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(server.Commands, c => c.Contains("BODY.PEEK[]", StringComparison.Ordinal));
+    }
     [Fact]
     public async Task QresyncVanishedDuringIdleWakesNormalSyncAndCompletesDone()
     {
@@ -337,7 +348,7 @@ public sealed class LoopbackMailServerTests
                 }
                 else if (command.StartsWith("SELECT") || command.StartsWith("EXAMINE"))
                 {
-                    var populated = mode == "attachment" || mode == "labels" || mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync";
+                    var populated = mode.StartsWith("capture-", StringComparison.Ordinal) || mode == "attachment" || mode == "labels" || mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync";
                     await writer.WriteLineAsync((populated ? "* 1 EXISTS" : "* 0 EXISTS") + "\r\n* 0 RECENT\r\n* FLAGS (\\Seen \\Deleted \\Draft \\Flagged)\r\n* OK [UIDVALIDITY " + (mode == "delta-reset" ? "456" : "123") + "] Stable\r\n* OK [UIDNEXT 8] Next");
                     if (mode.StartsWith("delta", StringComparison.Ordinal) || mode == "qresync") await writer.WriteLineAsync(mode == "delta-nomodseq" ? "* OK [NOMODSEQ] Unsupported" : "* OK [HIGHESTMODSEQ " + (mode == "delta-rollback" ? "50" : "200") + "] Sequence");
                     await writer.WriteLineAsync(tag + (command.StartsWith("EXAMINE") ? " OK [READ-ONLY] Open" : " OK [READ-WRITE] Open")); continue;
@@ -350,7 +361,7 @@ public sealed class LoopbackMailServerTests
                             using var parsed = MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(pair.Value)));
                             if (command.Contains("HEADER", StringComparison.OrdinalIgnoreCase) ? command.Contains(parsed.MessageId!, StringComparison.Ordinal) : !deletedDrafts.Contains(pair.Key)) ids.Add(pair.Key);
                         }
-                    await writer.WriteLineAsync(mode == "drafts" ? "* SEARCH" + (ids.Count == 0 ? "" : " " + string.Join(" ", ids)) : mode is "delta" or "qresync" or "labels" ? "* SEARCH 7" : "* SEARCH");
+                    await writer.WriteLineAsync(mode == "drafts" ? "* SEARCH" + (ids.Count == 0 ? "" : " " + string.Join(" ", ids)) : (mode.StartsWith("capture-", StringComparison.Ordinal) || mode is "delta" or "qresync" or "labels") ? "* SEARCH 7" : "* SEARCH");
                 }
                 else if (command.StartsWith("UID STORE", StringComparison.Ordinal) && mode == "drafts")
                 {
@@ -364,6 +375,12 @@ public sealed class LoopbackMailServerTests
                         if (command.Contains("BODYSTRUCTURE", StringComparison.Ordinal)) await writer.WriteLineAsync("* 1 FETCH (UID " + uid.ToString(System.Globalization.CultureInfo.InvariantCulture) + " BODYSTRUCTURE (\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"7BIT\" 100 1))");
                         else await writer.WriteLineAsync("* 1 FETCH (UID " + uid.ToString(System.Globalization.CultureInfo.InvariantCulture) + " BODY[]<0> {" + Encoding.UTF8.GetByteCount(raw).ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\r\n" + raw + ")");
                     }
+                }
+                else if (command.StartsWith("UID FETCH", StringComparison.Ordinal) && mode.StartsWith("capture-", StringComparison.Ordinal))
+                {
+                    var captureHeaders = mode == "capture-bulk" ? "List-Id: newsletter.example.test\r\nPrecedence: bulk\r\n\r\n" : "\r\n";
+                    var part = mode == "capture-unknown" ? "" : " BODY[HEADER.FIELDS (LIST-ID LIST-UNSUBSCRIBE PRECEDENCE AUTO-SUBMITTED)] {" + Encoding.UTF8.GetByteCount(captureHeaders).ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\r\n" + captureHeaders;
+                    await writer.WriteLineAsync("* 1 FETCH (UID 7 FLAGS (\\Seen) INTERNALDATE \"31-Oct-2026 12:00:00 +0000\" RFC822.SIZE 100 ENVELOPE (NIL \"fixture\" ((NIL NIL \"sender\" \"example.test\")) NIL NIL ((NIL NIL \"to\" \"example.test\")) NIL NIL NIL \"<fixture@example.test>\")" + part + ")");
                 }
                 else if (command.StartsWith("UID FETCH", StringComparison.Ordinal) && mode is "delta" or "qresync" or "labels")
                 {

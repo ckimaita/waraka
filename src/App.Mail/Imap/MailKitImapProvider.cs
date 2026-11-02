@@ -72,7 +72,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
             var headers = new List<MessageHeader>();
             var fields = MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure;
             if (client.Capabilities.HasFlag(ImapCapabilities.GMailExt1)) fields |= MessageSummaryItems.GMailLabels;
-            foreach (var page in changed.Chunk(100)) headers.AddRange(ProjectHeaders(folder, await folder.FetchAsync(page, fields, cancellationToken)));
+            foreach (var page in changed.Chunk(100)) headers.AddRange(ProjectHeaders(folder, await folder.FetchAsync(page, CaptureRequest(fields), cancellationToken)));
             return new(new(all.Select(uid => ImapMessageIdentity.Create(folder.FullName, folder.UidValidity, uid.Id)).ToHashSet(StringComparer.Ordinal), anchor), headers);
         }
         catch (NotSupportedException) { return null; }
@@ -116,10 +116,11 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
         var selected = uids.Where(uid => beforeUid is null || uid.Id < beforeUid.Value).OrderByDescending(uid => uid.Id).Take(limit).ToArray();
         if (selected.Length == 0) return [];
         var labelFields = client.Capabilities.HasFlag(ImapCapabilities.GMailExt1) ? MessageSummaryItems.GMailLabels : MessageSummaryItems.None;
-        var summaries = await folder.FetchAsync(selected, labelFields | MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure, cancellationToken);
+        var summaries = await folder.FetchAsync(selected, CaptureRequest(labelFields | MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Size | MessageSummaryItems.BodyStructure), cancellationToken);
         return ProjectHeaders(folder, summaries);
     }
 
+    private static FetchRequest CaptureRequest(MessageSummaryItems fields) => new(fields, new[] { "List-Id", "List-Unsubscribe", "Precedence", "Auto-Submitted" });
     private IReadOnlyList<MessageHeader> ProjectHeaders(IMailFolder folder, IEnumerable<IMessageSummary> summaries)
     {
         var labelFields = client.Capabilities.HasFlag(ImapCapabilities.GMailExt1) ? MessageSummaryItems.GMailLabels : MessageSummaryItems.None;
@@ -133,7 +134,7 @@ public sealed class MailKitImapProvider(ImapConnectionOptions options, Func<Canc
                 summary.Envelope?.Date is { } date ? Instant.FromDateTimeOffset(date) : null,
                 summary.Size,
                 (summary.Flags ?? MessageFlags.None).ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase),
-                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null, labelFields != MessageSummaryItems.None ? summary.GMailLabels?.ToArray() : null))
+                Parts(summary), summary.Envelope?.From?.Mailboxes.FirstOrDefault()?.Name, summary.InternalDate is { } received ? Instant.FromDateTimeOffset(received) : null, labelFields != MessageSummaryItems.None ? summary.GMailLabels?.ToArray() : null, Contacts.ContactHeaderClassifier.Classify(summary.Fields.HasFlag(MessageSummaryItems.Headers) ? summary.Headers : null, summary.Envelope?.From?.Count == 1 && summary.Envelope.From[0] is MimeKit.MailboxAddress)))
             .ToArray();
     }
 

@@ -54,6 +54,7 @@ public partial class MainWindow : Window
                 await foreach (var update in progress.ReadAllAsync(lifetime.Token))
                 {
                     viewModel.UpdateAccountSyncStatus(update.AccountId, update.Stage, update.ErrorKind, update.JobKey);
+                    if (update.JobKey.StartsWith("contacts.capture:", StringComparison.Ordinal) && update.Stage == "completed") await viewModel.RefreshActiveContactsAsync();
                     if (!update.JobKey.StartsWith("account:", StringComparison.Ordinal)) continue;
                     if (update.AccountId != activeAccount.AccountId) continue;
                     viewModel.UpdateSyncStatus(update.Stage);

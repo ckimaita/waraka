@@ -17,9 +17,19 @@ public sealed record ContactListRow(LocalContact Contact)
 {
     public string DisplayName => Contact.DisplayName;
     public string Initials => MetadataText.Format(Contact.DisplayName, "initials");
+    public string SourceLabel => ContactOriginText.Format(Contact);
     public string Subtitle => Contact.Emails.FirstOrDefault() ?? Contact.Phones.FirstOrDefault() ?? ResourceLocalizationService.Shared.GetString("ContactsNoAddress");
 }
-public sealed class ContactsViewModel(ILocalContactStore store, IContactDocumentCodec? documents = null) : INotifyPropertyChanged
+public static class ContactOriginText
+{
+    public static string Format(LocalContact? contact)
+    {
+        if (contact is null) return ""; var strings = ResourceLocalizationService.Shared;
+        var key = contact.Origins.HasFlag(ContactOrigins.Manual) ? "ContactsOriginManual" : contact.Origins.HasFlag(ContactOrigins.Imported) ? "ContactsOriginImported" : contact.Origins.HasFlag(ContactOrigins.Synced) ? "ContactsOriginSynced" : (contact.Origins & (ContactOrigins.AutomaticIncoming | ContactOrigins.AutomaticOutgoing)) != 0 ? "ContactsOriginAutomatic" : "ContactsOriginUnknown";
+        var label = strings.GetString(key); return key == "ContactsOriginAutomatic" && contact.Reviewed ? strings.Format("ContactsOriginReviewed", label) : label;
+    }
+}
+public sealed class ContactsViewModel(ILocalContactStore store, IContactDocumentCodec? documents = null, IAutomaticContactSettings? captureSettings = null) : INotifyPropertyChanged
 {
     private IReadOnlyList<LocalContact> items = []; private IReadOnlyList<ContactListRow> rows = []; private LocalContact? selected, editingContact, returnContact;
     private string name = "", notes = "", search = "", status = "LocalWorkspaceNotice"; private bool busy, editing, confirmDelete, confirmDiscard, hasMore;
@@ -64,9 +74,31 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     public bool ConfirmDiscard { get => confirmDiscard; private set => Set(ref confirmDiscard, value); }
     public string EditorTitle => ResourceLocalizationService.Shared.GetString(editingContact is null ? "LocalContactNew" : "ContactsEdit");
     public string Initials => MetadataText.Format(Selected?.DisplayName, "initials");
+    private int originFilterIndex;
+    public int OriginFilterIndex { get => originFilterIndex; set => Set(ref originFilterIndex, value); }
+    private ContactOriginFilter OriginFilter => Enum.IsDefined(typeof(ContactOriginFilter), OriginFilterIndex) ? (ContactOriginFilter)OriginFilterIndex : ContactOriginFilter.All;
+    public string OriginLabel => ContactOriginText.Format(Selected);
+    public bool HasCaptureSettings => captureSettings is not null;
+    private bool captureEnabled; private string excludedParts = ""; private bool captureSettingsLoaded;
+    public bool CaptureEnabled { get => captureEnabled; private set => Set(ref captureEnabled, value); }
+    public string ExcludedParts { get => excludedParts; set => Set(ref excludedParts, value ?? ""); }
+    public string CaptureStatus => ResourceLocalizationService.Shared.GetString(CaptureEnabled ? "ContactsCaptureEnabled" : "ContactsCapturePaused");
+    private async Task LoadCaptureSettingsAsync(bool refreshParts)
+    {
+        if (captureSettings is null) return; var settings = await Task.Run(() => captureSettings.GetAsync()); CaptureEnabled = settings.Enabled;
+        if (refreshParts || !captureSettingsLoaded) ExcludedParts = string.Join("\n", settings.ExcludedLocalParts); captureSettingsLoaded = true; Changed(nameof(CaptureStatus));
+    }
+    public Task SetCaptureEnabledAsync(bool enabled) => RunAsync(async () =>
+    {
+        if (captureSettings is null) return; var previous = await Task.Run(() => captureSettings.GetAsync()); await Task.Run(() => captureSettings.SaveAsync(enabled, previous.ExcludedLocalParts)); await LoadCaptureSettingsAsync(false); status = "ContactsCaptureSettingsSaved";
+    });
+    public Task SaveCaptureRulesAsync() => RunAsync(async () =>
+    {
+        if (captureSettings is null) return; var parts = Lines(ExcludedParts); var current = await Task.Run(() => captureSettings.GetAsync()); await Task.Run(() => captureSettings.SaveAsync(current.Enabled, parts)); await LoadCaptureSettingsAsync(true); status = "ContactsCaptureSettingsSaved";
+    });
     public string PageSummary => ResourceLocalizationService.Shared.Format(hasMore ? "ContactsFirstMatches" : "ContactsMatchCount", Items.Count);
     public string Status => ResourceLocalizationService.Shared.GetString(status);
-    public void RefreshCulture() { rows = items.Select(c => new ContactListRow(c)).ToArray(); Changed(nameof(Rows)); Changed(nameof(SelectedRow)); Changed(nameof(Status)); Changed(nameof(TransferResult)); RefreshState(); }
+    public void RefreshCulture() { rows = items.Select(c => new ContactListRow(c)).ToArray(); Changed(nameof(Rows)); Changed(nameof(SelectedRow)); Changed(nameof(Status)); Changed(nameof(TransferResult)); Changed(nameof(CaptureStatus)); RefreshState(); }
     private static string[] Lines(string value) => value.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     private void ReplaceFields(ObservableCollection<ContactField> fields, IEnumerable<string> values)
     {
@@ -96,10 +128,10 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     public void DiscardEdit() { if (IsBusy) return; IsEditing = false; ConfirmDiscard = false; editingContact = null; Selected = returnContact; LoadFields(Selected); RefreshState(); }
     public void RequestDelete() { if (CanBrowse) ConfirmDelete = Selected is not null; }
     public void CancelDelete() => ConfirmDelete = false;
-    public Task RefreshAsync() => IsEditing ? Task.CompletedTask : RunAsync(() => ReloadAsync(Selected?.Id));
+    public Task RefreshAsync() => IsEditing ? Task.CompletedTask : RunAsync(async () => { await ReloadAsync(Selected?.Id); await LoadCaptureSettingsAsync(false); });
     private async Task ReloadAsync(long? preferred, bool keepSavedContact = false)
     {
-        var query = Search; var found = await Task.Run(() => store.ListAsync(query, 201)); hasMore = found.Count > 200; Items = found.Take(200).ToArray(); Selected = Items.FirstOrDefault(c => c.Id == preferred);
+        var query = Search; var filter = OriginFilter; var found = await Task.Run(() => store.ListByOriginAsync(query, filter, 201)); hasMore = found.Count > 200; Items = found.Take(200).ToArray(); Selected = Items.FirstOrDefault(c => c.Id == preferred);
         if (keepSavedContact && Selected is null && preferred is { } id) Selected = await Task.Run(() => store.FindAsync(id));
     }
     public Task SaveAsync() => !IsEditing || !CanSave ? Task.CompletedTask : RunAsync(async () =>
@@ -141,7 +173,7 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
         {
             return await Task.Run(async () =>
             {
-                var contacts = await store.ListAsync(Search, 1001); if (contacts.Count is 0 or > 1000) throw new ArgumentException();
+                var contacts = await store.ListByOriginAsync(Search, OriginFilter, 1001); if (contacts.Count is 0 or > 1000) throw new ArgumentException();
                 var raw = documents.WriteMany(contacts); var bytes = new System.Text.UTF8Encoding(false, true).GetBytes(raw); if (bytes.Length > 2_097_152) throw new ArgumentException(); return bytes;
             });
         }
@@ -152,13 +184,13 @@ public sealed class ContactsViewModel(ILocalContactStore store, IContactDocument
     {
         if (IsBusy) return; IsBusy = true; status = "StatusLoading"; Changed(nameof(Status));
         try { await action(); if (status == "StatusLoading") status = "StatusReady"; }
-        catch (ArgumentException e) { status = e.Message == "ContactsVCardInvalid" ? "ContactsVCardInvalid" : "LocalWorkspaceInvalid"; }
+        catch (ArgumentException e) { status = e.Message == "ContactsVCardInvalid" ? "ContactsVCardInvalid" : e.Message == "ContactsCaptureInvalidRules" ? "ContactsCaptureInvalidRules" : "LocalWorkspaceInvalid"; }
         catch { status = "StatusError"; }
         finally { IsBusy = false; Changed(nameof(Status)); }
     }
     private void RefreshState()
     {
-        foreach (var property in new[] { nameof(CanEdit), nameof(CanBrowse), nameof(HasContact), nameof(HasEmails), nameof(HasPhones), nameof(HasNotes), nameof(ShowEmptyDetail), nameof(IsDirty), nameof(CanSave), nameof(CanAddEmail), nameof(CanAddPhone), nameof(EditorTitle), nameof(Initials) }) Changed(property);
+        foreach (var property in new[] { nameof(CanEdit), nameof(CanBrowse), nameof(HasContact), nameof(HasEmails), nameof(HasPhones), nameof(HasNotes), nameof(ShowEmptyDetail), nameof(IsDirty), nameof(CanSave), nameof(CanAddEmail), nameof(CanAddPhone), nameof(EditorTitle), nameof(Initials), nameof(OriginLabel) }) Changed(property);
     }
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? property = null) { if (EqualityComparer<T>.Default.Equals(field, value)) return false; field = value; Changed(property); return true; }
     private void Changed([CallerMemberName] string? property = null) => PropertyChanged?.Invoke(this, new(property));

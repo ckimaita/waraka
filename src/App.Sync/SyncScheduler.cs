@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace App.Sync;
 
-public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock) : BackgroundService
+public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts, SyncStateRepository state, IAppClock clock, AutomaticContactRepository? capture = null) : BackgroundService
 {
     public Task EnqueueAsync(SyncJob job, CancellationToken cancellationToken = default) => jobQueue.EnqueueAsync(job, cancellationToken);
 
@@ -22,6 +22,7 @@ public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts
 
     public async Task RecoverAsync(CancellationToken cancellationToken)
     {
+        if (capture is not null) await capture.GetAsync(cancellationToken);
         foreach (var account in await accounts.ListAsync(cancellationToken))
         {
             if (account.Kind != AccountKinds.Imap) continue;
@@ -32,6 +33,7 @@ public sealed class SyncScheduler(IJobQueue jobQueue, AccountRepository accounts
             await EnqueueAsync(new($"operations:{account.Id}", account.Id, SyncJobKind.PendingOperations), cancellationToken);
             await EnqueueAsync(new($"drafts:{account.Id}", account.Id, SyncJobKind.Drafts), cancellationToken);
             await EnqueueAsync(new($"outbox:{account.Id}", account.Id, SyncJobKind.Outbox), cancellationToken);
+            if (capture is not null && await capture.HasPendingAsync(account.Id, cancellationToken)) await EnqueueAsync(new($"contacts.capture:{account.Id}", account.Id, SyncJobKind.ContactCapture), cancellationToken);
         }
     }
 }

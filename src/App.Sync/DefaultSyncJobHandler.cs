@@ -12,7 +12,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
     MailFolderRepository folders, MailReadRepository messages, SyncStateRepository cursors,
     PendingOperationRepository operations, OutboxRepository outbox,
     DurableJobState failures, RetryPolicy retry, IProviderErrorClassifier classifier,
-    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null) : ISyncJobHandler
+    ISyncProgressStream progress, IAppClock clock, DraftRepository? drafts = null, AttachmentRepository? attachments = null, App.Core.Contacts.IAutomaticContactWorker? contactCapture = null) : ISyncJobHandler
 {
     public async Task ExecuteAsync(SyncJob job, CancellationToken cancellationToken)
     {
@@ -20,6 +20,11 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
         if (failure.RetryAt > clock.GetCurrentInstant().ToUnixTimeMilliseconds()) return;
         try
         {
+            if (job.Kind == SyncJobKind.ContactCapture)
+            {
+                if (contactCapture is not null) await contactCapture.ProcessAsync(job.AccountId, cancellationToken);
+                await failures.CompleteAsync(job.Key, cancellationToken); await PublishAsync(job, "completed", cancellationToken); return;
+            }
             var provider = await providers.CreateForAccountAsync(job.AccountId, cancellationToken);
             await using var lifetime = provider as IAsyncDisposable;
             await PublishAsync(job, "started", cancellationToken);
@@ -65,7 +70,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                         try
                         {
                             await provider.SendAsync(message.RawMime ?? throw new InvalidOperationException(), cancellationToken);
-                            await outbox.SetStateAsync(message.Id, "sent", null, cancellationToken);
+                            await outbox.SetStateAsync(message.Id, "sent", null, cancellationToken, submittedUtc: clock.GetCurrentInstant().ToUnixTimeMilliseconds());
                         }
                         catch (ProviderException exception) when (exception.Kind != ProviderErrorKind.DeliveryUncertain)
                         {
@@ -125,7 +130,7 @@ public sealed class DefaultSyncJobHandler(IMailProviderFactory providers, Accoun
                 foreach (var header in headers.Where(h => mode is "full" or "headers" || h.Date is null || h.Date >= since || known.Contains(h.Id)))
                 {
                     var id = await messages.UpsertMessageAsync(local, header.Id, header.Subject, header.From, header.FromName, header.Date?.ToUnixTimeMilliseconds(), header.Size,
-                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), header.Attachments is { Count: > 0 }, "none", null, token, receivedUtc: header.Received?.ToUnixTimeMilliseconds(), providerLabels: header.ProviderLabels);
+                        (header.Flags.Contains("Seen") ? 1 : 0) | (header.Flags.Contains("Flagged") ? 2 : 0) | (header.Flags.Contains("Answered") ? 4 : 0) | (header.Flags.Contains("Draft") ? 8 : 0) | (header.Flags.Contains("Deleted") ? 16 : 0), header.Attachments is { Count: > 0 }, "none", null, token, receivedUtc: header.Received?.ToUnixTimeMilliseconds(), providerLabels: header.ProviderLabels, captureFacts: header.CaptureFacts);
                     if (attachments is not null && header.Attachments is { } knownParts) await attachments.IndexAsync(id, knownParts, token);
                     // Fetch bodies only within the mirror window; all network and SQLite work is on a background worker.
                     var cached = await messages.GetBodyAsync(id, token);

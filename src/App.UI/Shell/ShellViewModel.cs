@@ -204,6 +204,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         PropertyChanged?.Invoke(this, new(nameof(IsMailActive)));
         PropertyChanged?.Invoke(this, new(nameof(SecondaryView)));
     }
+    public Task RefreshActiveContactsAsync() => contactsView?.IsValueCreated == true && ReferenceEquals(ActiveView, contactsView.Value) && contactsView.Value.DataContext is Contacts.ContactsViewModel { CanBrowse: true } contacts ? contacts.RefreshAsync() : Task.CompletedTask;
     public Task RefreshActiveAttachmentsAsync() => attachmentsView.IsValueCreated && ReferenceEquals(ActiveView, attachmentsView.Value)
         && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel { IsBusy: false, HasMessageFilter: false } files ? files.LoadAsync() : Task.CompletedTask;
     private Task OnAccountChanged() => ReadMail.ReloadAccountAsync();

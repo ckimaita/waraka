@@ -125,4 +125,22 @@
   <data name="ContactsFirstMatches" xml:space="preserve"><value>First {0} matches · Refine your search</value></data>
   <data name="ContactsActionUnavailable" xml:space="preserve"><value>This action is unavailable. Try again from the main application window.</value></data>
   <data name="ContactsUnsavedTitle" xml:space="preserve"><value>Unsaved contact changes</value></data>
+  <data name="ContactsOriginManual" xml:space="preserve"><value>Added by you</value></data>
+  <data name="ContactsOriginImported" xml:space="preserve"><value>Imported</value></data>
+  <data name="ContactsOriginSynced" xml:space="preserve"><value>Synced</value></data>
+  <data name="ContactsOriginAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="ContactsOriginUnknown" xml:space="preserve"><value>Origin unknown</value></data>
+  <data name="ContactsOriginReviewed" xml:space="preserve"><value>{0} · Reviewed</value></data>
+  <data name="ContactsOriginFilter" xml:space="preserve"><value>Contact origin</value></data>
+  <data name="ContactsOriginAll" xml:space="preserve"><value>All origins</value></data>
+  <data name="ContactsCaptureTitle" xml:space="preserve"><value>Automatic contacts</value></data>
+  <data name="ContactsCaptureEnabled" xml:space="preserve"><value>Automatic contacts are enabled</value></data>
+  <data name="ContactsCapturePaused" xml:space="preserve"><value>Automatic contacts are paused</value></data>
+  <data name="ContactsCaptureHelp" xml:space="preserve"><value>Add useful To/Cc recipients after sending and eligible incoming senders. Bulk, list and no-reply mail is ignored. This never marks a sender trusted. Edited contacts stay in your personal address book.</value></data>
+  <data name="ContactsCapturePause" xml:space="preserve"><value>Pause automatic contacts</value></data>
+  <data name="ContactsCaptureEnable" xml:space="preserve"><value>Enable automatic contacts</value></data>
+  <data name="ContactsCaptureIgnoreNames" xml:space="preserve"><value>Ignore mailbox names (one per line, without @)</value></data>
+  <data name="ContactsCaptureSaveRules" xml:space="preserve"><value>Save ignore rules</value></data>
+  <data name="ContactsCaptureSettingsSaved" xml:space="preserve"><value>Automatic contact settings saved.</value></data>
+  <data name="ContactsCaptureInvalidRules" xml:space="preserve"><value>Use up to 100 mailbox names without @, spaces or wildcards; letters, digits, dots, underscores and hyphens are allowed.</value></data>
 </root>

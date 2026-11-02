@@ -57,11 +57,11 @@ public sealed class OutboxRepository(SqliteWriteQueue writeQueue, SqliteConnecti
         command.CommandText = "UPDATE outbox SET state='sending',attempts=attempts+1 WHERE id=$id AND state='pending' AND (send_after_utc IS NULL OR send_after_utc<=$now)";
         command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$now", nowUtc); return await command.ExecuteNonQueryAsync(ct) == 1;
     }, token);
-    public Task SetStateAsync(long id, string state, string? errorCode, CancellationToken token = default) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>
+    public Task SetStateAsync(long id, string state, string? errorCode, CancellationToken token = default, long? submittedUtc = null) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>
     {
         await using var command = connection.CreateCommand(); command.Transaction = transaction;
-        command.CommandText = "UPDATE outbox SET state=$state,last_error=$code WHERE id=$id";
-        command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$state", state); command.Parameters.AddWithValue("$code", (object?)errorCode ?? DBNull.Value);
+        command.CommandText = "UPDATE outbox SET state=$state,last_error=$code,submitted_utc=CASE WHEN $state='sent' THEN $submitted ELSE submitted_utc END WHERE id=$id";
+        command.Parameters.AddWithValue("$submitted", (object?)submittedUtc ?? DBNull.Value); command.Parameters.AddWithValue("$id", id); command.Parameters.AddWithValue("$state", state); command.Parameters.AddWithValue("$code", (object?)errorCode ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(ct);
     }, token);
     public Task<bool> UndoAsync(long id, CancellationToken token = default) => writeQueue.ExecuteAsync(async (connection, transaction, ct) =>

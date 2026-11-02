@@ -12,6 +12,7 @@ public enum SyncJobKind
     PendingOperations,
     Outbox,
     Drafts,
+    ContactCapture,
 }
 
 public sealed record SyncJob(string Key, long AccountId, SyncJobKind Kind, string? CollectionKey = null);

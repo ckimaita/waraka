@@ -228,3 +228,6 @@ Printing uses named command `mail.print` (Ctrl+P) and the reader toolbar. It cap
 ## Contacts-first batch and ATT-9
 
 [ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.
+
+
+Contacts origin badges and the origin filter distinguish automatic, manual, imported, synced and historical unknown contacts. Editing automatic contacts marks them reviewed without changing origin. The capture settings expander exposes Pause/Enable and explicit Save ignore rules through named commands `contacts.capture.pause`, `contacts.capture.enable`, `contacts.capture.rules`; reach all controls with Tab or the command bar. Ignore rules are exact localparts (case-insensitive, before plus tags), not substring filters. See ADR 0027.
