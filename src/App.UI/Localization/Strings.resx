@@ -407,4 +407,32 @@
   <data name="LocalCalendarTimedCaption" xml:space="preserve"><value>{0} · {1} — {2}</value></data>
   <data name="LocalCalendarAllDayCaption" xml:space="preserve"><value>All day · {0} — {1}</value></data>
   <data name="LocalCalendarEventZoneCaption" xml:space="preserve"><value>{0} (event time: {1} · {2})</value></data>
+  <data name="AttachmentFolderScope" xml:space="preserve"><value>Files from Sent, Drafts, Junk and Trash are excluded here. Open the source email to access its attachments.</value></data>
+  <data name="ContactsNoAddress" xml:space="preserve"><value>No email address or phone number</value></data>
+  <data name="ContactsLocalNotice" xml:space="preserve"><value>Personal address book · Stored on this device</value></data>
+  <data name="ContactsSearchHint" xml:space="preserve"><value>Search names, email addresses or phone numbers</value></data>
+  <data name="ContactsChooseTitle" xml:space="preserve"><value>Your personal contacts</value></data>
+  <data name="ContactsChooseHint" xml:space="preserve"><value>Choose someone to see their details, or add a new contact. Import a vCard file to bring in an existing address book.</value></data>
+  <data name="ContactsEdit" xml:space="preserve"><value>Edit contact</value></data>
+  <data name="ContactsSendEmail" xml:space="preserve"><value>Send email</value></data>
+  <data name="ContactsEmailHeading" xml:space="preserve"><value>Email addresses</value></data>
+  <data name="ContactsPhoneHeading" xml:space="preserve"><value>Phone numbers</value></data>
+  <data name="ContactsNoEmail" xml:space="preserve"><value>No email address added</value></data>
+  <data name="ContactsNoPhone" xml:space="preserve"><value>No phone number added</value></data>
+  <data name="ContactsCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="ContactsCopyEmail" xml:space="preserve"><value>Copy email address</value></data>
+  <data name="ContactsCopyPhone" xml:space="preserve"><value>Copy phone number</value></data>
+  <data name="ContactsRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ContactsRemoveEmail" xml:space="preserve"><value>Remove email address</value></data>
+  <data name="ContactsRemovePhone" xml:space="preserve"><value>Remove phone number</value></data>
+  <data name="ContactsAddEmail" xml:space="preserve"><value>Add email address</value></data>
+  <data name="ContactsAddPhone" xml:space="preserve"><value>Add phone number</value></data>
+  <data name="ContactsDiscardPrompt" xml:space="preserve"><value>Discard your unsaved contact changes?</value></data>
+  <data name="ContactsDiscard" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="ContactsKeepEditing" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="ContactsTransferHelp" xml:space="preserve"><value>Import and export details</value></data>
+  <data name="ContactsMatchCount" xml:space="preserve"><value>{0} contacts</value></data>
+  <data name="ContactsFirstMatches" xml:space="preserve"><value>First {0} matches · Refine your search</value></data>
+  <data name="ContactsActionUnavailable" xml:space="preserve"><value>This action is unavailable. Try again from the main application window.</value></data>
+  <data name="ContactsUnsavedTitle" xml:space="preserve"><value>Unsaved contact changes</value></data>
 </root>

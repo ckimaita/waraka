@@ -101,3 +101,15 @@ Latest checkpoint: [lean-v1 execution](lean-v1-execution-2026-11-01.md), **307 p
 [ADR 0025](adr/0025-calendar-grids-and-local-vcard-transfer.md) and [execution evidence](calendar-contacts-execution-2026-11-01.md) record culture-aligned day-cell grids/navigation and bounded local vCard import/export. Existing UID/raw columns now round-trip, without a migration or new dependency. Native picker/locale acceptance remains; exception editing, reminders, ICS and #73 remain incomplete. Pushed baseline 721392d has successful Windows CI; subsequent local work is not covered by that remote run.
 
 Latest local continuation gate: **324 passing / one Linux-only skip**, audited restore/Release build/format/Gitleaks passed. Calendar grids/navigation and bounded vCard transfer now have implementation evidence under ADR 0025; native picker, reminders, exceptions, ICS and Library remain open. Older counts and missing-grid/vCard statements are historical.
+
+Next implementation batch: ATT-9 ([#74](https://github.com/ckimaita/waraka/issues/74)), Ready/P1, excludes Sent/Drafts/Junk/Trash from global Files browsing while preserving message-scoped attachments. No code change yet.
+
+## Current product priority: Contacts before Calendar
+
+Owner clarification: first use is personal email. Finish Contacts #41 usability and mail/compose integration first, with attachment exclusion #74 in the next batch. Calendar #33/#34 follows; Calendar and Library #73 both remain required v1. The canonical sequence is product-spec section 8; no new compatibility or provider campaign is added.
+
+## Contacts-first batch and ATT-9
+
+[ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.
+
+Latest local gate for the Contacts-first batch: **333 passed / one Linux-only skip**, audited restore/build/format/Gitleaks passed. New metadata/search/card/edit and ATT-9 implementations remain local; contact activity and native review still remain before Calendar resumes.

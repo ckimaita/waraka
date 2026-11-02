@@ -224,3 +224,7 @@ Printing uses named command `mail.print` (Ctrl+P) and the reader toolbar. It cap
 ## Calendar grid / Contacts transfer continuation — 2026-11-01
 
 [ADR 0025](adr/0025-calendar-grids-and-local-vcard-transfer.md) and [execution evidence](calendar-contacts-execution-2026-11-01.md) record culture-aligned day-cell grids/navigation and bounded local vCard import/export. Existing UID/raw columns now round-trip, without a migration or new dependency. Native picker/locale acceptance remains; exception editing, reminders, ICS and #73 remain incomplete. Pushed baseline 721392d has successful Windows CI; subsequent local work is not covered by that remote run.
+
+## Contacts-first batch and ATT-9
+
+[ADR 0026](adr/0026-contacts-first-editing-and-attachment-scope.md) and [execution evidence](contacts-first-execution-2026-11-01.md) record the local card/editor workflow, per-address compose/copy, dirty-edit/close guards, search/limit feedback, and global role-scoped attachment exclusions with explicit message access preserved. No migration/dependency is added. Contacts activity remains next; Calendar follows Contacts and #73 remains required. These changes are local, with publication/native review still open.

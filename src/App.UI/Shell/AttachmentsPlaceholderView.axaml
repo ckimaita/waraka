@@ -16,9 +16,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="200" MinWidth="160" MaxWidth="400" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" MinWidth="240" /><ColumnDefinition Width="240" /></Grid.ColumnDefinitions>
       <GridSplitter x:Name="FilterSplitter" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="True" KeyboardIncrement="16" Background="{DynamicResource BorderBrush}" AutomationProperties.Name="{loc:Loc AttachmentResizeFilters}" ToolTip.Tip="{loc:Loc AttachmentResizeFilters}" />
       <Border Classes="card" Padding="12"><ScrollViewer><StackPanel Spacing="8" IsEnabled="{Binding !IsBusy}">
-        <ComboBox SelectedIndex="{Binding DirectionIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc AttachmentDirection}">
-          <ComboBoxItem Content="{loc:Loc AttachmentAll}" /><ComboBoxItem Content="{loc:Loc AttachmentReceived}" /><ComboBoxItem Content="{loc:Loc AttachmentSent}" />
-        </ComboBox>
+        <TextBlock IsVisible="{Binding !HasMessageFilter}" Text="{loc:Loc AttachmentFolderScope}" TextWrapping="Wrap"/>
         <CheckBox IsChecked="{Binding Pdf, Mode=TwoWay}" Content="{loc:Loc AttachmentPdf}" AutomationProperties.Name="{loc:Loc AttachmentPdf}" />
         <CheckBox IsChecked="{Binding Word, Mode=TwoWay}" Content="{loc:Loc AttachmentWord}" AutomationProperties.Name="{loc:Loc AttachmentWord}" />
         <CheckBox IsChecked="{Binding Excel, Mode=TwoWay}" Content="{loc:Loc AttachmentExcel}" AutomationProperties.Name="{loc:Loc AttachmentExcel}" />

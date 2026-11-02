@@ -10,6 +10,7 @@ public interface IContactDocumentCodec
 public interface ILocalContactStore
 {
     Task<IReadOnlyList<LocalContact>> ListAsync(string search = "", int limit = 200, CancellationToken token = default);
+    async Task<LocalContact?> FindAsync(long id, CancellationToken token = default) => (await ListAsync("", 1001, token)).FirstOrDefault(c => c.Id == id);
     Task<long> SaveAsync(LocalContact contact, CancellationToken token = default);
     Task<ContactImportResult> ImportAsync(IReadOnlyList<LocalContact> contacts, CancellationToken token = default) => throw new NotSupportedException();
     Task DeleteAsync(long id, CancellationToken token = default);

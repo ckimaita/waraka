@@ -14,6 +14,9 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     public ReadMailViewModel ReadMail { get; }
     public Control ActiveView { get; private set; }
     public Control MailView => mailView;
+    public bool HasActiveContactWork => contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel { IsBusy: true };
+    public Task WaitForContactWorkAsync() => contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel contacts ? contacts.WaitForIdleAsync() : Task.CompletedTask;
+    public bool HasUnsavedContacts => contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel { IsDirty: true };
     public bool IsMailActive => ReferenceEquals(ActiveView, mailView);
     public Control? SecondaryView => IsMailActive ? null : ActiveView;
     private readonly ILocalizationService localization;
@@ -26,7 +29,16 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     {
         Navigation = new(enableContacts: createContacts is not null, enableCalendar: createCalendar is not null);
         calendarView = createCalendar is null ? null : new(createCalendar);
-        contactsView = createContacts is null ? null : new(createContacts);
+        contactsView = createContacts is null ? null : new(() =>
+        {
+            var view = createContacts();
+            if (view.DataContext is Contacts.ContactsViewModel contacts) contacts.ComposeRequested += address =>
+            {
+                var composer = createCompose(); if (composer.DataContext is ComposeViewModel model) model.To = address;
+                ComposeRequested?.Invoke(composer); return Task.CompletedTask;
+            };
+            return view;
+        });
         QuickReply = new(quickComposer, activeAccount, () => (readMailViewModel.SelectedMessage, readMailViewModel.HasLoadedBody ? readMailViewModel.SelectedMessageBody : null));
         this.localization = localization;
         this.setup = setup;
@@ -192,6 +204,8 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         PropertyChanged?.Invoke(this, new(nameof(IsMailActive)));
         PropertyChanged?.Invoke(this, new(nameof(SecondaryView)));
     }
+    public Task RefreshActiveAttachmentsAsync() => attachmentsView.IsValueCreated && ReferenceEquals(ActiveView, attachmentsView.Value)
+        && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel { IsBusy: false, HasMessageFilter: false } files ? files.LoadAsync() : Task.CompletedTask;
     private Task OnAccountChanged() => ReadMail.ReloadAccountAsync();
     private void OnExecutionFailed(string command) => UpdateSyncStatus("error");
     private void OnCultureChanged(object? sender, EventArgs e)

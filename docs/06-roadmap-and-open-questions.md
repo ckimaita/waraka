@@ -77,3 +77,7 @@ See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/
 ## Owner-approved lean Windows v1 — 2026-11-01
 
 [ADR 0023](adr/0023-lean-windows-v1-scope.md) supersedes broader launch gates. Windows only; accept newsletter fidelity limitations; local Calendar/Contacts; required #73 Library with receipt attachment-text/OCR post-v1. DAV/Graph, later platforms, expanded tasks/notes/travel/free-busy, #72, YARA/feed and broad compatibility/performance campaigns are post-v1. Preserve the essential security/reliability floor. Canonical product-spec section 8 now contains the five-step delivery sequence; no feature is considered implemented by this scope cut.
+
+## Current product priority: Contacts before Calendar
+
+Owner clarification: first use is personal email. Finish Contacts #41 usability and mail/compose integration first, with attachment exclusion #74 in the next batch. Calendar #33/#34 follows; Calendar and Library #73 both remain required v1. The canonical sequence is product-spec section 8; no new compatibility or provider campaign is added.

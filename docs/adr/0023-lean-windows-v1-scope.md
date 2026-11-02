@@ -29,3 +29,7 @@ Correct account/recipient routing; durable drafts/outbox and uncertain-send hand
 The canonical product register owns scope/status. Old reports and issue import snapshots are historical; this explicit owner decision supersedes their wider launch gates. Detailed bounded parser/storage choices still need evidence/ADRs; a spike is time-boxed to its implementation decision, not an invitation to expand the release matrix.
 
 CI follows this boundary: default Windows build/tests and secret scanning remain active. Later-platform, Nextcloud/Radicale and broad performance diagnostic jobs are explicit workflow-dispatch options; preserved diagnostics do not become Windows release gates.
+
+## Owner sequencing follow-up — personal email first
+
+Finish the personal Contacts experience before the Calendar UI/completion pass. Contacts #41 is the active product slice; attachment exclusion #74 belongs in the same next batch. Calendar #33/#34 remains required v1 and follows Contacts, alongside the already-required #73 Library delivery. No provider scope or security requirement changes. This explicit owner priority supersedes any earlier Calendar-first interpretation of delivery step 2.

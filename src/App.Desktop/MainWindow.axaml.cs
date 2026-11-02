@@ -60,6 +60,7 @@ public partial class MainWindow : Window
                     if (update.Stage is "completed" or "folders")
                     {
                         await viewModel.ReadMail.LoadFoldersAsync(lifetime.Token);
+                        if (update.Stage == "completed") await viewModel.RefreshActiveAttachmentsAsync();
                         if (update.Stage == "completed" && viewModel.ReadMail.SelectedFolder is { } folder) await viewModel.ReadMail.LoadAsync(folder.Id, lifetime.Token, preferredMessageId: viewModel.ReadMail.SelectedMessage?.Id);
                     }
                 }
@@ -75,6 +76,31 @@ public partial class MainWindow : Window
             var command = keys.Resolve(e, context, editing);
             if (command is null) return;
             e.Handled = true; await viewModel.Commands.ExecuteAsync(command);
+        };
+        var checkingContactClose = false; var waitingForContacts = false;
+        Closing += async (_, args) =>
+        {
+            if (viewModel.HasActiveContactWork)
+            {
+                args.Cancel = true; if (waitingForContacts) return; waitingForContacts = true;
+                try { await viewModel.WaitForContactWorkAsync(); } finally { waitingForContacts = false; }
+                Close(); return;
+            }
+            if (!viewModel.HasUnsavedContacts) return;
+            args.Cancel = true; if (checkingContactClose) return; checkingContactClose = true;
+            try
+            {
+                var strings = global::App.UI.Localization.ResourceLocalizationService.Shared;
+                var keep = new Button { Content = strings.GetString("ContactsKeepEditing"), IsCancel = true, IsDefault = true };
+                var discard = new Button { Content = strings.GetString("ContactsDiscard") };
+                var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12 }; buttons.Children.Add(keep); buttons.Children.Add(discard);
+                var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 }; panel.Children.Add(new TextBlock { Text = strings.GetString("ContactsDiscardPrompt"), TextWrapping = Avalonia.Media.TextWrapping.Wrap }); panel.Children.Add(buttons);
+                var dialog = new Window { Title = strings.GetString("ContactsUnsavedTitle"), Width = 440, Height = 190, CanResize = false, Content = panel };
+                keep.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync("contacts.edit.keep"); dialog.Close(false); };
+                discard.Click += async (_, _) => { await viewModel.Commands.ExecuteAsync("contacts.edit.discard"); dialog.Close(true); };
+                if (await dialog.ShowDialog<bool>(this) && !viewModel.HasUnsavedContacts) Close(); else viewModel.Navigate(ShellDestination.Contacts);
+            }
+            finally { checkingContactClose = false; }
         };
         viewModel.ComposeRequested += view =>
         {

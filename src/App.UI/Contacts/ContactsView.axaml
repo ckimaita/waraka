@@ -1,19 +1,38 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:App.UI.Contacts" xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Contacts.ContactsView" x:DataType="vm:ContactsViewModel">
- <Grid IsEnabled="{Binding CanEdit}" RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="12">
-  <TextBlock Text="{loc:Loc LocalWorkspaceNotice}" TextWrapping="Wrap"/>
-  <WrapPanel Grid.Row="1"><TextBox Width="240" Text="{Binding Search}" PlaceholderText="{loc:Loc Search}" AutomationProperties.Name="{loc:Loc Search}"/><Button Content="{loc:Loc Search}" Click="OnSearch"/><Button Content="{loc:Loc LocalContactNew}" Click="OnNew"/><Button Content="{loc:Loc ContactsImport}" Click="OnImport"/><Button Content="{loc:Loc ContactsExport}" Click="OnExport"/></WrapPanel>
-  <Grid Grid.Row="2" ColumnDefinitions="260,Auto,*" IsEnabled="{Binding CanEdit}">
-   <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{loc:Loc NavContacts}"><ListBox.ItemTemplate><DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding DisplayName}"/></DataTemplate></ListBox.ItemTemplate></ListBox>
-   <GridSplitter Grid.Column="1" Width="6"/>
-   <ScrollViewer Grid.Column="2"><StackPanel Margin="16,0,0,0" Spacing="8">
-    <TextBlock Text="{loc:Loc LocalContactName}"/><TextBox Text="{Binding DisplayName}" AutomationProperties.Name="{loc:Loc LocalContactName}"/>
-    <TextBlock Text="{loc:Loc LocalContactEmails}"/><TextBox Text="{Binding Emails}" AcceptsReturn="True" MinHeight="65" AutomationProperties.Name="{loc:Loc LocalContactEmails}"/>
-    <TextBlock Text="{loc:Loc LocalContactPhones}"/><TextBox Text="{Binding Phones}" AcceptsReturn="True" MinHeight="65" AutomationProperties.Name="{loc:Loc LocalContactPhones}"/>
-    <TextBlock Text="{loc:Loc LocalContactNotes}"/><TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="100" AutomationProperties.Name="{loc:Loc LocalContactNotes}"/>
-    <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="{loc:Loc LocalWorkspaceSave}" Click="OnSave"/><Button Content="{loc:Loc LocalWorkspaceDelete}" Click="OnDelete"/></StackPanel>
-    <StackPanel IsVisible="{Binding ConfirmDelete}" Spacing="6"><TextBlock Text="{loc:Loc LocalContactDeletePrompt}"/><Button Content="{loc:Loc LocalWorkspaceConfirmDelete}" Click="OnConfirmDelete"/><Button Content="{loc:Loc Cancel}" Click="OnCancelDelete"/></StackPanel>
-    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/><TextBlock Text="{Binding TransferResult}" TextWrapping="Wrap"/><TextBlock Text="{loc:Loc ContactsTransferNotice}" TextWrapping="Wrap"/>
-   </StackPanel></ScrollViewer>
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="using:App.UI.Localization" x:Class="App.UI.Contacts.ContactsView" x:CompileBindings="False">
+ <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Background="{DynamicResource BgAppBrush}" IsEnabled="{Binding CanEdit}">
+  <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="{loc:Loc NavContacts}" Classes="section-title"/><TextBlock Text="{loc:Loc ContactsLocalNotice}" Classes="muted"/></StackPanel><WrapPanel Grid.Column="1" IsEnabled="{Binding CanBrowse}"><Button Content="{loc:Loc ContactsImport}" Click="OnImport"/><Button Content="{loc:Loc ContactsExport}" Click="OnExport"/><Button Content="{loc:Loc LocalContactNew}" Click="OnNew"/></WrapPanel></Grid>
+  <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsEnabled="{Binding CanBrowse}"><TextBox Text="{Binding Search}" PlaceholderText="{loc:Loc ContactsSearchHint}" AutomationProperties.Name="{loc:Loc Search}"/><Button Grid.Column="1" Content="{loc:Loc Search}" Click="OnSearch"/><TextBlock Grid.Column="2" Text="{Binding PageSummary}" VerticalAlignment="Center"/></Grid>
+  <Grid Grid.Row="2" ColumnDefinitions="300,6,*">
+   <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsEnabled="{Binding CanBrowse}" AutomationProperties.Name="{loc:Loc NavContacts}">
+    <ListBox.ItemTemplate><DataTemplate><Grid ColumnDefinitions="44,*" Margin="4,8" ColumnSpacing="10"><Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentSoftBrush}"><TextBlock Text="{Binding Initials}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/></Border><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Subtitle}" Classes="muted" TextTrimming="CharacterEllipsis"/></StackPanel></Grid></DataTemplate></ListBox.ItemTemplate>
+   </ListBox>
+   <GridSplitter Grid.Column="1"/>
+   <ScrollViewer Grid.Column="2" Margin="16,0,0,0">
+    <Grid>
+     <StackPanel IsVisible="{Binding ShowEmptyDetail}" Spacing="12" Margin="24"><TextBlock Text="{loc:Loc ContactsChooseTitle}" FontSize="22"/><TextBlock Text="{loc:Loc ContactsChooseHint}" TextWrapping="Wrap"/></StackPanel>
+     <StackPanel IsVisible="{Binding HasContact}" Spacing="16">
+      <Border Classes="card"><StackPanel Spacing="12"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="14"><Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource AccentSoftBrush}"><TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><SelectableTextBlock Grid.Column="1" Text="{Binding Selected.DisplayName}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/></Grid><WrapPanel><Button Content="{loc:Loc ContactsEdit}" Click="OnEdit"/><Button Content="{loc:Loc ContactsSendEmail}" IsEnabled="{Binding HasEmails}" Click="OnSendEmail"/><Button Content="{loc:Loc LocalWorkspaceDelete}" Click="OnDelete"/></WrapPanel></StackPanel></Border>
+      <StackPanel IsVisible="{Binding ConfirmDelete}" Spacing="8"><TextBlock Text="{loc:Loc LocalContactDeletePrompt}" TextWrapping="Wrap"/><WrapPanel><Button Content="{loc:Loc LocalWorkspaceConfirmDelete}" Click="OnConfirmDelete"/><Button Content="{loc:Loc Cancel}" Click="OnCancelDelete"/></WrapPanel></StackPanel>
+      <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{loc:Loc ContactsEmailHeading}" FontWeight="SemiBold"/><TextBlock IsVisible="{Binding !HasEmails}" Text="{loc:Loc ContactsNoEmail}" Classes="muted"/><ItemsControl ItemsSource="{Binding Selected.Emails}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,3"><SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center"/><Button Grid.Column="1" Content="{loc:Loc ContactsCopy}" Tag="{Binding}" Click="OnCopyEmail" AutomationProperties.Name="{loc:Loc ContactsCopyEmail}"/><Button Grid.Column="2" Content="{loc:Loc ContactsSendEmail}" Tag="{Binding}" Click="OnSendEmail"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{loc:Loc ContactsPhoneHeading}" FontWeight="SemiBold"/><TextBlock IsVisible="{Binding !HasPhones}" Text="{loc:Loc ContactsNoPhone}" Classes="muted"/><ItemsControl ItemsSource="{Binding Selected.Phones}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" Margin="0,3"><SelectableTextBlock Text="{Binding}" TextWrapping="Wrap"/><Button Grid.Column="1" Content="{loc:Loc ContactsCopy}" Tag="{Binding}" Click="OnCopyPhone" AutomationProperties.Name="{loc:Loc ContactsCopyPhone}"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Classes="card" IsVisible="{Binding HasNotes}"><StackPanel Spacing="8"><TextBlock Text="{loc:Loc LocalContactNotes}" FontWeight="SemiBold"/><SelectableTextBlock Text="{Binding Selected.Notes}" TextWrapping="Wrap"/></StackPanel></Border>
+     </StackPanel>
+     <StackPanel IsVisible="{Binding IsEditing}" Spacing="12">
+      <TextBlock Text="{Binding EditorTitle}" FontSize="22" FontWeight="SemiBold"/>
+      <TextBlock Text="{loc:Loc LocalContactName}"/><TextBox x:Name="ContactName" Text="{Binding DisplayName}" AutomationProperties.Name="{loc:Loc LocalContactName}"/>
+      <TextBlock Text="{loc:Loc ContactsEmailHeading}" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding EmailFields}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,3"><TextBox Text="{Binding Value}" AutomationProperties.Name="{loc:Loc ContactsEmailHeading}"/><Button Grid.Column="1" Content="{loc:Loc ContactsRemove}" Tag="{Binding}" Click="OnRemoveEmail" AutomationProperties.Name="{loc:Loc ContactsRemoveEmail}"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <Button Content="{loc:Loc ContactsAddEmail}" IsEnabled="{Binding CanAddEmail}" Click="OnAddEmail"/>
+      <TextBlock Text="{loc:Loc ContactsPhoneHeading}" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding PhoneFields}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,3"><TextBox Text="{Binding Value}" AutomationProperties.Name="{loc:Loc ContactsPhoneHeading}"/><Button Grid.Column="1" Content="{loc:Loc ContactsRemove}" Tag="{Binding}" Click="OnRemovePhone" AutomationProperties.Name="{loc:Loc ContactsRemovePhone}"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <Button Content="{loc:Loc ContactsAddPhone}" IsEnabled="{Binding CanAddPhone}" Click="OnAddPhone"/>
+      <TextBlock Text="{loc:Loc LocalContactNotes}"/><TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="100" AutomationProperties.Name="{loc:Loc LocalContactNotes}"/>
+      <WrapPanel><Button Content="{loc:Loc LocalWorkspaceSave}" IsEnabled="{Binding CanSave}" Click="OnSave"/><Button Content="{loc:Loc Cancel}" Click="OnCancelEdit"/></WrapPanel>
+      <StackPanel IsVisible="{Binding ConfirmDiscard}" Spacing="8"><TextBlock Text="{loc:Loc ContactsDiscardPrompt}" TextWrapping="Wrap"/><WrapPanel><Button Content="{loc:Loc ContactsDiscard}" Click="OnDiscardEdit"/><Button Content="{loc:Loc ContactsKeepEditing}" Click="OnKeepEditing"/></WrapPanel></StackPanel>
+     </StackPanel>
+    </Grid>
+   </ScrollViewer>
   </Grid>
+  <StackPanel Grid.Row="3" Spacing="4"><TextBlock Text="{Binding Status}" TextWrapping="Wrap"/><TextBlock Text="{Binding TransferResult}" TextWrapping="Wrap"/><Expander Header="{loc:Loc ContactsTransferHelp}"><TextBlock Text="{loc:Loc ContactsTransferNotice}" TextWrapping="Wrap"/></Expander></StackPanel>
  </Grid>
 </UserControl>

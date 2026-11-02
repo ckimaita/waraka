@@ -22,10 +22,10 @@ public sealed class LocalWorkspaceTests : IAsyncLifetime
     [Fact]
     public async Task PersonalContactsSurviveReopenWithoutAdoptingHistoricalOwnership()
     {
-        var store = new LocalContactStore(connections, writes); Assert.Empty(await store.ListAsync());
+        var store = new LocalContactStore(connections, writes); Assert.Empty(await store.ListAsync()); Assert.Null(await store.FindAsync(90));
         var id = await store.SaveAsync(new(0, "Jane", ["jane@example.test", "JANE@example.test"], ["+1 555 0100"], "private notes"));
         var reopened = new LocalContactStore(new(path), writes); var contact = Assert.Single(await reopened.ListAsync("jane@example"));
-        Assert.Equal(id, contact.Id); Assert.Single(contact.Emails); Assert.Equal("private notes", contact.Notes);
+        Assert.Single(await reopened.ListAsync("0100")); Assert.Equal(id, contact.Id); Assert.Single(contact.Emails); Assert.Equal("private notes", contact.Notes);
         await reopened.SaveAsync(contact with { DisplayName = "Updated", Emails = ["new@example.test"], Notes = "changed" });
         Assert.Empty(await reopened.ListAsync("jane@example")); Assert.Equal("Updated", Assert.Single(await reopened.ListAsync()).DisplayName);
         await Assert.ThrowsAsync<InvalidOperationException>(() => store.SaveAsync(new(90, "Do not overwrite", [], [], "")));

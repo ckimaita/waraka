@@ -79,14 +79,14 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     public event Func<AttachmentOccurrence, Task>? GoToMessage;
     public async Task LoadAsync(bool reset = true)
     {
-        if (IsBusy) return; if (reset) offset = 0; IsBusy = true; SetStatus("StatusLoading");
+        if (IsBusy) return; var selectedId = Selected?.Id; if (reset) offset = 0; IsBusy = true; SetStatus("StatusLoading");
         try
         {
             var types = new[] { (Pdf, "pdf"), (Word, "word"), (Excel, "excel"), (Images, "images"), (Archives, "archives"), (Other, "other") }.Where(p => p.Item1).Select(p => p.Item2).ToArray();
-            var page = await service.QueryAsync(new(Search, DirectionIndex == 1 ? "received" : DirectionIndex == 2 ? "sent" : null, types,
+            var page = await service.QueryAsync(new(Search, messageId is not null ? (DirectionIndex == 1 ? "received" : DirectionIndex == 2 ? "sent" : null) : null, types,
                 string.IsNullOrWhiteSpace(Sender) ? null : Sender.Trim(), ParseDate(FromDate), ParseDate(BeforeDate), MinimumBytes, MaximumBytes,
                 SortIndex switch { 1 => "name", 2 => "size", 3 => "type", _ => "newest" }, offset, 100, IsGrouped, messageId));
-            Selected = null; Rows = page.Items; displayedOffset = offset; total = page.Total; SetStatus("StatusReady"); Changed(nameof(Count));
+            Rows = page.Items; Selected = Rows.FirstOrDefault(row => row.Id == selectedId); displayedOffset = offset; total = page.Total; SetStatus("StatusReady"); Changed(nameof(Count));
         }
         catch (FormatException) { SetStatus("AttachmentInvalidFilters"); }
         catch { SetStatus("StatusError"); }

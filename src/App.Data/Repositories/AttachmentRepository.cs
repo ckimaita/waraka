@@ -44,6 +44,8 @@ public sealed class AttachmentRepository(SqliteWriteQueue writes, SqliteConnecti
         if (query.Offset < 0 || query.Limit is < 1 or > 500) throw new ArgumentOutOfRangeException(nameof(query));
         await using var connection = await connections.OpenAsync(token); await using var command = connection.CreateCommand();
         var where = "f.account_id=$account AND a.is_inline=0 AND instr(lower(a.filename),lower($search))>0";
+        // Global browsing excludes special folders; explicit source-message access remains available.
+        if (query.MessageId is null) where += " AND COALESCE(lower(f.role),'') NOT IN ('sent','drafts','junk','trash')";
         command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$search", query.Search);
         void Filter(string sql, string key, object? value) { if (value is null) return; where += " AND " + sql; command.Parameters.AddWithValue(key, value); }
         Filter("m.id=$message", "$message", query.MessageId);

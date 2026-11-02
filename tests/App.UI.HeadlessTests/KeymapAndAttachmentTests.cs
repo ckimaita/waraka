@@ -31,11 +31,18 @@ public sealed class KeymapAndAttachmentTests
     {
         var service = new Files(); var model = new AttachmentsViewModel(service) { Search = "report", Pdf = true, DirectionIndex = 1, Sender = "a@example.test" };
         await model.LoadAsync(); Assert.Single(model.Rows); Assert.Equal(0, service.Copies);
-        Assert.Equal("report", service.Query!.Search); Assert.Equal("received", service.Query.Direction); Assert.Equal("pdf", Assert.Single(service.Query.Types!));
+        Assert.Equal("report", service.Query!.Search); Assert.Null(service.Query.Direction); Assert.Equal("pdf", Assert.Single(service.Query.Types!));
         await model.NextAsync(); Assert.Equal(100, service.Query.Offset);
         await model.ChangeViewAsync("sender"); Assert.True(model.IsGrouped); Assert.True(service.Query.BySender); Assert.Single(model.Groups);
         await model.ChangeViewAsync("grid"); Assert.True(model.IsGrid); Assert.False(model.IsGrouped);
         model.Selected = model.Rows[0]; using var destination = new MemoryStream(); await model.ExportAsync(destination); Assert.Equal(1, service.Copies);
+    }
+    [Fact]
+    public async Task GlobalAttachmentBrowsingIgnoresLegacyDirectionAndMessageScopeStaysExplicit()
+    {
+        var service = new Files(); var model = new AttachmentsViewModel(service) { DirectionIndex = 2 }; await model.LoadAsync(); Assert.Null(service.Query!.Direction); Assert.Null(service.Query.MessageId);
+        await model.ShowMessageAsync("sent-message"); Assert.Equal("sent-message", service.Query.MessageId); model.Selected = Assert.Single(model.Rows); await model.LoadAsync(); Assert.NotNull(model.Selected);
+        await model.ClearMessageFilterAsync(); Assert.Null(service.Query.MessageId);
     }
     private sealed class Files : IAttachmentService
     {
