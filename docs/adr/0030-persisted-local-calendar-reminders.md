@@ -1,6 +1,6 @@
 # ADR 0030: Persisted local Calendar reminders
 
-Date: 2026-11-01. Status: DEFAULT, lean Windows v1 CAL-2 / #34 implementation. No new dependency.
+Date: 2026-11-01. Status: DEFAULT, lean Windows v1 CAL-2 / #33 implementation. No new dependency.
 
 ## Supported alarms and scheduling
 

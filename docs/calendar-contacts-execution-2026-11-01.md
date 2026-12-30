@@ -14,4 +14,4 @@ Implementation limits and standards evidence: [ADR 0025](adr/0025-calendar-grids
 
 ## Remaining v1 work
 
-Calendar exception editing, persisted reminders/notifications and ICS import/export; focused Contacts workflow acceptance and optional detail polish; required Library #73 extraction/tabs; essential account-removal/image-worker/certificate gaps; final finite Windows release checklist. No later-platform or newsletter campaign is reintroduced.
+Calendar exception editing, persisted reminders/notifications and ICS import/export; focused Contacts workflow acceptance and optional detail polish; required Library #72 extraction/tabs; essential account-removal/image-worker/certificate gaps; final finite Windows release checklist. No later-platform or newsletter campaign is reintroduced.

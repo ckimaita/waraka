@@ -4,15 +4,21 @@
     <StackPanel Spacing="8">
       <TextBlock Text="{loc:Loc NavAttachments}" Classes="section-title" />
       <WrapPanel>
+        <Button Classes="nav" Classes.current="{Binding IsFilesTab}" Content="{loc:Loc LibraryFiles}" Tag="library.tab.files" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryFiles}" />
+        <Button Classes="nav" Classes.current="{Binding IsLinksTab}" Content="{loc:Loc LibraryLinks}" Tag="library.tab.links" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryLinks}" />
+        <Button Classes="nav" Classes.current="{Binding IsCodesTab}" Content="{loc:Loc LibraryCodesBookings}" Tag="library.tab.codes" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryCodesBookings}" />
+        <Button Classes="nav" Classes.current="{Binding IsReceiptsTab}" Content="{loc:Loc LibraryReceipts}" Tag="library.tab.receipts" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryReceipts}" />
+      </WrapPanel>
+      <WrapPanel IsVisible="{Binding IsFilesTab}">
         <Button IsVisible="{Binding HasMessageFilter}" Content="{loc:Loc MailAllAttachments}" Tag="att.message.clear" Click="OnCommand" AutomationProperties.Name="{loc:Loc MailAllAttachments}" />
         <TextBox Width="220" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{loc:Loc AttachmentSearch}" AutomationProperties.Name="{loc:Loc AttachmentSearch}" />
         <Button Content="{loc:Loc AttachmentApply}" Tag="att.refresh" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentApply}" />
         <Button Classes="nav" Classes.current="{Binding IsList}" Content="{loc:Loc AttachmentList}" Tag="att.view.list" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentList}" />
         <Button Classes="nav" Classes.current="{Binding IsGrid}" Content="{loc:Loc AttachmentGrid}" Tag="att.view.grid" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentGrid}" />
         <Button Classes="nav" Classes.current="{Binding IsGrouped}" Content="{loc:Loc AttachmentBySender}" Tag="att.view.sender" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentBySender}" />
-      </WrapPanel><TextBlock Text="{Binding Count}" />
+      </WrapPanel><TextBlock IsVisible="{Binding IsFilesTab}" Text="{Binding Count}" />
     </StackPanel>
-    <Grid Grid.Row="1" Margin="0,12">
+    <Grid Grid.Row="1" Margin="0,12" IsVisible="{Binding IsFilesTab}">
       <Grid.ColumnDefinitions><ColumnDefinition Width="200" MinWidth="160" MaxWidth="400" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" MinWidth="240" /><ColumnDefinition Width="240" /></Grid.ColumnDefinitions>
       <GridSplitter x:Name="FilterSplitter" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="True" KeyboardIncrement="16" Background="{DynamicResource BorderBrush}" AutomationProperties.Name="{loc:Loc AttachmentResizeFilters}" ToolTip.Tip="{loc:Loc AttachmentResizeFilters}" />
       <Border Classes="card" Padding="12"><ScrollViewer><StackPanel Spacing="8" IsEnabled="{Binding !IsBusy}">
@@ -88,7 +94,83 @@
         <Button Content="{loc:Loc AttachmentGoToEmail}" Tag="att.email" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentGoToEmail}" />
       </StackPanel></ScrollViewer></Border>
     </Grid>
-    <StackPanel Grid.Row="2" Spacing="8">
+    <Grid Grid.Row="1" Margin="0,12" IsVisible="{Binding IsLibraryTab}" RowDefinitions="Auto,*" ColumnDefinitions="*,300" RowSpacing="10" ColumnSpacing="12">
+      <WrapPanel Grid.ColumnSpan="2">
+        <TextBox Width="220" Text="{Binding LibrarySearch, Mode=TwoWay}" PlaceholderText="{loc:Loc LibrarySearch}" AutomationProperties.Name="{loc:Loc LibrarySearch}" />
+        <TextBox Width="180" IsVisible="{Binding IsLinksTab}" Text="{Binding LibraryDomain, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryDomain}" AutomationProperties.Name="{loc:Loc LibraryDomain}" />
+        <TextBox Width="180" IsVisible="{Binding IsLinksTab}" Text="{Binding LibrarySender, Mode=TwoWay}" PlaceholderText="{loc:Loc LibrarySender}" AutomationProperties.Name="{loc:Loc LibrarySender}" />
+        <TextBox Width="120" IsVisible="{Binding IsLinksTab}" Text="{Binding LibrarySince, Mode=TwoWay}" PlaceholderText="{loc:Loc LibrarySince}" AutomationProperties.Name="{loc:Loc LibrarySince}" />
+        <TextBox Width="120" IsVisible="{Binding IsLinksTab}" Text="{Binding LibraryBefore, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryBefore}" AutomationProperties.Name="{loc:Loc LibraryBefore}" />
+        <CheckBox IsVisible="{Binding IsLinksTab}" IsChecked="{Binding ShowAllLinks, Mode=TwoWay}" Content="{loc:Loc LibraryShowAll}" AutomationProperties.Name="{loc:Loc LibraryShowAll}" />
+        <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryAll}" Tag="library.codes.all" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryAll}" />
+        <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryVerification}" Tag="library.codes.verification" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryVerification}" />
+        <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryShipping}" Tag="library.codes.shipping" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryShipping}" />
+        <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryBookings}" Tag="library.codes.bookings" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryBookings}" />
+        <TextBox Width="150" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryMerchant, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryMerchant}" AutomationProperties.Name="{loc:Loc LibraryMerchant}" />
+        <TextBox Width="120" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryYear, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryYear}" AutomationProperties.Name="{loc:Loc LibraryYear}" />
+        <TextBox Width="120" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibrarySince, Mode=TwoWay}" PlaceholderText="{loc:Loc LibrarySince}" AutomationProperties.Name="{loc:Loc LibrarySince}" />
+        <TextBox Width="120" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryBefore, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryBefore}" AutomationProperties.Name="{loc:Loc LibraryBefore}" />
+        <TextBox Width="100" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryMinimum, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryMinimumAmount}" AutomationProperties.Name="{loc:Loc LibraryMinimumAmount}" />
+        <TextBox Width="100" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryMaximum, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryMaximumAmount}" AutomationProperties.Name="{loc:Loc LibraryMaximumAmount}" />
+        <TextBox Width="90" IsVisible="{Binding IsReceiptsTab}" Text="{Binding LibraryCurrency, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryCurrency}" AutomationProperties.Name="{loc:Loc LibraryCurrency}" />
+        <Button Content="{loc:Loc LibraryApply}" Tag="library.refresh" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryApply}" />
+        <Button IsVisible="{Binding CanExportReceipts}" Content="{loc:Loc LibraryExportCsv}" Tag="library.receipts.export" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryExportCsv}" />
+      </WrapPanel>
+      <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="12">
+        <Border Classes="card" Padding="8">
+          <Grid>
+            <TextBlock IsVisible="{Binding IsLibraryEmpty}" Text="{Binding LibraryStatus}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ListBox ItemsSource="{Binding LibraryRows}" SelectedItem="{Binding SelectedLibraryRow, Mode=TwoWay}" AutomationProperties.Name="{Binding LibraryTabLabel}">
+              <ListBox.ItemTemplate><DataTemplate>
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,10">
+                  <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding SourceCount}" Foreground="{DynamicResource TextMutedBrush}" ToolTip.Tip="{loc:Loc LibraryOccurrences}" />
+                    <TextBlock Grid.Row="1" Text="{Binding Secondary}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Grid.Row="2" Text="{Binding Sender}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" />
+                  </Grid>
+                </Border>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+        </Border>
+        <Border Grid.Column="1" Classes="card" Padding="14">
+          <ScrollViewer><StackPanel Spacing="10">
+            <TextBlock Text="{Binding LibraryDisplayTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding LibraryDisplayValue}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Payload.Domain}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Payload.Provider}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Payload.Place}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Payload.Date}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Payload.Amount}" TextWrapping="Wrap" />
+            <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditMerchant, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryMerchant}" AutomationProperties.Name="{loc:Loc LibraryMerchant}" />
+            <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditDate, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryDate}" AutomationProperties.Name="{loc:Loc LibraryDate}" />
+            <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditAmount, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryAmount}" AutomationProperties.Name="{loc:Loc LibraryAmount}" />
+            <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditCurrency, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryCurrency}" AutomationProperties.Name="{loc:Loc LibraryCurrency}" />
+            <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditNumber, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryOrderNumber}" AutomationProperties.Name="{loc:Loc LibraryOrderNumber}" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Source.Subject}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.Source.Sender}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedLibraryItem.SourceCount}" ToolTip.Tip="{loc:Loc LibraryOccurrences}" />
+            <TextBlock Text="{loc:Loc LibraryUncertain}" IsVisible="{Binding LibraryNeedsReview}" TextWrapping="Wrap" />
+            <Button IsVisible="{Binding SelectedLibraryItem, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{loc:Loc LibraryCopy}" Tag="library.item.copy" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryCopy}" />
+            <Button IsVisible="{Binding CanOpenLibraryValue}" Content="{loc:Loc LibraryOpenProtected}" Tag="library.item.open" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryOpenProtected}" />
+            <Button IsVisible="{Binding CanRevealCode}" Content="{loc:Loc LibraryRevealCode}" Tag="library.code.reveal" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryRevealCode}" />
+            <Button IsVisible="{Binding CanHideCode}" Content="{loc:Loc LibraryHideCode}" Tag="library.code.reveal" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryHideCode}" />
+            <Button IsVisible="{Binding SelectedLibraryItem, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{loc:Loc LibraryGoToEmail}" Tag="library.item.email" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryGoToEmail}" />
+            <Button IsVisible="{Binding LibraryNeedsReview}" Content="{loc:Loc LibraryMarkReviewed}" Tag="library.item.review" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryMarkReviewed}" />
+            <Button IsVisible="{Binding IsReceiptsTab}" Content="{loc:Loc LibrarySaveReceipt}" Tag="library.receipt.save" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibrarySaveReceipt}" />
+            <Button IsVisible="{Binding SelectedLibraryItem, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{loc:Loc LibraryDismiss}" Tag="library.item.dismiss" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryDismiss}" />
+            <Button IsVisible="{Binding SelectedLibraryItem, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{loc:Loc LibraryShowSources}" Tag="library.sources.toggle" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryShowSources}" />
+            <ItemsControl IsVisible="{Binding LibrarySourcesExpanded}" ItemsSource="{Binding LibrarySources}"><ItemsControl.ItemTemplate><DataTemplate>
+              <Button Content="{Binding Subject}" Tag="library.source.open" Click="OnSourceCommand" HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding Subject}" />
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <WrapPanel><Button IsEnabled="{Binding CanLibraryPrevious}" Content="{loc:Loc AttachmentPreviousPage}" Tag="library.previous" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentPreviousPage}" /><Button IsEnabled="{Binding CanLibraryNext}" Content="{loc:Loc AttachmentNextPage}" Tag="library.next" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentNextPage}" /></WrapPanel>
+            <TextBlock Text="{Binding LibraryPageSummary}" TextWrapping="Wrap" />
+          </StackPanel></ScrollViewer>
+        </Border>
+      </Grid>
+    </Grid>
+    <StackPanel Grid.Row="2" Spacing="8" IsVisible="{Binding IsFilesTab}">
       <TextBlock Text="{Binding PageSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding PageSummary}" />
       <WrapPanel>
       <Button IsEnabled="{Binding CanGoPrevious}" Content="{loc:Loc AttachmentPreviousPage}" Tag="att.previous" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentPreviousPage}" />

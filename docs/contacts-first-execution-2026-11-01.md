@@ -1,6 +1,6 @@
 # Contacts-first implementation batch — 2026-11-01
 
-Owner sequencing: personal email first; Contacts #41 before Calendar #33, with ATT-9/#74 in this batch. Library #73 remains required v1. This report records local continuation after 319df11, not new published CI evidence.
+Owner sequencing: personal email first; Contacts #40 before Calendar #32, with ATT-9/#74 in this batch. Library #72 remains required v1. This report records local continuation after 319df11, not new published CI evidence.
 
 ## Implemented
 
@@ -14,7 +14,7 @@ Owner sequencing: personal email first; Contacts #41 before Calendar #33, with A
 
 ## Remaining
 
-Contact-linked recent mail/files and their navigation remain #41 work, followed by focused native clipboard/file-picker/keyboard review. Calendar polish/exception editing/reminders/ICS follows Contacts; required Library extraction/tabs remain pending. This batch does not deliver contact draft crash recovery, remote address-book sync, richer optional profile fields or later-platform release acceptance. Issue #74 remains in progress until the local change is published/reviewed; implementation is not a pushed revision yet.
+Contact-linked recent mail/files and their navigation remain #40 work, followed by focused native clipboard/file-picker/keyboard review. Calendar polish/exception editing/reminders/ICS follows Contacts; required Library extraction/tabs remain pending. This batch does not deliver contact draft crash recovery, remote address-book sync, richer optional profile fields or later-platform release acceptance. Issue #73 remains in progress until the local change is published/reviewed; implementation is not a pushed revision yet.
 
 ## Commit checkpoint
 

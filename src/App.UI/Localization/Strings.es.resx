@@ -29,7 +29,7 @@
   <data name="NavMail" xml:space="preserve"><value>Correo</value></data>
   <data name="NavCalendar" xml:space="preserve"><value>Calendario</value></data>
   <data name="NavContacts" xml:space="preserve"><value>Contactos</value></data>
-  <data name="NavAttachments" xml:space="preserve"><value>Adjuntos</value></data>
+  <data name="NavAttachments" xml:space="preserve"><value>Biblioteca</value></data>
   <data name="NavSettings" xml:space="preserve"><value>Configuración</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Waraka no pudo iniciarse. Cierra la aplicación e inténtalo de nuevo.</value></data>
   <data name="NoMessageContent" xml:space="preserve"><value>Este mensaje no tiene contenido que se pueda mostrar.</value></data>
@@ -503,4 +503,55 @@
 <data name="CalendarReminderUnsupported" xml:space="preserve"><value>Unsupported reminder schedule</value></data>
 <data name="CalendarReminderMissed" xml:space="preserve"><value>Missed or expired reminder</value></data>
 <data name="CalendarUnsupportedInput" xml:space="preserve"><value>This calendar input is outside the supported limits. Use IANA/known Windows zones without VTIMEZONE blocks, and daily/weekly/monthly/yearly recurrence with basic date rules. The original source is unchanged.</value></data>
+  <data name="LibraryFiles" xml:space="preserve"><value>Archivos</value></data>
+  <data name="LibraryLinks" xml:space="preserve"><value>Enlaces</value></data>
+  <data name="LibraryCodesBookings" xml:space="preserve"><value>Códigos y reservas</value></data>
+  <data name="LibraryReceipts" xml:space="preserve"><value>Recibos</value></data>
+  <data name="LibrarySearch" xml:space="preserve"><value>Buscar en la biblioteca</value></data>
+  <data name="LibraryDomain" xml:space="preserve"><value>Dominio</value></data>
+  <data name="LibrarySender" xml:space="preserve"><value>Remitente</value></data>
+  <data name="LibrarySince" xml:space="preserve"><value>Desde (AAAA-MM-DD)</value></data>
+  <data name="LibraryBefore" xml:space="preserve"><value>Hasta (AAAA-MM-DD)</value></data>
+  <data name="LibraryShowAll" xml:space="preserve"><value>Mostrar todos los enlaces, incluido el ruido</value></data>
+  <data name="LibraryAll" xml:space="preserve"><value>Todos</value></data>
+  <data name="LibraryVerification" xml:space="preserve"><value>Verificación</value></data>
+  <data name="LibraryShipping" xml:space="preserve"><value>Envíos</value></data>
+  <data name="LibraryBookings" xml:space="preserve"><value>Reservas</value></data>
+  <data name="LibraryMerchant" xml:space="preserve"><value>Comercio</value></data>
+  <data name="LibraryYear" xml:space="preserve"><value>Año</value></data>
+  <data name="LibraryMinimumAmount" xml:space="preserve"><value>Importe mínimo</value></data>
+  <data name="LibraryMaximumAmount" xml:space="preserve"><value>Importe máximo</value></data>
+  <data name="LibraryCurrency" xml:space="preserve"><value>Moneda</value></data>
+  <data name="LibraryApply" xml:space="preserve"><value>Aplicar filtros</value></data>
+  <data name="LibraryExportCsv" xml:space="preserve"><value>Exportar CSV</value></data>
+  <data name="LibraryOccurrences" xml:space="preserve"><value>Correos de origen</value></data>
+  <data name="LibraryUncertain" xml:space="preserve"><value>Algunos datos extraídos requieren revisión</value></data>
+  <data name="LibraryCopy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="LibraryOpenProtected" xml:space="preserve"><value>Revisar destino y abrir</value></data>
+  <data name="LibraryRevealCode" xml:space="preserve"><value>Mostrar código</value></data>
+  <data name="LibraryHideCode" xml:space="preserve"><value>Ocultar código</value></data>
+  <data name="LibraryGoToEmail" xml:space="preserve"><value>Ir al correo</value></data>
+  <data name="LibraryMarkReviewed" xml:space="preserve"><value>Guardar como revisado</value></data>
+  <data name="LibraryDismiss" xml:space="preserve"><value>Descartar elemento</value></data>
+  <data name="LibraryShowSources" xml:space="preserve"><value>Mostrar correos de origen</value></data>
+  <data name="LibraryPageSummary" xml:space="preserve"><value>Mostrando {0}–{1} de {2}</value></data>
+  <data name="LibraryNoTotals" xml:space="preserve"><value>No hay totales revisados</value></data>
+  <data name="LibraryAmount" xml:space="preserve"><value>Importe</value></data>
+  <data name="LibraryDate" xml:space="preserve"><value>Fecha</value></data>
+  <data name="LibraryOrderNumber" xml:space="preserve"><value>Número de pedido</value></data>
+  <data name="LibraryItem" xml:space="preserve"><value>Elemento de biblioteca</value></data>
+  <data name="LibraryNoItems" xml:space="preserve"><value>No hay elementos extraídos para estos filtros.</value></data>
+  <data name="LibraryInvalidFilters" xml:space="preserve"><value>Revisa los filtros de la biblioteca.</value></data>
+  <data name="LibraryLimited" xml:space="preserve"><value>Parte del contenido era demasiado grande o no compatible; los resultados pueden estar incompletos.</value></data>
+  <data name="LibraryPending" xml:space="preserve"><value>Hay mensajes locales pendientes de extracción.</value></data>
+  <data name="LibraryCopied" xml:space="preserve"><value>Copiado al portapapeles.</value></data>
+  <data name="LibraryItemReviewed" xml:space="preserve"><value>Elemento marcado como revisado.</value></data>
+  <data name="LibraryItemDismissed" xml:space="preserve"><value>Elemento descartado.</value></data>
+  <data name="LibraryExported" xml:space="preserve"><value>Lista de recibos exportada.</value></data>
+  <data name="LibraryProtectedLinkWarning" xml:space="preserve"><value>Este destino procede de un correo y Waraka no lo ha abierto ni comprobado. Revisa la dirección completa antes de continuar.</value></data>
+  <data name="LibraryVerificationCode" xml:space="preserve"><value>Código:</value></data>
+  <data name="LibraryOpen" xml:space="preserve"><value>Abrir en la biblioteca</value></data>
+  <data name="LibraryLink" xml:space="preserve"><value>Enlace</value></data>
+  <data name="LibraryReceipt" xml:space="preserve"><value>Recibo</value></data>
+  <data name="LibrarySaveReceipt" xml:space="preserve"><value>Guardar recibo</value></data>
 </root>

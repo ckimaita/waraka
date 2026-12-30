@@ -71,6 +71,11 @@ public partial class MailPlaceholderView : UserControl
     }
 
     public Task OpenPendingLinkAsync() => MessageReader.OpenPendingLinkAsync();
+    public async Task CopyVerificationCodeAsync()
+    {
+        if (DataContext is not ReadMailViewModel model || string.IsNullOrWhiteSpace(model.VerificationCode) || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+        await clipboard.SetTextAsync(model.VerificationCode);
+    }
     public async Task PrintAsync()
     {
         if (DataContext is not ReadMailViewModel model || !model.HasLoadedBody || model.SelectedMessage is not { } message || model.SelectedMessageBody is not { } body ||

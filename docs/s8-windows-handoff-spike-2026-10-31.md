@@ -1,6 +1,6 @@
 # S8 Windows attachment handoff evidence — 2026-10-31
 
-Status: **Windows checked handoff is implemented under ADR 0019; acceptance remains partial**. Initial prototype evidence and the subsequent production-flow validation are distinguished below. Owner policy is [ADR 0017](adr/0017-attachment-handoff-category-policy.md). This report does not close S8/#11 or implementation #20. No new library/dependency was added.
+Status: **Windows checked handoff is implemented under ADR 0019; acceptance remains partial**. Initial prototype evidence and the subsequent production-flow validation are distinguished below. Owner policy is [ADR 0017](adr/0017-attachment-handoff-category-policy.md). This report does not close S8/#11 or implementation #19. No new library/dependency was added.
 
 ## Reproduce
 
@@ -49,7 +49,7 @@ Full integration result: **139 passed, 1 skipped, 0 failed**. The skip is the ex
 7. Native trust services may involve independently configured antivirus behavior. The probe issues no app-level network requests, but does not establish that Windows/registered security services cannot use their own cloud settings. Resolve/document that boundary before production adoption; never promise offline-only native services without evidence. YARA integration remains S19/#30/#71.
 8. macOS quarantine/native launch behavior and Linux file-handler/origin/executable-permission behavior still require primary-source design and native evidence before their releases. Windows ADS or native success must not be presented as equivalent protection on those systems.
 
-Proceed with the Windows production boundary and destination/Office fixtures under #20, using this evidence to settle technical details. S8 stays In progress; no feature, native release gate or cross-platform acceptance is marked complete by this spike.
+Proceed with the Windows production boundary and destination/Office fixtures under #19, using this evidence to settle technical details. S8 stays In progress; no feature, native release gate or cross-platform acceptance is marked complete by this spike.
 
 ## Repository quality gate
 

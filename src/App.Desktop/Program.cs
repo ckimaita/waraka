@@ -131,6 +131,8 @@ public static class Program
             foreach (var command in new[] { ("account.discover", "AccountDiscover"), ("account.manual", "AccountManual"), ("account.test", "AccountTest"), ("account.save", "AccountSave"), ("account.cancel", "AccountCancel"), ("account.select", "AccountSelect") }) registry.Register(new(command.Item1, command.Item2, "account"));
             registry.Register(new("mail.link.open", "OpenExternalLink", "index"));
             registry.Register(new("mail.print", "PrintEmail", "index"));
+            registry.Register(new("mail.code.copy", "LibraryCopy", "index"));
+            registry.Register(new("mail.library", "LibraryOpen", "index"));
             registry.Register(new("mail.sender.copyname", "MailCopySenderName", "index"));
             registry.Register(new("mail.sender.copyaddress", "MailCopySenderAddress", "index"));
             registry.Register(new("mail.flag.toggle", "MailToggleStar", "index"));
@@ -150,6 +152,7 @@ public static class Program
             registry.Register(new("mail.view.text", "MailTogglePlain", "index"));
             foreach (var action in new[] { "reply", "replyall", "forward" }) registry.Register(new("mail." + action, "Mail" + action, "index"));
             foreach (var action in new[] { ("refresh", "AttachmentApply"), ("view.list", "AttachmentList"), ("view.grid", "AttachmentGrid"), ("view.sender", "AttachmentBySender"), ("next", "AttachmentNextPage"), ("previous", "AttachmentPreviousPage"), ("save", "AttachmentSave"), ("open", "AttachmentOpen"), ("email", "AttachmentGoToEmail") }) registry.Register(new("att." + action.Item1, action.Item2, "attachments"));
+            foreach (var command in new[] { ("library.tab.files", "LibraryFiles"), ("library.tab.links", "LibraryLinks"), ("library.tab.codes", "LibraryCodesBookings"), ("library.tab.receipts", "LibraryReceipts"), ("library.refresh", "LibraryApply"), ("library.next", "AttachmentNextPage"), ("library.previous", "AttachmentPreviousPage"), ("library.codes.all", "LibraryAll"), ("library.codes.verification", "LibraryVerification"), ("library.codes.shipping", "LibraryShipping"), ("library.codes.bookings", "LibraryBookings"), ("library.item.copy", "LibraryCopy"), ("library.item.open", "LibraryOpenProtected"), ("library.item.email", "LibraryGoToEmail"), ("library.item.review", "LibraryMarkReviewed"), ("library.item.dismiss", "LibraryDismiss"), ("library.code.reveal", "LibraryRevealCode"), ("library.sources.toggle", "LibraryShowSources"), ("library.receipts.export", "LibraryExportCsv"), ("library.receipt.save", "LibrarySaveReceipt") }) registry.Register(new(command.Item1, command.Item2, "attachments"));
             registry.Register(new CommandDefinition("help.show", "CommandHelp", "main"));
             registry.Register(new CommandDefinition("mail.search", "SearchMessages", "main"));
             registry.Register(new CommandDefinition("mail.next", "NextMessage", "reader"));

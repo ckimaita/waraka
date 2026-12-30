@@ -14,7 +14,7 @@ Owner scope: ADR 0023. This is a bounded shipping checklist, not a new compatibi
 - [ ] Calendar: local create/edit/delete, day/week/month UI, zones/all-day, common recurrence/exceptions, persisted reminders and ICS import/export.
 - [x] Contacts implementation: local CRUD/search/autocomplete and bounded vCard 3.0/4.0 import/export (ADR 0025).
 - [ ] Contacts focused native file-picker/import/export workflow acceptance.
-- [ ] Library #73: Files preserved; versioned idempotent extraction; Links; Codes/tracking; bookings/Add to calendar; editable Receipts, exact per-currency totals and safe CSV.
+- [ ] Library #72: Files preserved; versioned idempotent extraction; Links; Codes/tracking; bookings/Add to calendar; editable Receipts, exact per-currency totals and safe CSV.
 - [ ] Clearly state local Calendar/Contacts and extraction format/coverage limits; no URL/provider fetching. Receipt PDF-text/OCR remains post-v1.
 
 ## Essential floor
@@ -25,4 +25,4 @@ Owner scope: ADR 0023. This is a bounded shipping checklist, not a new compatibi
 - [ ] Migration/upgrade/restart and basic keyboard/accessibility/launch-language smoke on the shipped workflows.
 - [ ] Installation/upgrade/uninstall tested on Windows 11 x64, relevant CI and final local quality gate pass; record known limitations and release artifact.
 
-No macOS/Linux, newsletter corpus, Graph/DAV, tasks/notes/travel/free-busy, #72, YARA/feeds, exhaustive performance certification or broad native/provider matrix gates this release.
+No macOS/Linux, newsletter corpus, Graph/DAV, tasks/notes/travel/free-busy, #71, YARA/feeds, exhaustive performance certification or broad native/provider matrix gates this release.

@@ -1,6 +1,6 @@
 # ADR 0026: Contacts-first editing and global attachment scope
 
-Date: 2026-11-01. Status: DEFAULT editing/presentation choices; ATT-9 folder exclusion is owner DECIDED (#74). Scope remains lean Windows v1 under ADR 0023.
+Date: 2026-11-01. Status: DEFAULT editing/presentation choices; ATT-9 folder exclusion is owner DECIDED (#73). Scope remains lean Windows v1 under ADR 0023.
 
 ## Personal Contacts workflow
 
@@ -8,7 +8,7 @@ Use a mock-guided two-pane list/contact-card layout with initials, a useful emai
 
 Capture the edited contact identity independently of list selection. Disable browsing/import/export while editing; Cancel preserves dirty values until explicit discard, and normal main-window close prompts Keep editing/Discard for unsaved contact changes. A pending local operation is awaited without blocking the UI. Command-bar actions must honor the same busy-state guards as buttons. These are in-memory editing buffers, not contact draft autosave/crash recovery. Existing vCard UID/raw metadata remains owned by the stored contact on update.
 
-Show the first 200 matches with explicit refine-search feedback rather than implying the full address book is displayed. Name/email/phone search and a personal-only point lookup support the card and retained saved-contact detail. Personal contacts remain distinct from historical unowned/account-owned rows. Validate address fields without accepting display-name/header injection. No schema migration or new dependency is needed; richer fields and contact-linked recent mail/files remain #41 work.
+Show the first 200 matches with explicit refine-search feedback rather than implying the full address book is displayed. Name/email/phone search and a personal-only point lookup support the card and retained saved-contact detail. Personal contacts remain distinct from historical unowned/account-owned rows. Validate address fields without accepting display-name/header injection. No schema migration or new dependency is needed; richer fields and contact-linked recent mail/files remain #40 work.
 
 ## ATT-9 Files membership
 
@@ -18,4 +18,4 @@ Message-scoped attachment queries retain their explicit account-owned access, in
 
 ## Evidence / limits
 
-Tests cover role exclusions, localized names/ordinary folders, counts/group paging, account isolation, moves/role changes, shared cached blobs and explicit message access; Contacts captured edit identity, discard and close behavior, multiple addresses, recipient membership, busy commands and limit feedback. Actual headless cards fit the supported minimum in both themes with long names. No user mailbox content was used. These checks are not a complete native screen-reader/clipboard/file-picker or later-platform certification. Preserve the finite Windows checklist and required #73 Library scope.
+Tests cover role exclusions, localized names/ordinary folders, counts/group paging, account isolation, moves/role changes, shared cached blobs and explicit message access; Contacts captured edit identity, discard and close behavior, multiple addresses, recipient membership, busy commands and limit feedback. Actual headless cards fit the supported minimum in both themes with long names. No user mailbox content was used. These checks are not a complete native screen-reader/clipboard/file-picker or later-platform certification. Preserve the finite Windows checklist and required #72 Library scope.

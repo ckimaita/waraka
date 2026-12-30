@@ -1,6 +1,6 @@
 # ADR 0027: Automatic useful-contact capture
 
-Date: 2026-11-01. Status: owner DECIDED incoming and outgoing scope; DEFAULT implementation boundaries. Covers CON-6 / #75. Signature suggestions remain separate #76.
+Date: 2026-11-01. Status: owner DECIDED incoming and outgoing scope; DEFAULT implementation boundaries. Covers CON-6 / #74. Signature suggestions remain separate #75.
 
 ## Capture and ownership
 

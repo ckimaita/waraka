@@ -1,6 +1,6 @@
 # ADR 0029: Local Calendar transfer and occurrence editing
 
-Date: 2026-11-01. Status: DEFAULT, within owner-approved lean Windows v1. Covers CAL-2–4 / #33. Reminder delivery and further Calendar polish remain work; this ADR does not close #34 or #73.
+Date: 2026-11-01. Status: DEFAULT, within owner-approved lean Windows v1. Covers CAL-2–4 / #32. Reminder delivery and further Calendar polish remain work; this ADR does not close #33 or #72.
 
 ## Transfer and edit boundaries
 

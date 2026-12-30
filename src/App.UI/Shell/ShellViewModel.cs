@@ -47,11 +47,16 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         this.attachmentsView = new(() =>
         {
             var view = createAttachments();
-            if (view.DataContext is Attachments.AttachmentsViewModel files) files.GoToMessage += async item =>
+            if (view.DataContext is Attachments.AttachmentsViewModel files)
             {
-                await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId);
-                Navigate(ShellDestination.Mail);
-            };
+                files.GoToMessage += async item => { await ReadMail.OpenMessageAsync(item.FolderId, item.MessageId); Navigate(ShellDestination.Mail); };
+                files.GoToLibrarySource += async source =>
+                {
+                    if (activeAccount?.AccountId is { } current && current != source.AccountId) return;
+                    await ReadMail.OpenMessageAsync(source.FolderId.ToString(System.Globalization.CultureInfo.InvariantCulture), source.MessageId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    Navigate(ShellDestination.Mail);
+                };
+            }
             return view;
         });
         calendarView = createCalendar is null ? null : new(createCalendar);
@@ -105,6 +110,13 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
         commands.Bind("mail.layout.reset", () => { mailView.ResetPaneWidths(); return Task.CompletedTask; });
         commands.Bind("mail.link.open", () => mailView.OpenPendingLinkAsync());
         commands.Bind("mail.print", mailView.PrintAsync);
+        commands.Bind("mail.code.copy", mailView.CopyVerificationCodeAsync);
+        commands.Bind("mail.library", async () =>
+        {
+            if (ReadMail.SelectedMessage?.Id is not { } id || !long.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var localId)) return;
+            if (attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel files) await files.ShowLibraryMessageAsync(localId);
+            Navigate(ShellDestination.Attachments);
+        });
         commands.Bind("mail.sender.copyname", () => mailView.CopySenderAsync(true));
         commands.Bind("mail.sender.copyaddress", () => mailView.CopySenderAsync(false));
         commands.Bind("mail.quickreply", () => { QuickReply.Toggle(ReadMail.SelectedMessage, ReadMail.HasLoadedBody ? ReadMail.SelectedMessageBody : null); if (QuickReply.IsOpen) mailView.FocusQuickReply(); return Task.CompletedTask; });

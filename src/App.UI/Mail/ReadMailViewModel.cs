@@ -7,7 +7,7 @@ using NodaTime;
 
 namespace App.UI.Mail;
 
-public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock clock, IRemoteContentPolicy? remotePolicy = null, IMailActionService? actions = null) : INotifyPropertyChanged
+public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock clock, IRemoteContentPolicy? remotePolicy = null, IMailActionService? actions = null, App.Core.Library.ILibraryService? library = null) : INotifyPropertyChanged
 {
     private IReadOnlyList<MailFolder> folders = [];
     private MailFolder? selectedFolder;
@@ -27,6 +27,8 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public bool ShowPlainText { get => showPlainText; set => SetField(ref showPlainText, value); }
     private int loadVersion, bodyVersion, foldersVersion, actionVersion;
     private readonly HashSet<string> remoteImageSenders = new(StringComparer.OrdinalIgnoreCase);
+    private App.Core.Library.LibraryItem? extractedCode;
+    private int libraryCodeVersion;
 
     public int SortIndex { get; set; }
     public bool UnreadFirst { get; set; }
@@ -165,6 +167,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
         {
             if (SetField(ref selectedMessage, value))
             {
+                extractedCode = null; libraryCodeVersion++; OnPropertyChanged(nameof(HasExtractedCode)); OnPropertyChanged(nameof(VerificationCodeDisplay));
                 selectedIndex = value is null ? -1 : messages.ToList().IndexOf(value);
                 BlockRemoteImages = !AlwaysLoadRemoteImagesForSender;
                 _ = LoadBodyAsync(value?.Id, markRead: true);
@@ -190,6 +193,9 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
     public bool HasCcRecipients => !string.IsNullOrWhiteSpace(CcRecipients);
     public bool HasMessageAttachments => SelectedMessageBody?.Attachments.Count > 0;
     public string SmimeStatus => SelectedMessageBody?.Smime is { } state && state != App.Core.Security.SmimeState.None ? Localization.ResourceLocalizationService.Shared.GetString("SmimeState" + state) : "";
+    public bool HasExtractedCode => extractedCode is not null;
+    public string VerificationCodeDisplay => extractedCode?.Payload.Value is { Length: > 0 } ? "••••••" : "";
+    public string? VerificationCode => extractedCode?.Payload.Value;
     public bool BlockRemoteImages
     {
         get => blockRemoteImages;
@@ -372,6 +378,7 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
             BlockRemoteImages = !allow;
             HasLoadedBody = true;
             SelectedMessageBody = body;
+            await LoadExtractedCodeAsync(messageId, cancellationToken);
             if (markRead && IsReaderVisible && !IsApplyingAction && actionAtOpen == actionVersion && SelectedMessage?.IsUnread == true && actions is not null)
             {
                 // An explicit open marks only that message, never a multi-selection.
@@ -389,6 +396,21 @@ public sealed class ReadMailViewModel(IReadMailService mailService, IAppClock cl
             HasLoadedBody = false;
             SelectedMessageBody = new MailMessageBody(messageId, Localization.ResourceLocalizationService.Shared.GetString("MessageLoadFailed"), null, []);
         }
+    }
+
+    private async Task LoadExtractedCodeAsync(string messageId, CancellationToken token)
+    {
+        var version = ++libraryCodeVersion;
+        if (library is null || !long.TryParse(messageId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var localMessageId)) return;
+        var account = library.AccountId;
+        try
+        {
+            var page = await library.QueryAsync(new(App.Core.Library.LibraryTab.CodesAndBookings, Limit: 25, MessageId: localMessageId, Kind: App.Core.Library.LibraryKind.Code), token);
+            if (version != libraryCodeVersion || SelectedMessage?.Id != messageId || account != library.AccountId) return;
+            extractedCode = page.Items.FirstOrDefault(item => item.Kind == App.Core.Library.LibraryKind.Code);
+            OnPropertyChanged(nameof(HasExtractedCode)); OnPropertyChanged(nameof(VerificationCodeDisplay));
+        }
+        catch { if (version == libraryCodeVersion) { extractedCode = null; OnPropertyChanged(nameof(HasExtractedCode)); OnPropertyChanged(nameof(VerificationCodeDisplay)); } }
     }
 
     public async Task AllowSenderAsync()

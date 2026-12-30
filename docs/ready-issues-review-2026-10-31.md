@@ -6,14 +6,14 @@ Reviewed the live private Waraka Build project through GitHub CLI. Eight items w
 |---|---|---|
 | [#4 S1](https://github.com/ckimaita/waraka/issues/4) | Partly | Controlled reader lifecycle/security checks can advance. Real-newsletter layout acceptance still needs the owner-approved corpus, explicitly kept pending; synthetic samples cannot replace it. Native acceptance on each later OS remains required. |
 | [#7 S4](https://github.com/ckimaita/waraka/issues/7) | Yes, controlled slice | Extend MIME/draft/attachment/threading tests. Native RTL/IME/keyboard/accessibility evidence remains an acceptance gate; no rich-editor replacement is needed. |
-| [#13 S10](https://github.com/ckimaita/waraka/issues/13) | Yes, spike | Prototype and prove actual Windows image-worker restrictions, resource limits and failure recovery before choosing an isolation backend. A separate process alone is not a sandbox. Keep later-OS evidence separate. |
-| [#23 ACC-4](https://github.com/ckimaita/waraka/issues/23) | Yes | Implement controlled incremental-sync/capability/fallback fixtures after verifying the pinned MailKit API. Preserve pending edits and durable cursors; live credentials are not required to start. |
-| [#25 Drafts/SMTP](https://github.com/ckimaita/waraka/issues/25) | Partly | Controlled provider/restart/uncertain-send tests can advance. #7 is an explicit prerequisite for full acceptance; Ready does not waive it. Live interoperability remains separately authorized. |
-| [#28 labels](https://github.com/ckimaita/waraka/issues/28) | Yes | Inspect current provider capability/data boundaries, expose only supplied labels and test unsupported/account-isolated behavior. Do not invent provider APIs or label data. |
-| [#44 NFR-4](https://github.com/ckimaita/waraka/issues/44) | **Started / In progress** | Independent controlled offline/replay acceptance with no registration/corpus dependency. Fixed the empty-body cache bug and added restart/reconnect coverage below. |
-| [#65 printing](https://github.com/ckimaita/waraka/issues/65) | Yes, implementation can start | Feature scope is accepted; native print-dialog/security/Unicode/multipage acceptance must be demonstrated. Owner subsequently confirmed First Windows release in ADR 0020; the canonical requirement is reconciled. Printing does not adopt an embedded PDF backend. |
+| [#12 S10](https://github.com/ckimaita/waraka/issues/12) | Yes, spike | Prototype and prove actual Windows image-worker restrictions, resource limits and failure recovery before choosing an isolation backend. A separate process alone is not a sandbox. Keep later-OS evidence separate. |
+| [#22 ACC-4](https://github.com/ckimaita/waraka/issues/22) | Yes | Implement controlled incremental-sync/capability/fallback fixtures after verifying the pinned MailKit API. Preserve pending edits and durable cursors; live credentials are not required to start. |
+| [#24 Drafts/SMTP](https://github.com/ckimaita/waraka/issues/24) | Partly | Controlled provider/restart/uncertain-send tests can advance. #7 is an explicit prerequisite for full acceptance; Ready does not waive it. Live interoperability remains separately authorized. |
+| [#27 labels](https://github.com/ckimaita/waraka/issues/27) | Yes | Inspect current provider capability/data boundaries, expose only supplied labels and test unsupported/account-isolated behavior. Do not invent provider APIs or label data. |
+| [#43 NFR-4](https://github.com/ckimaita/waraka/issues/43) | **Started / In progress** | Independent controlled offline/replay acceptance with no registration/corpus dependency. Fixed the empty-body cache bug and added restart/reconnect coverage below. |
+| [#64 printing](https://github.com/ckimaita/waraka/issues/64) | Yes, implementation can start | Feature scope is accepted; native print-dialog/security/Unicode/multipage acceptance must be demonstrated. Owner subsequently confirmed First Windows release in ADR 0020; the canonical requirement is reconciled. Printing does not adopt an embedded PDF backend. |
 
-## Work advanced under #44
+## Work advanced under #43
 
 ReadMailService previously inferred cache completeness from non-null text/HTML. A successfully fetched empty or attachment-only message has a persisted body row but may legitimately have neither. Opening it retried the provider and failed offline even though its metadata was cached.
 
@@ -30,6 +30,6 @@ Before the fix the four empty-cache cases failed and the other three initial cas
 
 ## Still open
 
-Keep #44 open for the complete mirror-mode boundary/error/cancellation matrix, attachment cache-miss/restart/account-removal acceptance, native process-exit/restart evidence, real-provider validation when authorized and Calendar/Contacts offline behavior when those workspaces are delivered. Existing focused tests elsewhere provide additional evidence but do not establish blanket acceptance. S8/#20 work and its pending gates remain intact; no unrelated issue was closed or reprioritized by this review.
+Keep #43 open for the complete mirror-mode boundary/error/cancellation matrix, attachment cache-miss/restart/account-removal acceptance, native process-exit/restart evidence, real-provider validation when authorized and Calendar/Contacts offline behavior when those workspaces are delivered. Existing focused tests elsewhere provide additional evidence but do not establish blanket acceptance. S8/#20 work and its pending gates remain intact; no unrelated issue was closed or reprioritized by this review.
 
 Full repository quality gate passed after this change: dependency restore/audit, Release build, formatting, **263 tests passed/1 existing Linux-only platform skip**, and redacted history/worktree secret scans clean. Non-gating analyzer debt remains. No live mailbox, newsletter corpus or actual SMTP delivery was used.

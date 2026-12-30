@@ -170,6 +170,14 @@
 
         <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding ProviderLabelsText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ProviderLabelsText}" Margin="0,4" />
         <TextBlock DockPanel.Dock="Top" Text="{Binding SmimeStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SmimeStatus}" Margin="0,8" />
+        <Border DockPanel.Dock="Top" IsVisible="{Binding HasExtractedCode}" Classes="card" Padding="8" Margin="0,4">
+          <WrapPanel VerticalAlignment="Center">
+            <TextBlock Text="{loc:Loc LibraryVerificationCode}" VerticalAlignment="Center" />
+            <SelectableTextBlock Text="{Binding VerificationCodeDisplay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc LibraryVerificationCode}" />
+            <Button Content="{loc:Loc LibraryCopy}" Tag="mail.code.copy" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc LibraryCopy}" />
+            <Button Content="{loc:Loc LibraryOpen}" Tag="mail.library" Click="OnActionClicked" AutomationProperties.Name="{loc:Loc LibraryOpen}" />
+          </WrapPanel>
+        </Border>
 		<!-- Message Body View -->
         <Expander x:Name="MessageAttachments" DockPanel.Dock="Top" IsExpanded="True" IsVisible="{Binding HasMessageAttachments}" Header="{loc:Loc MailViewAttachments}" AutomationProperties.Name="{loc:Loc MailViewAttachments}">
           <StackPanel><ScrollViewer MaxHeight="80"><ItemsControl ItemsSource="{Binding SelectedMessageBody.Attachments}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Text="{Binding FileName}" TextWrapping="Wrap" /><present:MetadataText Grid.Column="1" Value="{Binding Size}" Kind="size" FontSize="11" /></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
