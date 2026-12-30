@@ -186,3 +186,8 @@ Full quality gate: **384 passed / one Linux-only skip**, audited restore/Release
 ## S20 Library design snapshot — 2026-11-02
 
 [ADR 0032](adr/0032-item-first-library-extraction-and-reconciliation.md) and the [S20 report](spikes/s20-library-extraction-2026-11-02.md) record the selected bounded design, owner privacy/retention/quality choices and a reusable 39-case synthetic harness. Field-aware synthetic precision/recall is 100% for these fixtures; this is not representative-mail accuracy. Determinism, resource limits, no URL fetching, decimal storage and correction/dismissal retention experiments pass. Full gate: **401 passed / one Linux-only skip**, restore audit/build/whitespace/Gitleaks. Production extraction storage, background jobs and Library tabs remain next; no LIB-1–5 completion is claimed.
+
+
+## Library extraction (schema version 10)
+
+Migration 10 adds `messages.library_revision/library_origin`, bounded body hash/eligibility/structured-data/culture metadata, extractor-version and per-message run tables, typed extraction occurrences with source ranges and nullable base payloads, grouped per-account `library_states` and source anchors, plus optional Library-created Calendar links. Header/body/attachment changes invalidate work using a revision guard. Eviction clears extracted base payloads; retained correction/dismissal state is anchored to live source messages and cascades on final source/account deletion. Money is serialized as invariant decimal strings and calculated in C# decimal arithmetic. The repository enforces account ownership on each query/commit. See ADR 0032.

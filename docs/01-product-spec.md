@@ -308,10 +308,10 @@ Production `App.Dav` and `App.Graph` contain project shells, not implemented acc
 |---|---|---|---|
 | SF-1 | Queued | Existing FTS/filter foundation; owner story #72 | Saved virtual folders, rule editor/storage, safe regex and result maintenance |
 | LIB-1 | In progress | Schema 10, versioned local-body extraction worker and job scheduling; focused storage/worker tests | Library query/review service, UI and representative corpus/metrics remain |
-| LIB-2 | Queued | Owner-defined item-first Links tab (#73) | Pipeline, extraction/deduplication/noise explanation and protected actions |
-| LIB-3 | Queued | Owner-defined item-first Codes & bookings tab (#73) | Codes/tracking/bookings, sensitive-data controls and Calendar dependency |
-| LIB-4 | Queued | Owner-defined item-first Receipts tab (#73) | Pipeline, bounded attachment text/OCR decision, editable fields, exact totals and CSV |
-| LIB-5 | Queued | Owner-decided Library/Files rename, tabs, item-first cards and reader summary (#73) | Navigation, source grouping and preserved Files behavior |
+| LIB-2 | Queued | Production extractor/occurrence schema available; no item-first presentation | Query, deduped item list, filters, source expansion, noise explanation and protected actions |
+| LIB-3 | Queued | Production extractor covers fixture-backed types; no item-first presentation | Query/list, masked code actions, category filters, source navigation and reviewed Calendar adoption |
+| LIB-4 | Queued | Production message/structured/filename extraction; no item-first presentation | Query/edit/review, exact per-currency totals, filtering and safe CSV export; PDF text/OCR post-v1 |
+| LIB-5 | In progress | Priority elevated: existing Files workspace and extraction pipeline are ready to integrate | Library navigation/tabs, item-first lists/details, reader summary, source grouping and Files regression acceptance |
 
 
 ### 7.5 Evidence and explicitly excluded work
@@ -335,9 +335,9 @@ Owner-deferred/outside current delivery: Linux Radicale investigation, embedded 
 
 **Mail freeze:** finite Windows smoke/regression pass; retain correct recipient/account, drafts/outbox, cached reads, protected links/attachments and printing. Close newsletter corpus/fidelity acceptance as an accepted scope limitation, not a universal rendering pass. Track remaining concrete defects without reopening broad campaigns.
 2. **Contacts first, then Calendar (owner priority, personal email first):** finish a usable personal Contacts list/detail and add/edit workflow, clear multiple email/phone fields, compose integration/contact-linked mail/files, vCard transfer feedback and focused native acceptance (#41). Include ATT-9/#74 and CON-6 automatic useful-contact capture in the Contacts-first batch; signature parsing is the separate CON-7 follow-up and does not block capture. Then finish Calendar usability and essential recurrence/exceptions/zones/reminders/ICS workflows (#33/#34). Disclose local-only status. DAV/Graph and expanded Calendar workspaces remain post-v1. Calendar remains required, but its UI pass does not precede Contacts. Required Library #73 stays in v1; this prioritization does not defer it.
-3. **Required Library #73:** preserve Files, versioned bounded local extraction, Links, Codes/tracking, bookings with explicit Calendar creation, then editable Receipts/totals/CSV. No receipt attachment-text/OCR in v1. #72 saved message queries remain independent post-v1.
+3. **Current active product priority: #73 Library screens.** Deliver Library navigation with Files preserved, then item-first Links, Codes & bookings and Receipts. Add visible source navigation and actions, stateful review/dismissal, exact receipt totals/export and reviewed Calendar adoption. The versioned bounded local extraction pipeline is implemented; UI/query wiring is the next vertical slice. No receipt PDF-text/OCR in v1. #72 saved message queries remain independent post-v1.
 4. **Essential safety/reliability in parallel with product work:** account-removal cancellation/ownership, production bounded image worker, Windows certificate checks where offered, safe parsing, upgrade/recovery, basic keyboard/accessibility. No integrated YARA/clean-verdict claim.
-5. **Finite Windows release candidate:** actual acceptance for the shipped workflows, focused language/native smoke, installation/upgrade and fresh relevant CI. Fix blockers and ship; exact performance targets and later-platform evidence do not block this release. Local Calendar/Contacts/Library are not yet implemented or release-approved merely by scheduling them.
+5. **Finite Windows release candidate:** actual acceptance for the shipped workflows, focused language/native smoke, installation/upgrade and fresh relevant CI. Fix blockers and ship; exact performance targets and later-platform evidence do not block this release. Scheduling Calendar/Contacts/Library is not itself implementation or release approval; review each delivered workflow against its remaining acceptance gates.
 
 ## 9. Spikes needed and remaining validation gates
 

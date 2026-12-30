@@ -104,3 +104,8 @@ BusyBee (in-memory) executes jobs; it does not persist or schedule (see T-10). T
 ## Ready-work implementation update — 2026-11-01
 
 See [execution evidence](ready-work-execution-2026-11-01.md) and [ADR 0021](adr/0021-ready-mail-and-attachment-boundaries.md) for current boundaries, implementation and remaining acceptance. This supersedes earlier statements that Office inspection, owned startup cleanup, printing, provider labels or CONDSTORE/QRESYNC were wholly unimplemented. Windows image isolation is a spike, not production preview integration. Native printer/keyboard, compose IME/accessibility, destination-handler and later-OS gates remain open; real newsletters remain owner-pending. No new dependencies are introduced.
+
+
+## Library presentation boundary
+
+App.Mail performs bounded extraction after a message body is stored. App.Data owns schema-10 extraction rows and source/account retention. The UI calls a Core ILibraryService through the active-account scope; it never queries SQLite or triggers provider downloads directly. Preserve the existing AttachmentsViewModel, preview and checked handoff as the Library Files tab. Links, Codes & bookings and Receipts use typed item rows with explicit source navigation and per-kind actions. Extraction payloads remain untrusted text; never render extracted HTML or automatically navigate to a URL.

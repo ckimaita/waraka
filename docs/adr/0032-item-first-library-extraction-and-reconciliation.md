@@ -1,6 +1,6 @@
 # ADR 0032: Item-first Library extraction and reconciliation
 
-Date: 2026-11-02. Status: owner DECIDED product/privacy/quality/retention choices below; DEFAULT technical design selected by the [S20 controlled result](../spikes/s20-library-extraction-2026-11-02.md). This precedes production storage/jobs/UI implementation and does not claim LIB-1–5 delivered.
+Date: 2026-11-02. Status: owner DECIDED product/privacy/quality/retention choices below; DEFAULT technical design selected by the [S20 controlled result](../spikes/s20-library-extraction-2026-11-02.md). Production storage and background extraction are implemented in commit b47d9ff; the Library query/review service and LIB-1–5 UI remain undelivered.
 
 ## Contract and work boundaries
 
@@ -10,7 +10,7 @@ Source ranges use UTF-16 offsets in explicitly named text representations, HTML-
 
 ## Storage, ownership and user choices
 
-Schema 10 will store extraction runs against body hash and header revision, extraction occurrences with source FKs and nullable base payload, and separate per-account grouped user states/source anchors. Recheck current body/version/header/source ownership before committing. Eligible sources are local cached received bodies outside Sent/Drafts/Junk/Trash and draft/deleted flags. Skip encrypted/unknown protected sources, using explicit persisted protection evidence rather than assuming a valid signature means unencrypted. Late jobs cannot recreate removed account/message data.
+Schema 10 stores extraction runs against body hash and header revision, extraction occurrences with source FKs and nullable base payload, and separate per-account grouped user states/source anchors. Recheck current body/version/header/source ownership before committing. Eligible sources are local cached received bodies outside Sent/Drafts/Junk/Trash and draft/deleted flags. Skip encrypted/unknown protected sources, using explicit persisted protection evidence rather than assuming a valid signature means unencrypted. Late jobs cannot recreate removed account/message data.
 
 Group Links by normalized functional URL within the active account, preserving query/path/fragment distinctions and newest source/count after filters. Other items group only exact copies of the same source email where Message-ID, sender, original date and canonical body identity match; do not merge unrelated invoices by amount or order number. Persist the source origin identity when first materialized. User states apply to the grouped identity and remain anchored to owned source messages, so new copies/version reruns keep dismissals/reviewed field overrides. Review adopts the editable fields; new extractor metadata can still be added. Changed source content must be marked for re-review while retaining corrections. Last-source/account deletion removes owned state; explicit personal Calendar events created from bookings remain user-owned, with unavailable source links cleared.
 
@@ -27,3 +27,8 @@ Bookings retain source date/offset information with NodaTime. Convert precise en
 Receipts keep linked files primary where available, expose editable merchant/date/amount/currency/identifier/source metadata, and disclose missing dates rather than inventing transaction dates. Parse machine decimals under schema syntax and human text under known document culture; ambiguous values remain uncertain. Owner DECIDED: uncertain amounts are excluded from totals until reviewed. Store decimal money as invariant strings, calculate/filter/sum with decimal rather than SQLite REAL, and never mix currencies. Filtered CSV uses UTF-8 BOM, quoted CRLF records and spreadsheet-safe untrusted text cells, with validated numeric cells kept numeric.
 
 All actions are named commands; localization, selection/edit/close guards and minimum-window/light/dark checks apply. Clipboard/native/source navigation and representative-mail accuracy remain release acceptance. Owner DECIDED: synthetic fixtures authorize implementation now; representative supported-format precision >=98% / recall >=90% and human review remain before release. Current synthetic metrics and controlled SQL proofs do not certify production integration.
+
+
+## Implementation boundary after b47d9ff
+
+The production schema-10 extractor and local background job pipeline are implemented. The next delivery is the UI and service boundary described in ADR scope: keep the existing Files workspace operational, add item-first Links/Codes & bookings/Receipts screens, and implement source actions and persisted user review state. The UI must not read storage directly, render extracted HTML, or bypass protected explicit link handling. See docs/05-ux-and-keyboard.md for concrete screen states and actions. LIB-1–5 remain open through remaining service/UI, reconciliation, usability and representative accuracy checks.
