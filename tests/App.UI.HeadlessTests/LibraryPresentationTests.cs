@@ -71,6 +71,35 @@ public sealed class LibraryPresentationTests
         Assert.Equal("USD", library.LastQuery?.Currency);
     }
 
+    [Fact]
+    public async Task LibraryWithoutAnAccountShowsGuidanceAndDoesNotQuery()
+    {
+        var library = new FakeLibrary { SelectedAccountId = null, Page = new([Item(99, LibraryKind.Link, "https://stale.test", "Stale", 1)], 1, new Dictionary<string, decimal>()) };
+        var model = new AttachmentsViewModel(new EmptyFiles(), library: library);
+
+        await model.ChangeLibraryTabAsync(LibraryTab.Links);
+
+        Assert.True(model.IsLibraryNoAccount);
+        Assert.Empty(model.LibraryItems);
+        Assert.Equal("Select an account to see its Library. Only locally stored message bodies are processed; Library queries never download message bodies.", model.LibraryStatus);
+        Assert.Null(library.LastQuery);
+    }
+
+    [Fact]
+    public async Task AccountInvalidationClearsPreviouslyDisplayedLibraryItems()
+    {
+        var library = new FakeLibrary { Page = new([Item(100, LibraryKind.Link, "https://one.test", "One", 1)], 1, new Dictionary<string, decimal>()) };
+        var model = new AttachmentsViewModel(new EmptyFiles(), library: library);
+        await model.ChangeLibraryTabAsync(LibraryTab.Links);
+
+        library.SelectedAccountId = null;
+        model.InvalidateLibraryAccount();
+
+        Assert.Empty(model.LibraryItems);
+        Assert.Empty(model.LibraryRows);
+        Assert.True(model.IsLibraryNoAccount);
+    }
+
     private static LibraryItem Item(long id, LibraryKind kind, string value, string subject, long sourceCount) => new(
         id, kind, new(Title: kind == LibraryKind.Code ? null : subject, Value: value, Url: kind == LibraryKind.Link ? value : null, Domain: kind == LibraryKind.Link ? "example.test" : null),
         .9, new("text", 0, value.Length), ExtractionSourceKind.Generic,
@@ -84,7 +113,8 @@ public sealed class LibraryPresentationTests
 
     private sealed class FakeLibrary : ILibraryService
     {
-        public long? AccountId => 1;
+        public long? SelectedAccountId { get; set; } = 1;
+        public long? AccountId => SelectedAccountId;
         public LibraryPage Page { get; set; } = new([], 0, new Dictionary<string, decimal>());
         public LibraryQuery? LastQuery { get; private set; }
         public long? LastSourcesAccount { get; private set; }

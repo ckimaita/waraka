@@ -17,6 +17,7 @@
         <Button Classes="nav" Classes.current="{Binding IsGrid}" Content="{loc:Loc AttachmentGrid}" Tag="att.view.grid" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentGrid}" />
         <Button Classes="nav" Classes.current="{Binding IsGrouped}" Content="{loc:Loc AttachmentBySender}" Tag="att.view.sender" Click="OnCommand" AutomationProperties.Name="{loc:Loc AttachmentBySender}" />
       </WrapPanel><TextBlock IsVisible="{Binding IsFilesTab}" Text="{Binding Count}" />
+      <TextBlock IsVisible="{Binding IsLibraryTab}" Text="{loc:Loc LibraryLocalOnly}" TextWrapping="Wrap" MaxWidth="900" />
     </StackPanel>
     <Grid Grid.Row="1" Margin="0,12" IsVisible="{Binding IsFilesTab}">
       <Grid.ColumnDefinitions><ColumnDefinition Width="200" MinWidth="160" MaxWidth="400" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" MinWidth="240" /><ColumnDefinition Width="240" /></Grid.ColumnDefinitions>
@@ -102,6 +103,7 @@
         <TextBox Width="120" IsVisible="{Binding IsLinksTab}" Text="{Binding LibrarySince, Mode=TwoWay}" PlaceholderText="{loc:Loc LibrarySince}" AutomationProperties.Name="{loc:Loc LibrarySince}" />
         <TextBox Width="120" IsVisible="{Binding IsLinksTab}" Text="{Binding LibraryBefore, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryBefore}" AutomationProperties.Name="{loc:Loc LibraryBefore}" />
         <CheckBox IsVisible="{Binding IsLinksTab}" IsChecked="{Binding ShowAllLinks, Mode=TwoWay}" Content="{loc:Loc LibraryShowAll}" AutomationProperties.Name="{loc:Loc LibraryShowAll}" />
+        <TextBlock IsVisible="{Binding IsLinksTab}" Text="{loc:Loc LibraryNoiseExplanation}" TextWrapping="Wrap" MaxWidth="420" />
         <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryAll}" Tag="library.codes.all" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryAll}" />
         <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryVerification}" Tag="library.codes.verification" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryVerification}" />
         <Button IsVisible="{Binding IsCodesTab}" Content="{loc:Loc LibraryShipping}" Tag="library.codes.shipping" Click="OnCommand" AutomationProperties.Name="{loc:Loc LibraryShipping}" />
@@ -141,6 +143,10 @@
             <TextBlock Text="{Binding SelectedLibraryItem.Payload.Domain}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SelectedLibraryItem.Payload.Provider}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SelectedLibraryItem.Payload.Place}" TextWrapping="Wrap" />
+            <TextBlock IsVisible="{Binding IsBooking}" Text="{Binding SelectedLibraryItem.Payload.Start}" TextWrapping="Wrap" />
+            <TextBlock IsVisible="{Binding IsBooking}" Text="{Binding SelectedLibraryItem.Payload.TimeZoneId}" TextWrapping="Wrap" />
+            <TextBlock IsVisible="{Binding IsBooking}" Text="{Binding SelectedLibraryItem.Payload.Identifier}" TextWrapping="Wrap" />
+            <TextBlock IsVisible="{Binding IsCodeLikelyExpired}" Text="{loc:Loc LibraryCodeLikelyExpired}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SelectedLibraryItem.Payload.Date}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SelectedLibraryItem.Payload.Amount}" TextWrapping="Wrap" />
             <TextBox IsVisible="{Binding IsReceiptsTab}" Text="{Binding ReceiptEditMerchant, Mode=TwoWay}" PlaceholderText="{loc:Loc LibraryMerchant}" AutomationProperties.Name="{loc:Loc LibraryMerchant}" />

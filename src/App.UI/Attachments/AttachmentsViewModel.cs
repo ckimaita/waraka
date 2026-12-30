@@ -39,6 +39,7 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     private IReadOnlyDictionary<string, decimal> receiptTotals = new Dictionary<string, decimal>();
     private string libraryStatus = "LibraryNoItems";
     private int libraryOffset;
+    private long? loadedLibraryAccount;
     public byte[]? Preview { get => preview; private set => Set(ref preview, value); }
     public LibraryTabKind SelectedLibraryTab { get => libraryTab; private set { if (Set(ref libraryTab, value)) { Changed(nameof(IsFilesTab)); Changed(nameof(IsLibraryTab)); Changed(nameof(IsLinksTab)); Changed(nameof(IsCodesTab)); Changed(nameof(IsReceiptsTab)); Changed(nameof(LibraryTabLabel)); Changed(nameof(CanExportReceipts)); } } }
     public bool IsFilesTab => SelectedLibraryTab == LibraryTabKind.Files;
@@ -46,6 +47,8 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     public bool IsLinksTab => SelectedLibraryTab == LibraryTabKind.Links;
     public bool IsCodesTab => SelectedLibraryTab == LibraryTabKind.CodesAndBookings;
     public bool IsReceiptsTab => SelectedLibraryTab == LibraryTabKind.Receipts;
+    public bool IsBooking => SelectedLibraryItem?.Kind == LibraryKind.Booking;
+    public bool IsCodeLikelyExpired => SelectedLibraryItem?.Kind == LibraryKind.Code && SelectedLibraryItem.Source.Received is { } received && NodaTime.SystemClock.Instance.GetCurrentInstant() - received >= Duration.FromMinutes(10);
     public bool CanExportReceipts => IsReceiptsTab && !IsLibraryBusy;
     public string LibraryTabLabel => SelectedLibraryTab switch { LibraryTabKind.Files => ResourceLocalizationService.Shared.GetString("LibraryFiles"), LibraryTabKind.Links => ResourceLocalizationService.Shared.GetString("LibraryLinks"), LibraryTabKind.CodesAndBookings => ResourceLocalizationService.Shared.GetString("LibraryCodesBookings"), _ => ResourceLocalizationService.Shared.GetString("LibraryReceipts") };
     public LibraryKind? LibraryKindFilter { get => libraryKindFilter; set => Set(ref libraryKindFilter, value); }
@@ -53,7 +56,7 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     public IReadOnlyList<LibraryListRow> LibraryRows { get => libraryRows; private set => Set(ref libraryRows, value); }
     public LibraryListRow? SelectedLibraryRow { get => LibraryRows.FirstOrDefault(row => row.Item.Id == SelectedLibraryItem?.Id); set => SelectedLibraryItem = value?.Item; }
     public IReadOnlyList<LibrarySource> LibrarySources { get => librarySources; private set => Set(ref librarySources, value); }
-    public LibraryItem? SelectedLibraryItem { get => selectedLibraryItem; set { if (Set(ref selectedLibraryItem, value)) { LibrarySourcesExpanded = false; revealCode = false; Changed(nameof(SelectedLibraryRow)); Changed(nameof(LibraryDisplayTitle)); Changed(nameof(LibraryDisplayValue)); Changed(nameof(LibraryActionUrl)); Changed(nameof(CanCopyLibraryValue)); Changed(nameof(CanOpenLibraryValue)); Changed(nameof(LibraryNeedsReview)); Changed(nameof(IsCodeRevealed)); Changed(nameof(DisplayedCode)); Changed(nameof(CanRevealCode)); Changed(nameof(CanHideCode)); Changed(nameof(ReceiptEditMerchant)); Changed(nameof(ReceiptEditDate)); Changed(nameof(ReceiptEditAmount)); Changed(nameof(ReceiptEditCurrency)); Changed(nameof(ReceiptEditNumber)); _ = LoadLibrarySourcesAsync(value); } } }
+    public LibraryItem? SelectedLibraryItem { get => selectedLibraryItem; set { if (Set(ref selectedLibraryItem, value)) { LibrarySourcesExpanded = false; revealCode = false; Changed(nameof(SelectedLibraryRow)); Changed(nameof(LibraryDisplayTitle)); Changed(nameof(LibraryDisplayValue)); Changed(nameof(LibraryActionUrl)); Changed(nameof(CanCopyLibraryValue)); Changed(nameof(CanOpenLibraryValue)); Changed(nameof(LibraryNeedsReview)); Changed(nameof(IsCodeRevealed)); Changed(nameof(DisplayedCode)); Changed(nameof(CanRevealCode)); Changed(nameof(CanHideCode)); Changed(nameof(IsBooking)); Changed(nameof(IsCodeLikelyExpired)); Changed(nameof(ReceiptEditMerchant)); Changed(nameof(ReceiptEditDate)); Changed(nameof(ReceiptEditAmount)); Changed(nameof(ReceiptEditCurrency)); Changed(nameof(ReceiptEditNumber)); _ = LoadLibrarySourcesAsync(value); } } }
     public LibrarySource? SelectedLibrarySource { get => selectedLibrarySource; set => Set(ref selectedLibrarySource, value); }
     public string LibrarySearch { get => librarySearch; set => Set(ref librarySearch, value); }
     public string LibraryDomain { get => libraryDomain; set => Set(ref libraryDomain, value); }
@@ -76,6 +79,7 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     public IReadOnlyDictionary<string, decimal> ReceiptTotals { get => receiptTotals; private set { Set(ref receiptTotals, value); Changed(nameof(ReceiptTotalsText)); } }
     public string LibraryStatus => ResourceLocalizationService.Shared.GetString(libraryStatus);
     public bool IsLibraryEmpty => !IsLibraryBusy && LibraryItems.Count == 0;
+    public bool IsLibraryNoAccount => library is not null && library.AccountId is null && IsLibraryTab;
     public bool CanLibraryNext => !IsLibraryBusy && libraryOffset + LibraryItems.Count < LibraryTotal;
     public bool CanLibraryPrevious => !IsLibraryBusy && libraryOffset > 0;
     public string LibraryPageSummary => ResourceLocalizationService.Shared.Format("LibraryPageSummary", Math.Min(libraryOffset + 1, LibraryTotal), Math.Min(libraryOffset + LibraryItems.Count, LibraryTotal), LibraryTotal);
@@ -109,12 +113,17 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
     public async Task LoadLibraryAsync()
     {
         if (library is null || IsFilesTab || IsLibraryBusy) return;
-        var account = library.AccountId; IsLibraryBusy = true; libraryStatus = "StatusLoading"; Changed(nameof(LibraryStatus));
+        var account = library.AccountId;
+        if (loadedLibraryAccount != account) { LibraryItems = []; LibraryRows = []; LibrarySources = []; SelectedLibraryItem = null; LibraryTotal = 0; ReceiptTotals = new Dictionary<string, decimal>(); loadedLibraryAccount = account; }
+        if (account is null) { libraryStatus = "LibraryNoAccount"; Changed(nameof(LibraryStatus)); Changed(nameof(IsLibraryNoAccount)); return; }
+        IsLibraryBusy = true; libraryStatus = "StatusLoading"; Changed(nameof(LibraryStatus)); Changed(nameof(IsLibraryNoAccount));
         try
         {
             var page = await library.QueryAsync(BuildLibraryQuery());
             if (account != library.AccountId) return;
-            LibraryItems = page.Items; LibraryRows = page.Items.Select(CreateLibraryRow).ToArray(); LibraryTotal = page.Total; ReceiptTotals = page.Totals;
+            LibraryItems = page.Items;
+            LibraryRows = page.Items.GroupBy(item => item.GroupKey, StringComparer.Ordinal).Select(group => CreateLibraryRow(group.OrderByDescending(item => item.Source.Received).First())).ToArray();
+            LibraryTotal = page.Total; ReceiptTotals = page.Totals;
             SelectedLibraryItem = page.Items.FirstOrDefault(item => item.Id == SelectedLibraryItem?.Id) ?? page.Items.FirstOrDefault();
             libraryStatus = page.LimitedMessages > 0 ? "LibraryLimited" : page.EligibleMessages > page.ProcessedMessages ? "LibraryPending" : "StatusReady";
         }
@@ -122,6 +131,7 @@ public sealed class AttachmentsViewModel(IAttachmentService service, App.Core.Ac
         catch { libraryStatus = "StatusError"; }
         finally { IsLibraryBusy = false; Changed(nameof(LibraryStatus)); Changed(nameof(LibraryPageSummary)); }
     }
+    public void InvalidateLibraryAccount() { loadedLibraryAccount = null; LibraryItems = []; LibraryRows = []; LibrarySources = []; SelectedLibraryItem = null; LibraryTotal = 0; ReceiptTotals = new Dictionary<string, decimal>(); libraryStatus = library?.AccountId is null ? "LibraryNoAccount" : "LibraryPending"; Changed(nameof(LibraryStatus)); Changed(nameof(IsLibraryNoAccount)); }
     private static LocalDate? ParseLibraryDate(string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

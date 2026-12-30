@@ -228,7 +228,7 @@ public sealed class ShellViewModel : INotifyPropertyChanged, IDisposable
     public Task RefreshActiveContactsAsync() => contactsView?.IsValueCreated == true && ReferenceEquals(ActiveView, contactsView.Value) && contactsView.Value.DataContext is Contacts.ContactsViewModel { CanBrowse: true } contacts ? contacts.RefreshAsync() : Task.CompletedTask;
     public Task RefreshActiveAttachmentsAsync() => attachmentsView.IsValueCreated && ReferenceEquals(ActiveView, attachmentsView.Value)
         && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel { IsBusy: false, HasExplicitMessageFilter: false } files ? files.LoadAsync() : Task.CompletedTask;
-    private async Task OnAccountChanged() { if (contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel contacts) { contacts.InvalidateActivity(); await contacts.RefreshActivityAsync(); } await ReadMail.ReloadAccountAsync(); }
+    private async Task OnAccountChanged() { if (attachmentsView.IsValueCreated && attachmentsView.Value.DataContext is Attachments.AttachmentsViewModel files) files.InvalidateLibraryAccount(); if (contactsView?.IsValueCreated == true && contactsView.Value.DataContext is Contacts.ContactsViewModel contacts) { contacts.InvalidateActivity(); await contacts.RefreshActivityAsync(); } await ReadMail.ReloadAccountAsync(); }
     private void OnExecutionFailed(string command) => UpdateSyncStatus("error");
     private void OnCultureChanged(object? sender, EventArgs e)
     {

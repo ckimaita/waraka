@@ -554,4 +554,8 @@
   <data name="LibraryLink" xml:space="preserve"><value>Enlace</value></data>
   <data name="LibraryReceipt" xml:space="preserve"><value>Recibo</value></data>
   <data name="LibrarySaveReceipt" xml:space="preserve"><value>Guardar recibo</value></data>
+  <data name="LibraryNoiseExplanation" xml:space="preserve"><value>Los enlaces ocultos incluyen bajas, redirecciones de seguimiento, pies sociales y correo masivo. Mostrar todos los revela.</value></data>
+  <data name="LibraryCodeLikelyExpired" xml:space="preserve"><value>Probablemente caducado: este código de verificación tiene más de diez minutos.</value></data>
+  <data name="LibraryNoAccount" xml:space="preserve"><value>Selecciona una cuenta para ver su Biblioteca. Solo se procesan cuerpos guardados localmente; las consultas nunca descargan mensajes.</value></data>
+  <data name="LibraryLocalOnly" xml:space="preserve"><value>Los resultados pueden estar incompletos mientras haya extracciones pendientes.</value></data>
 </root>

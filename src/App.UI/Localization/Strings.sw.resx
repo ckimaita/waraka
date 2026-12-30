@@ -554,4 +554,8 @@
   <data name="LibraryLink" xml:space="preserve"><value>Kiungo</value></data>
   <data name="LibraryReceipt" xml:space="preserve"><value>Risiti</value></data>
   <data name="LibrarySaveReceipt" xml:space="preserve"><value>Hifadhi risiti</value></data>
+  <data name="LibraryNoiseExplanation" xml:space="preserve"><value>Viungo vilivyofichwa ni vya kujiondoa, uelekezaji wa ufuatiliaji, viungo vya mitandao na barua nyingi. Onyesha vyote kuvionyesha.</value></data>
+  <data name="LibraryCodeLikelyExpired" xml:space="preserve"><value>Huenda muda umeisha: msimbo huu wa uthibitishaji una zaidi ya dakika kumi.</value></data>
+  <data name="LibraryNoAccount" xml:space="preserve"><value>Chagua akaunti kuona Maktaba yake. Miili iliyohifadhiwa ndani pekee huchakatwa; utafutaji haupakui ujumbe.</value></data>
+  <data name="LibraryLocalOnly" xml:space="preserve"><value>Matokeo yanaweza kutokamilika wakati uchimbaji wa ndani unasubiri.</value></data>
 </root>

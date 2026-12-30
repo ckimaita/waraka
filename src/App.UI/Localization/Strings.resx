@@ -553,4 +553,8 @@
   <data name="LibraryLink" xml:space="preserve"><value>Link</value></data>
   <data name="LibraryReceipt" xml:space="preserve"><value>Receipt</value></data>
   <data name="LibrarySaveReceipt" xml:space="preserve"><value>Save receipt</value></data>
+  <data name="LibraryNoiseExplanation" xml:space="preserve"><value>Hidden link entries include unsubscribe, tracking redirect, social footer, and bulk-mail links. Show all reveals them.</value></data>
+  <data name="LibraryCodeLikelyExpired" xml:space="preserve"><value>Likely expired: this verification code is older than ten minutes.</value></data>
+  <data name="LibraryNoAccount" xml:space="preserve"><value>Select an account to see its Library. Only locally stored message bodies are processed; Library queries never download message bodies.</value></data>
+  <data name="LibraryLocalOnly" xml:space="preserve"><value>Library results may be incomplete while local extraction work is pending.</value></data>
 </root>
